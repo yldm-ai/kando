@@ -82,7 +82,7 @@ describe("no external hosts", () => {
     // react-use-measure's error message when the browser has no ResizeObserver.
     "https://github.com/react-spring/react-use-measure/#resize-observer-polyfills",
     // posthog-js (module.slim.no-external), loaded after the page: its bot list, its links to PostHog's app and docs in console messages, and the Sentry integration's link it never uses here.
-    "http://yandex.com/bots",
+    "http://yandex.com/bots,hubspot,ia_archiver,leikibot,linkedinbot,meta-externalagent,mj12bot,msnbot,nessus,petalbot,pinterestbot,prerender,rogerbot,screaming",
     "https://app.posthog.com",
     "https://app.posthog.com/home#panel=support%3Asupport%3A.",
     "https://us.posthog.com",
