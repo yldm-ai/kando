@@ -183,6 +183,7 @@ type savedSettings struct {
 	savedSubexport      // state_subexport.go
 	savedTools          // state_tools.go
 	savedPlugins        // state_plugins.go
+	savedAnalytics      // state_analytics.go
 }
 
 // clean tidies what was read. Every part has a clean of its own, in its own file, which trims its text or does nothing, and each is called here, so an area changes only its own clean.
@@ -219,4 +220,5 @@ func (s *savedSettings) clean() {
 	s.savedSubexport.clean()
 	s.savedTools.clean()
 	s.savedPlugins.clean()
+	s.savedAnalytics.clean()
 }

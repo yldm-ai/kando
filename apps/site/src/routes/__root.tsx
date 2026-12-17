@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { ContentModule } from "../../buildtime/schema";
 import { HeadTags, type PageHead } from "../i18n/head";
 import { WordsProvider } from "../i18n/content";
+import { startAnalytics } from "../lib/analytics";
 import { language, themeColor } from "../lib/site";
 import "../styles.css";
 
@@ -22,6 +23,10 @@ export const Route = createRootRoute({
 function RootDocument({ children }: { children: ReactNode }) {
   const page = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.loaderData as PageData | undefined });
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
+  // Analytics runs in the browser only, once the page has hydrated (lib/analytics.ts).
+  const kind = page?.head.kind;
+  const code = page?.head.code;
+  useEffect(() => (kind && code ? startAnalytics(kind, code) : undefined), [kind, code]);
   if (!page) {
     throw new Error("the page has no data");
   }
