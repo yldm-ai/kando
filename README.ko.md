@@ -83,7 +83,7 @@ Linux에서는 Kando를 실행할 때와 Kando로 돌아올 때 같은 피드를
 
 ### 소스에서 빌드
 
-Go 1.27.4 이상에서:
+Go 1.27.5 이상에서:
 
 ```sh
 git clone https://github.com/yldm-tech/Kando.git
@@ -298,7 +298,7 @@ Kando의 이전 이름은 LingoCut이었으며, 이전 이름으로 된 폴더, 
 
 ## 개발
 
-Go 1.27.4 이상이 필요합니다.
+Go 1.27.5 이상이 필요합니다.
 
 ```sh
 make test   # go test for packages/core, packages/media and apps/kando
