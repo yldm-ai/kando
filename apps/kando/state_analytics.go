@@ -87,7 +87,7 @@ func (a *app) analyticsCapture(name string, props map[string]any) {
 	}
 	s := &a.analytics
 	if s.id == "" {
-		s.id = analytics.NewID()
+		s.id = usage.NewID()
 		_ = a.saveSettingsChanged()
 	}
 	if s.client == nil {
