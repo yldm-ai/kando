@@ -2,16 +2,20 @@ package main
 
 import (
 	"runtime"
+	"sync/atomic"
 
 	"kando/apps/kando/analytics"
+	"kando/packages/core/usage"
 )
 
-// analyticsUI is the product analytics (package analytics): the random id the events go under, kept in settings.json and made with the first event, the client that sends them, and what the events follow between two looks: the shelf's jobs by id (jobs, of the shelf at shelf, once seen), the plan whose checkout was being asked for, and whether the review was done.
+// analyticsUI is the usage statistics (packages usage and analytics): the random id the events go under, kept in settings.json and made with the first event, whether the user turned 使用情况统计 off in Settings › 隐私 (off, kept in settings.json, and stop, the same switch as the client's goroutine reads it), the client that sends them, and what the events follow between two looks: the shelf's jobs by id (jobs, of the shelf at shelf, once seen), the plan whose checkout was being asked for, and whether the review was done.
 //
-// Nothing is sent while offline mode is on (privacyUI): an event is not even queued then, and one queued before offline mode came on is dropped as it would be sent (analytics.New's off). KANDO_ANALYTICS=off and a test binary send nothing (analytics.Allowed). An event says what kind of thing was done, never what film, line or word it was done to.
+// Nothing is sent while any of these says no: the user's switch is off, offline mode is on (privacyUI), KANDO_ANALYTICS is off or the binary is a test's (usage.Allowed). An event is not even queued then, and one queued before the switch went off or offline mode came on is dropped as it would be sent (usage.New's off). An event says what kind of thing was done, never what film, line or word it was done to.
 type analyticsUI struct {
 	id     string
-	client *analytics.Client
+	off    bool
+	stop   *atomic.Bool
+	client *usage.Client
 
 	jobs   map[string]analytics.Job
 	shelf  string
@@ -20,15 +24,16 @@ type analyticsUI struct {
 	review bool
 }
 
-func newAnalyticsUI() analyticsUI { return analyticsUI{} }
+func newAnalyticsUI() analyticsUI { return analyticsUI{stop: new(atomic.Bool)} }
 
-// savedAnalytics is the analytics' part of settings.json: the id the events go under, which says nothing of the user or their Kando account.
+// savedAnalytics is the usage statistics' part of settings.json: the id the events go under, which says nothing of the user or their Kando account, and whether the user turned them off (on unless they did).
 type savedAnalytics struct {
-	AnalyticsID string `json:"analyticsId,omitempty"`
+	AnalyticsID  string `json:"analyticsId,omitempty"`
+	AnalyticsOff bool   `json:"analyticsOff,omitempty"`
 }
 
 func (s *savedAnalytics) clean() {
-	if !analytics.ValidID(s.AnalyticsID) {
+	if !usage.ValidID(s.AnalyticsID) {
 		s.AnalyticsID = ""
 	}
 }
@@ -36,17 +41,48 @@ func (s *savedAnalytics) clean() {
 // analyticsHooks: app_started once the window is ready; film_imported, transcription_completed and translation_completed as the shelf's jobs change (analytics.JobEvents); plus_checkout_started and review_completed as the app's state changes.
 func (a *app) analyticsHooks() areaHooks {
 	return areaHooks{
-		save:         func(saved *savedSettings) { saved.savedAnalytics = savedAnalytics{AnalyticsID: a.analytics.id} },
-		restore:      func(saved savedSettings) { a.analytics.id = saved.AnalyticsID },
+		save: func(saved *savedSettings) {
+			saved.savedAnalytics = savedAnalytics{AnalyticsID: a.analytics.id, AnalyticsOff: a.analytics.off}
+		},
+		restore: func(saved savedSettings) {
+			a.analytics.id = saved.AnalyticsID
+			a.analyticsSetOff(saved.AnalyticsOff)
+		},
 		ready:        func() { a.analyticsCapture("app_started", nil) },
 		shelfChanged: a.analyticsFollowShelf,
 		afterChange:  a.analyticsFollow,
 	}
 }
 
-// analyticsCapture sends the event name with props and the properties every event has, unless offline mode is on or analytics is off. The first event makes the id and saves it with the settings.
+// analyticsSending reports whether an event may be sent now: the user's switch is on, offline mode is off and usage.Allowed.
+func (a *app) analyticsSending() bool {
+	return !a.analytics.off && !a.privacy.offline && usage.Allowed()
+}
+
+// analyticsSetOff keeps whether the user turned the usage statistics off, for the app and for the client's goroutine.
+func (a *app) analyticsSetOff(off bool) {
+	s := &a.analytics
+	if s.stop == nil {
+		s.stop = new(atomic.Bool)
+	}
+	s.off = off
+	s.stop.Store(off)
+}
+
+// analyticsSetOn turns the usage statistics on or off from Settings › 隐私 and saves that. Off, nothing more is sent from now on, not even what was queued.
+func (a *app) analyticsSetOn(on bool) {
+	if a.analytics.off == !on {
+		return
+	}
+	a.analyticsSetOff(!on)
+	if err := a.saveSettings(); err != nil {
+		a.saveErr = a.messages().SettingsSaveFailed(err.Error())
+	}
+}
+
+// analyticsCapture sends the event name with props and the properties every event has, unless analyticsSending says no. The first event makes the id and saves it with the settings.
 func (a *app) analyticsCapture(name string, props map[string]any) {
-	if a.privacy.offline || !analytics.Allowed() {
+	if !a.analyticsSending() {
 		return
 	}
 	s := &a.analytics
@@ -55,9 +91,9 @@ func (a *app) analyticsCapture(name string, props map[string]any) {
 		_ = a.saveSettingsChanged()
 	}
 	if s.client == nil {
-		// The client asks offline mode's switch from its own goroutine; privacyApply keeps the one switch for the app's life.
-		now := a.privacy.now
-		s.client = analytics.New(analytics.Endpoint, analytics.Key, func() bool { return now != nil && now.Load() })
+		// The client asks offline mode's switch and the user's from its own goroutine; privacyApply and analyticsSetOff keep the one switch each for the app's life.
+		now, stop := a.privacy.now, s.stop
+		s.client = usage.New(usage.Endpoint, usage.Key, usage.LibDesktop, func() bool { return now != nil && now.Load() || stop != nil && stop.Load() })
 	}
 	p := map[string]any{
 		"app_version":  appVersion,

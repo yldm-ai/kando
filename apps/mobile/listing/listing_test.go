@@ -151,7 +151,7 @@ func TestListingsLeaveOutVideoSites(t *testing.T) {
 	}
 }
 
-// The App Store's App Privacy answer is Other User Content and Photos or Videos (the films Kando Hosted keeps), each linked to the user and used for the app's functionality alone, as privacy.md explains, in the form fastlane uploads.
+// The App Store's App Privacy answer is Other User Content and Photos or Videos (the films Kando Hosted keeps), each linked to the user and used for the app's functionality alone, and Product Interaction and Device ID (the anonymous usage statistics and their random id), not linked to the user and used for analytics alone, as privacy.md explains, in the form fastlane uploads.
 func TestAppPrivacyDetails(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("appstore", "app_privacy_details.json"))
 	if err != nil {
@@ -165,15 +165,27 @@ func TestAppPrivacyDetails(t *testing.T) {
 	if err := json.Unmarshal(data, &details); err != nil {
 		t.Fatal(err)
 	}
-	var categories []string
-	for _, d := range details {
-		categories = append(categories, d.Category)
-		if !slices.Equal(d.Purposes, []string{"APP_FUNCTIONALITY"}) || !slices.Equal(d.DataProtections, []string{"DATA_LINKED_TO_YOU"}) {
-			t.Errorf("app_privacy_details.json answers %s for %v, linked %v; it should be linked to the user, for the app's functionality alone", d.Category, d.Purposes, d.DataProtections)
-		}
+	functionality := []string{"APP_FUNCTIONALITY"}
+	analytics := []string{"ANALYTICS"}
+	linked := []string{"DATA_LINKED_TO_YOU"}
+	unlinked := []string{"DATA_NOT_LINKED_TO_YOU"}
+	want := []struct {
+		category            string
+		purposes, protected []string
+	}{
+		{"OTHER_USER_CONTENT", functionality, linked},
+		{"PHOTOS_OR_VIDEOS", functionality, linked},
+		{"PRODUCT_INTERACTION", analytics, unlinked},
+		{"DEVICE_ID", analytics, unlinked},
 	}
-	if !slices.Equal(categories, []string{"OTHER_USER_CONTENT", "PHOTOS_OR_VIDEOS"}) {
-		t.Errorf("app_privacy_details.json declares %v; it should declare Other User Content and Photos or Videos", categories)
+	if len(details) != len(want) {
+		t.Fatalf("app_privacy_details.json declares %d types, want %d", len(details), len(want))
+	}
+	for i, d := range details {
+		w := want[i]
+		if d.Category != w.category || !slices.Equal(d.Purposes, w.purposes) || !slices.Equal(d.DataProtections, w.protected) {
+			t.Errorf("app_privacy_details.json answers %s for %v, %v; want %s for %v, %v", d.Category, d.Purposes, d.DataProtections, w.category, w.purposes, w.protected)
+		}
 	}
 }
 

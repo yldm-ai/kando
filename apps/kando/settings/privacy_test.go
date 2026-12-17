@@ -41,6 +41,30 @@ func TestPrivacyPageSaysWhatUsesTheNetwork(t *testing.T) {
 	}
 }
 
+// The 使用情况统计 switch is on by default and turns the usage statistics off; its row in the table says they go over the network while on, and are off when the switch is off or offline mode is on.
+func TestPrivacyPageTurnsTheUsageStatisticsOff(t *testing.T) {
+	a := newFakeApp()
+	a.section = SectionPrivacy
+	app := start(t, a)
+	msgs := testlocale.Messages()
+	tag := func() string { return app.Find("id:settings-privacy-tag-analytics").Text }
+	if !app.Exists(whole(msgs.SettingsPrivacyAnalytics())) || !app.Exists(whole(msgs.SettingsPrivacyAnalyticsHint())) || tag() != msgs.SettingsPrivacyTagNetwork() {
+		t.Fatalf("tag %q, texts %q", tag(), app.Texts())
+	}
+	app.Press("id:settings-privacy-analytics")
+	if !slices.Contains(a.calls, "analytics false") {
+		t.Fatalf("calls %q", a.calls)
+	}
+	app.Settle()
+	if tag() != msgs.SettingsPrivacyTagOff() {
+		t.Fatalf("tag with the switch off = %q", tag())
+	}
+	change(app, a, func() { a.noAnalytics, a.offline = false, true })
+	if tag() != msgs.SettingsPrivacyTagOff() {
+		t.Fatalf("tag offline = %q", tag())
+	}
+}
+
 func TestPrivacyPageClearsTheCache(t *testing.T) {
 	a := newFakeApp()
 	a.section = SectionPrivacy

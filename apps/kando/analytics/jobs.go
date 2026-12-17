@@ -1,9 +1,9 @@
+// Package analytics is what the desktop app's usage statistics follow of its jobs: the events a change of a job on the shelf says happened. Sending them, the id they go under and what an event may say are package usage's (kando/packages/core/usage), which the phone's app shares; whether they are sent, the app's (state_analytics.go).
 package analytics
 
 import (
-	"path/filepath"
-
 	"kando/packages/core"
+	"kando/packages/core/usage"
 )
 
 // Event is an event to send: its name and its properties, none of which says what the film is.
@@ -33,12 +33,12 @@ func JobEvents(was Job, known bool, job core.Job) []Event {
 		if job.Stage.Done() || job.FromFolder || job.Redo != "" {
 			return nil
 		}
-		return []Event{{Name: "film_imported", Props: map[string]any{"source_type": SourceKind(job.Source), "target_language": job.Language}}}
+		return []Event{{Name: "film_imported", Props: map[string]any{"source_type": usage.SourceKind(job.Source), "target_language": job.Language}}}
 	}
 	var out []Event
 	if job.Transcribed && !was.Transcribed {
 		out = append(out, Event{Name: "transcription_completed", Props: map[string]any{
-			"source_type":     SourceKind(job.Source),
+			"source_type":     usage.SourceKind(job.Source),
 			"spoken_language": job.SpokenLanguage,
 			"redo":            string(was.Redo),
 		}})
@@ -46,7 +46,7 @@ func JobEvents(was Job, known bool, job core.Job) []Event {
 	if job.Stage == core.StageComplete && !was.Stage.Done() && was.Stage != "" &&
 		was.Redo != core.RedoVideo && job.TranslationErr == "" && !job.SameLanguage {
 		out = append(out, Event{Name: "translation_completed", Props: map[string]any{
-			"source_type":     SourceKind(job.Source),
+			"source_type":     usage.SourceKind(job.Source),
 			"spoken_language": job.SpokenLanguage,
 			"target_language": job.Language,
 			"untranslated":    job.Untranslated > 0,
@@ -54,16 +54,4 @@ func JobEvents(was Job, known bool, job core.Job) []Event {
 		}})
 	}
 	return out
-}
-
-// SourceKind is the kind of place source, a job's link or path, is: youtube, bilibili, web, local or source (a media source), or other for one Kando cannot read. The link itself is never sent.
-func SourceKind(source string) string {
-	link, ok := core.ParseLink(source)
-	if !ok && filepath.IsAbs(source) {
-		return string(core.PlatformLocal)
-	}
-	if !ok || link.Platform == "" {
-		return "other"
-	}
-	return string(link.Platform)
 }

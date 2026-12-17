@@ -82,6 +82,9 @@ func ReviewPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 		r.at++
 		r.shown = false
 		run.Set(r)
+		if r.at >= len(r.queue) {
+			s.Reviewed(r.at)
+		}
 	}
 	leave := func() {
 		s.SyncLearning()

@@ -900,6 +900,8 @@ sourceEditSource: "소스 편집"
 sourceOpenSettings: "설정 열기"
 sourceDownload: "{name} 다운로드"
 sourcePause: "{name} 다운로드 일시 정지"
+settingsAnalytics: "사용 통계"
+settingsAnalyticsDetail: "익명입니다. 제목, 링크, 자막, 단어는 보내지 않습니다."
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: "{column} 기준 정렬"
   diffUnchangedLines: "변경되지 않은 줄 {n}개"

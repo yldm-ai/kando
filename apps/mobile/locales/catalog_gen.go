@@ -1891,6 +1891,8 @@ const (
 	textSourceRetry
 	textSourceEditSource
 	textSourceOpenSettings
+	textSettingsAnalytics
+	textSettingsAnalyticsDetail
 	numTexts
 )
 
@@ -2552,6 +2554,8 @@ var keyOfText = [numTexts]string{
 	"sourceRetry",
 	"sourceEditSource",
 	"sourceOpenSettings",
+	"settingsAnalytics",
+	"settingsAnalyticsDetail",
 }
 
 // textsEn are the messages without arguments in en.
@@ -3210,7 +3214,9 @@ var textsEn = i18n.NewTexts(""+
 	"No folders or videos here"+
 	"Try Again"+
 	"Edit Source"+
-	"Open Settings",
+	"Open Settings"+
+	"Usage Statistics"+
+	"Anonymous. Never titles, links, subtitles or words.",
 	[]uint16{
 		7,
 		7,
@@ -3867,6 +3873,8 @@ var textsEn = i18n.NewTexts(""+
 		9,
 		11,
 		13,
+		16,
+		51,
 	})
 
 // textsJa are the messages without arguments in ja.
@@ -4525,7 +4533,9 @@ var textsJa = i18n.NewTexts(""+
 	"フォルダや動画はありません"+
 	"もう一度試す"+
 	"ソースを編集"+
-	"設定を開く",
+	"設定を開く"+
+	"使用状況の統計"+
+	"匿名です。タイトル、リンク、字幕、単語は送信しません。",
 	[]uint16{
 		15,
 		9,
@@ -5182,6 +5192,8 @@ var textsJa = i18n.NewTexts(""+
 		18,
 		18,
 		15,
+		21,
+		81,
 	})
 
 // textsKo are the messages without arguments in ko.
@@ -5840,7 +5852,9 @@ var textsKo = i18n.NewTexts(""+
 	"폴더나 동영상이 없습니다"+
 	"다시 시도"+
 	"소스 편집"+
-	"설정 열기",
+	"설정 열기"+
+	"사용 통계"+
+	"익명입니다. 제목, 링크, 자막, 단어는 보내지 않습니다.",
 	[]uint16{
 		6,
 		10,
@@ -6497,6 +6511,8 @@ var textsKo = i18n.NewTexts(""+
 		13,
 		13,
 		13,
+		13,
+		74,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
@@ -7155,7 +7171,9 @@ var textsZhHans = i18n.NewTexts(""+
 	"这里没有文件夹或视频"+
 	"重试"+
 	"编辑来源"+
-	"打开设置",
+	"打开设置"+
+	"使用情况统计"+
+	"匿名，不含标题、链接、字幕或单词。",
 	[]uint16{
 		6,
 		6,
@@ -7812,6 +7830,8 @@ var textsZhHans = i18n.NewTexts(""+
 		6,
 		12,
 		12,
+		18,
+		51,
 	})
 
 // textsZhHant are the messages without arguments in zh-Hant.
@@ -8470,7 +8490,9 @@ var textsZhHant = i18n.NewTexts(""+
 	"這裡沒有資料夾或影片"+
 	"重試"+
 	"編輯來源"+
-	"打開設定",
+	"打開設定"+
+	"使用情況統計"+
+	"匿名，不含標題、連結、字幕或單字。",
 	[]uint16{
 		6,
 		6,
@@ -9127,6 +9149,8 @@ var textsZhHant = i18n.NewTexts(""+
 		6,
 		12,
 		12,
+		18,
+		51,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -24533,6 +24557,24 @@ func (msgs Messages) SourcePause(name string) string {
 		}
 	}
 }
+
+// SettingsAnalytics says "Usage Statistics"
+// in the language the app shows under cx.
+//
+// Switch in Settings' This Device group that turns the anonymous usage statistics on or off.
+func SettingsAnalytics(cx *core.Scope) string { return For(cx).SettingsAnalytics() }
+
+// SettingsAnalytics is the package's SettingsAnalytics in the language of msgs.
+func (msgs Messages) SettingsAnalytics() string { return msgs.text(textSettingsAnalytics) }
+
+// SettingsAnalyticsDetail says "Anonymous. Never titles, links, subtitles or words."
+// in the language the app shows under cx.
+//
+// Under the Usage Statistics switch: the statistics are anonymous and what they never contain.
+func SettingsAnalyticsDetail(cx *core.Scope) string { return For(cx).SettingsAnalyticsDetail() }
+
+// SettingsAnalyticsDetail is the package's SettingsAnalyticsDetail in the language of msgs.
+func (msgs Messages) SettingsAnalyticsDetail() string { return msgs.text(textSettingsAnalyticsDetail) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {
