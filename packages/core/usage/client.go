@@ -1,4 +1,4 @@
-package analytics
+package usage
 
 import (
 	"bytes"
@@ -29,7 +29,9 @@ type event struct {
 type Client struct {
 	endpoint string
 	key      string
-	// off is asked before each event is sent, from the client's goroutine, so an event queued before offline mode came on is dropped rather than sent.
+	// lib is the app the events say they came from ($lib): LibDesktop or LibMobile.
+	lib string
+	// off is asked before each event is sent, from the client's goroutine, so an event queued before the app stopped sending (offline mode, or the user's switch) is dropped rather than sent.
 	off  func() bool
 	http *http.Client
 
@@ -37,9 +39,9 @@ type Client struct {
 	queue chan event
 }
 
-// New is a client that posts to endpoint with key, asking off before each send. off may be nil.
-func New(endpoint, key string, off func() bool) *Client {
-	return &Client{endpoint: endpoint, key: key, off: off, http: &http.Client{Timeout: sendFor}, queue: make(chan event, queueSize)}
+// New is a client of the app lib (LibDesktop, LibMobile) that posts to endpoint with key, asking off before each send. off may be nil.
+func New(endpoint, key, lib string, off func() bool) *Client {
+	return &Client{endpoint: endpoint, key: key, lib: lib, off: off, http: &http.Client{Timeout: sendFor}, queue: make(chan event, queueSize)}
 }
 
 // Capture queues the event name with props under id. It never blocks.
@@ -51,7 +53,7 @@ func (c *Client) Capture(id, name string, props map[string]any) {
 	for k, v := range props {
 		p[k] = v
 	}
-	p["$lib"] = "kando-desktop"
+	p["$lib"] = c.lib
 	// No person profile is made for the id: the events stay anonymous.
 	p["$process_person_profile"] = false
 	e := event{APIKey: c.key, Event: name, DistinctID: id, Properties: p, Timestamp: time.Now().UTC().Format(time.RFC3339Nano)}

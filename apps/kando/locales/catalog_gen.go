@@ -4489,6 +4489,9 @@ const (
 	textPlusCompareMonthly
 	textPlusCompareLifetime
 	textPlusLifetimeNoAI
+	textSettingsPrivacyAnalytics
+	textSettingsPrivacyAnalyticsHint
+	textSettingsPrivacyStepAnalyticsDetail
 	numTexts
 )
 
@@ -6564,6 +6567,9 @@ var keyOfText = [numTexts]string{
 	"plusCompareMonthly",
 	"plusCompareLifetime",
 	"plusLifetimeNoAI",
+	"settingsPrivacyAnalytics",
+	"settingsPrivacyAnalyticsHint",
+	"settingsPrivacyStepAnalyticsDetail",
 }
 
 // textsEn are the messages without arguments in en.
@@ -8636,7 +8642,10 @@ var textsEn = i18n.NewTexts(""+
 	"Subscribe…"+
 	"Monthly"+
 	"Lifetime"+
-	"Lifetime doesn't include the AI allowance. Subscribe monthly as well to get it.",
+	"Lifetime doesn't include the AI allowance. Subscribe monthly as well to get it."+
+	"Usage statistics"+
+	"Send anonymous statistics of what kind of things are done in Kando, such as adding a film or finishing a review, to help improve it. Never titles, links, file names, subtitles, words or your email. Offline mode sends nothing."+
+	"Anonymous events to PostHog in the US: the kind of action, the app's version, the system and language codes.",
 	[]uint16{
 		5,
 		19,
@@ -10707,6 +10716,9 @@ var textsEn = i18n.NewTexts(""+
 		7,
 		8,
 		79,
+		16,
+		225,
+		108,
 	})
 
 // textsJa are the messages without arguments in ja.
@@ -12779,7 +12791,10 @@ var textsJa = i18n.NewTexts(""+
 	"月額で登録…"+
 	"月額"+
 	"買い切り"+
-	"買い切りには AI 利用枠は含まれません。月額プランを追加すると使えます。",
+	"買い切りには AI 利用枠は含まれません。月額プランを追加すると使えます。"+
+	"使用状況の統計"+
+	"動画の追加や復習の完了など、Kando でどんな操作をしたかの匿名の統計を送信して改善に役立てます。タイトル、リンク、ファイル名、字幕、単語、メールアドレスは送信しません。オフラインモードでは何も送信しません。"+
+	"匿名のイベントを米国の PostHog に送信：操作の種類、アプリのバージョン、システム、言語コード。",
 	[]uint16{
 		5,
 		30,
@@ -14850,6 +14865,9 @@ var textsJa = i18n.NewTexts(""+
 		6,
 		12,
 		103,
+		21,
+		303,
+		135,
 	})
 
 // textsKo are the messages without arguments in ko.
@@ -16922,7 +16940,10 @@ var textsKo = i18n.NewTexts(""+
 	"구독…"+
 	"월간"+
 	"평생"+
-	"평생 이용권에는 AI 사용량이 포함되지 않습니다. 월간 구독을 추가하면 사용할 수 있습니다.",
+	"평생 이용권에는 AI 사용량이 포함되지 않습니다. 월간 구독을 추가하면 사용할 수 있습니다."+
+	"사용 통계"+
+	"동영상 추가나 복습 완료처럼 Kando에서 어떤 작업을 했는지에 대한 익명 통계를 보내 개선에 활용합니다. 제목, 링크, 파일 이름, 자막, 단어, 이메일은 보내지 않습니다. 오프라인 모드에서는 아무것도 보내지 않습니다."+
+	"익명 이벤트를 미국의 PostHog로 전송: 작업 종류, 앱 버전, 시스템, 언어 코드.",
 	[]uint16{
 		5,
 		28,
@@ -18993,6 +19014,9 @@ var textsKo = i18n.NewTexts(""+
 		6,
 		6,
 		123,
+		13,
+		289,
+		101,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
@@ -21065,7 +21089,10 @@ var textsZhHans = i18n.NewTexts(""+
 	"订阅…"+
 	"月付"+
 	"买断"+
-	"买断不含 AI 额度，可另订月付获得。",
+	"买断不含 AI 额度，可另订月付获得。"+
+	"使用情况统计"+
+	"发送匿名的使用情况统计（例如添加了影片、完成了一次复习），帮助改进看懂。不含标题、链接、文件名、字幕、单词或邮箱。离线模式下不发送。"+
+	"匿名事件发往美国的 PostHog：动作类型、应用版本、系统和语言代码。",
 	[]uint16{
 		6,
 		15,
@@ -23136,6 +23163,9 @@ var textsZhHans = i18n.NewTexts(""+
 		6,
 		6,
 		49,
+		18,
+		198,
+		92,
 	})
 
 // textsZhHant are the messages without arguments in zh-Hant.
@@ -25208,7 +25238,10 @@ var textsZhHant = i18n.NewTexts(""+
 	"訂閱…"+
 	"月付"+
 	"買斷"+
-	"買斷不含 AI 額度，可另訂月付取得。",
+	"買斷不含 AI 額度，可另訂月付取得。"+
+	"使用情況統計"+
+	"傳送匿名的使用情況統計（例如新增了影片、完成了一次複習），協助改進看懂。不含標題、連結、檔名、字幕、單字或電子郵件。離線模式下不傳送。"+
+	"匿名事件傳往美國的 PostHog：動作類型、應用程式版本、系統和語言代碼。",
 	[]uint16{
 		6,
 		15,
@@ -27279,6 +27312,9 @@ var textsZhHant = i18n.NewTexts(""+
 		6,
 		6,
 		49,
+		18,
+		201,
+		98,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -80511,6 +80547,43 @@ func PlusLifetimeNoAI(cx *core.Scope) string { return For(cx).PlusLifetimeNoAI()
 
 // PlusLifetimeNoAI is the package's PlusLifetimeNoAI in the language of msgs.
 func (msgs Messages) PlusLifetimeNoAI() string { return msgs.text(textPlusLifetimeNoAI) }
+
+// SettingsPrivacyAnalytics says "Usage statistics"
+// in the language the app shows under cx.
+//
+// Switch in Settings › Privacy that turns the anonymous usage statistics on or off, and the title of their row in the table of what uses the network.
+func SettingsPrivacyAnalytics(cx *core.Scope) string { return For(cx).SettingsPrivacyAnalytics() }
+
+// SettingsPrivacyAnalytics is the package's SettingsPrivacyAnalytics in the language of msgs.
+func (msgs Messages) SettingsPrivacyAnalytics() string {
+	return msgs.text(textSettingsPrivacyAnalytics)
+}
+
+// SettingsPrivacyAnalyticsHint says "Send anonymous statistics of what kind of things are done in Kando, such as adding a film or finishing a review, to help improve it. Never titles, links, file names, subtitles, words or your email. Offline mode sends nothing."
+// in the language the app shows under cx.
+//
+// Under the Usage statistics switch: what is sent and what never is, and that offline mode sends nothing.
+func SettingsPrivacyAnalyticsHint(cx *core.Scope) string {
+	return For(cx).SettingsPrivacyAnalyticsHint()
+}
+
+// SettingsPrivacyAnalyticsHint is the package's SettingsPrivacyAnalyticsHint in the language of msgs.
+func (msgs Messages) SettingsPrivacyAnalyticsHint() string {
+	return msgs.text(textSettingsPrivacyAnalyticsHint)
+}
+
+// SettingsPrivacyStepAnalyticsDetail says "Anonymous events to PostHog in the US: the kind of action, the app's version, the system and language codes."
+// in the language the app shows under cx.
+//
+// Detail of the Usage statistics row in Settings › Privacy's table of what uses the network: where the events go and what they say.
+func SettingsPrivacyStepAnalyticsDetail(cx *core.Scope) string {
+	return For(cx).SettingsPrivacyStepAnalyticsDetail()
+}
+
+// SettingsPrivacyStepAnalyticsDetail is the package's SettingsPrivacyStepAnalyticsDetail in the language of msgs.
+func (msgs Messages) SettingsPrivacyStepAnalyticsDetail() string {
+	return msgs.text(textSettingsPrivacyStepAnalyticsDetail)
+}
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

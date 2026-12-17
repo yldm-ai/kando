@@ -469,3 +469,24 @@ func offlineShelf(t *testing.T, dir string) (saved, partial []store.Film) {
 	tokyo := keepOffline(t, dir, film("tokyo", "Tokyo After Dark: Night Markets, Izakayas and the Last Train Home", 980<<20), 27<<17, "poster-city.jpg")
 	return []store.Film{kyoto, ocean}, []store.Film{ramen, tokyo}
 }
+
+// The anonymous usage statistics are on until Usage Statistics is turned off in Settings, which the phone keeps, and on again once it is turned back on.
+func TestTheUsageStatisticsSwitch(t *testing.T) {
+	dir := t.TempDir()
+	keepTalk(t, dir)
+	p := startPhone(t, dir)
+	p.app.WaitFor(talkRow("gonedesk"), wait)
+	p.openTab(settingsTab, msgs.SettingsTitle())
+	p.app.WaitFor("id:settings-analytics-switch", wait)
+	if !p.app.Find("id:settings-analytics-switch").Props.Checked {
+		t.Fatal("the usage statistics are not on by default")
+	}
+	if got := p.app.Find("id:settings-analytics-switch").Props.Label; got != msgs.SettingsAnalytics() {
+		t.Fatalf("the switch is named %q", got)
+	}
+	p.app.Press("id:settings-analytics-switch")
+	p.app.WaitUntil(wait, func() bool { prefs, _ := store.Open(dir).Prefs(); return prefs.NoAnalytics })
+	p.app.WaitUntil(wait, func() bool { return !p.app.Find("id:settings-analytics-switch").Props.Checked })
+	p.app.Press("id:settings-analytics-switch")
+	p.app.WaitUntil(wait, func() bool { prefs, _ := store.Open(dir).Prefs(); return !prefs.NoAnalytics })
+}

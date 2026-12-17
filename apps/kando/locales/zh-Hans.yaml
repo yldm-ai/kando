@@ -2905,3 +2905,6 @@ plusMonthlyAI: "{period, select, year {订阅后每年 {amount}} other {订阅�
 plusCompareMonthly: "月付"
 plusCompareLifetime: "买断"
 plusLifetimeNoAI: "买断不含 AI 额度，可另订月付获得。"
+settingsPrivacyAnalytics: "使用情况统计"
+settingsPrivacyAnalyticsHint: "发送匿名的使用情况统计（例如添加了影片、完成了一次复习），帮助改进看懂。不含标题、链接、文件名、字幕、单词或邮箱。离线模式下不发送。"
+settingsPrivacyStepAnalyticsDetail: "匿名事件发往美国的 PostHog：动作类型、应用版本、系统和语言代码。"

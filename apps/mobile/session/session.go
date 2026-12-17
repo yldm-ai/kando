@@ -168,6 +168,8 @@ type Session struct {
 	remote *remote
 	// learn is the learner's study (learning.go).
 	learn *learn
+	// stats are the anonymous usage statistics (stats.go).
+	stats stats
 	// subs are the computers' subscriptions (subscriptions.go).
 	subs *subscriptions
 	// settle is the conflicts being resolved (conflicts.go).
@@ -343,6 +345,7 @@ func New(cx *core.Scope, cfg Config) *Session {
 			}
 			s.loaded.Set(true)
 			s.Refresh()
+			s.statsLoaded()
 		})
 	})
 	return s

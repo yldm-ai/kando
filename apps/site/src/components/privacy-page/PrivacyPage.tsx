@@ -1,4 +1,4 @@
-// A language's privacy policy: what Kando's desktop and phone apps and this website send, to whom and when, for the stores' privacy policy links and for anyone who asks. Its text is the content files' privacy… strings; the address questions go to is privacyContact.
+// A language's privacy policy: what Kando's desktop and phone apps and this website send, to whom and when, the anonymous usage statistics among it, for the stores' privacy policy links and for anyone who asks. Its text is the content files' privacy… strings; the address questions go to is privacyContact.
 import type { ReactNode } from "react";
 import { Rich, useWords, type ContentKey } from "../../i18n/content";
 import { privacyContact } from "../../lib/site";
@@ -11,6 +11,7 @@ const sections: readonly [ContentKey, ContentKey][] = [
   ["privacyCollectTitle", "privacyCollectBody"],
   ["privacyPhoneTitle", "privacyPhoneBody"],
   ["privacyDesktopTitle", "privacyDesktopBody"],
+  ["privacyAnalyticsTitle", "privacyAnalyticsBody"],
   ["privacyHostedTitle", "privacyHostedBody"],
   ["privacyFeedbackTitle", "privacyFeedbackBody"],
   ["privacyOthersTitle", "privacyOthersBody"],

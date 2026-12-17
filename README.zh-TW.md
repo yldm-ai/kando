@@ -83,7 +83,7 @@ curl -fsSL https://github.com/yldm-tech/Kando/releases/latest/download/install.s
 
 ### 從原始碼建置
 
-需要 Go 1.27.4 或更新版本：
+需要 Go 1.27.5 或更新版本：
 
 ```sh
 git clone https://github.com/yldm-tech/Kando.git
@@ -298,7 +298,7 @@ Chrome 線上應用程式商店和 addons.mozilla.org 的上架版本稍後提�
 
 ## 開發
 
-需要 Go 1.27.4 或更新版本。
+需要 Go 1.27.5 或更新版本。
 
 ```sh
 make test   # go test for packages/core, packages/media and apps/kando
