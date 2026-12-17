@@ -1,12 +1,13 @@
-// TestNoExternalHosts: the pages load nothing from elsewhere and link nowhere but the repository, the plugin directory's repository, the iPhone app's TestFlight invitation, the phone app's Google Play page, EveryAPI and the site's own address: no fonts, scripts, analytics or CDNs, in the HTML, the site's own scripts and styles, or the bundled libraries. The Go site also had no inline script or style at all; React's hydration needs the router's inline scripts, so here each page carries a Content Security Policy that allows the site's own files and those scripts by their hashes only, and the HTML still has no style attribute, no <style> and no event handler attribute.
+// TestNoExternalHosts: the pages load nothing from elsewhere and link nowhere but the repository, the plugin directory's repository, the iPhone app's TestFlight invitation, the phone app's Google Play page, EveryAPI and the site's own address, and send nothing anywhere but the analytics' events to PostHog's ingestion host (src/lib/analytics.ts): no fonts, scripts or CDNs, in the HTML, the site's own scripts and styles, or the bundled libraries. The Go site also had no inline script or style at all; React's hydration needs the router's inline scripts, so here each page carries a Content Security Policy that allows the site's own files and those scripts by their hashes only, and the HTML still has no style attribute, no <style> and no event handler attribute.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { inlineScripts, scriptHash } from "../buildtime/csp";
+import { posthogHost } from "../src/lib/analytics";
 import { everyAPIURL, pluginsRepoURL, repoURL, googlePlayURL, siteURL, testFlightURL } from "../src/lib/site";
 import { attr, decode, dist, htmlFiles, isExternal, readOut, siteDir, tags } from "./helpers";
 
-const allowed = [repoURL, everyAPIURL, siteURL, pluginsRepoURL, testFlightURL, googlePlayURL];
+const allowed = [repoURL, everyAPIURL, siteURL, pluginsRepoURL, testFlightURL, googlePlayURL, posthogHost];
 
 function allowedRef(ref: string): boolean {
   return allowed.some((base) => ref === base || (ref.startsWith(base) && /^[/?#]/.test(ref.slice(base.length))));
@@ -80,6 +81,14 @@ describe("no external hosts", () => {
     "https://docs.pmnd.rs/react-three-fiber/api/objects#using-3rd-party-objects-declaratively",
     // react-use-measure's error message when the browser has no ResizeObserver.
     "https://github.com/react-spring/react-use-measure/#resize-observer-polyfills",
+    // posthog-js (module.slim.no-external), loaded after the page: its bot list, its links to PostHog's app and docs in console messages, and the Sentry integration's link it never uses here.
+    "http://yandex.com/bots,hubspot,ia_archiver,leikibot,linkedinbot,meta-externalagent,mj12bot,msnbot,nessus,petalbot,pinterestbot,prerender,rogerbot,screaming",
+    "https://app.posthog.com",
+    "https://app.posthog.com/home#panel=support%3Asupport%3A.",
+    "https://us.posthog.com",
+    "https://posthog.com/tutorials/web-redact-properties#hiding-customer-ip-address",
+    "https://posthog.com/docs/billing/limits-alerts",
+    "https://sentry.io/organizations/",
   ]);
 
   it("names only the allowed hosts and the libraries' known texts in the bundled scripts", () => {
@@ -129,7 +138,7 @@ describe("no external hosts", () => {
         "default-src 'self'",
         "style-src 'self'",
         "img-src 'self'",
-        "connect-src 'self'",
+        `connect-src 'self' ${posthogHost};`,
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'none'",

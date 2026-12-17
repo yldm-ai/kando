@@ -89,6 +89,7 @@ type app struct {
 	cats      categoryUI    // state_category.go
 	works     worksUI       // state_works.go
 	drop      dropUI        // state_drop.go
+	analytics analyticsUI   // state_analytics.go
 }
 
 // newApp makes the app's state. update is how background jobs report; nil reports through the revision (appUpdate), as main and the tests that start the app with nsgotest do, while a test that runs no app passes its own to apply the reports itself.
@@ -145,6 +146,7 @@ func newApp(pipeline media.Pipeline, update func(fn func())) *app {
 		plugins:   newPluginsUI(),
 		cats:      newCategoryUI(),
 		drop:      newDropUI(),
+		analytics: newAnalyticsUI(),
 	}
 	if a.update == nil {
 		a.update = a.appUpdate

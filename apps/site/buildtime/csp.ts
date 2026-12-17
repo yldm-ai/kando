@@ -1,7 +1,8 @@
-// The last step of the build, on the prerendered HTML. React's hydration needs inline scripts (TanStack Start's dehydrated router state), so the pages cannot do without them as the Go site did; instead each page carries a Content Security Policy that allows scripts from the site itself and those inline scripts by their hashes only, and no style sheets but the site's own. 404.html loses its module scripts: GitHub Pages serves it at any missing address, where the router would match another route than the one it was rendered for, so it stays the static page it was rendered as.
+// The last step of the build, on the prerendered HTML. React's hydration needs inline scripts (TanStack Start's dehydrated router state), so the pages cannot do without them as the Go site did; instead each page carries a Content Security Policy that allows scripts from the site itself and those inline scripts by their hashes only, no style sheets but the site's own, and no connection but to the site and to the analytics' ingestion host. 404.html loses its module scripts: GitHub Pages serves it at any missing address, where the router would match another route than the one it was rendered for, so it stays the static page it was rendered as.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { posthogHost } from "../src/lib/analytics";
 import { otherLangCodes, sourceLang, type LangCode } from "../src/lib/site";
 
 // scriptRe finds a script element: its attributes and its text.
@@ -32,7 +33,8 @@ export function policy(scripts: readonly string[]): string {
     ["script-src 'self'", ...hashes].join(" "),
     "style-src 'self'",
     "img-src 'self'",
-    "connect-src 'self'",
+    // The analytics' events (src/lib/analytics.ts) are the one request a page makes to another host; it loads no script from there.
+    `connect-src 'self' ${posthogHost}`,
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
