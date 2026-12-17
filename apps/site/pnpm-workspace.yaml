@@ -1,3 +1,6 @@
+# core-js, which posthog-js depends on, has a postinstall that only prints a funding message; it is not run.
+allowBuilds:
+  core-js: false
 minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-core@1.5.1"
   - "@voidzero-dev/vite-plus-darwin-arm64@1.5.1"
