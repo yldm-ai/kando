@@ -8,11 +8,13 @@ import (
 	"time"
 )
 
-// Me is the signed-in account as GET /v1/me says: its id, its name and its email, either of which may be "".
+// Me is the signed-in account as GET /v1/me says: its id, its name and its email, either of which may be "", and when it was made, zero when Kando Cloud does not say.
 type Me struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Email string `json:"email"`
+	// CreatedAt is the account's first sign-in.
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // FetchMe asks Kando Cloud who the session's account is.

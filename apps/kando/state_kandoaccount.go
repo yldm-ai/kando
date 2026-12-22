@@ -71,6 +71,9 @@ type kandoAccount struct {
 	// meGen numbers the asks of who the account is; shown is Settings › 会员 showing at the last afterChange, so opening it asks once.
 	meGen int
 	shown bool
+	// meFor is the sign-in the last ask of who the account is ended for, whether it worked or not, and created when that account was made, zero when that is not known.
+	meFor   *kandoCred
+	created time.Time
 	// vault, when set, is the store a test keeps the sign-in in.
 	vault func() kandoVault
 }
@@ -487,6 +490,7 @@ func (a *app) kandoFetchMe() {
 			if gen != k.meGen || k.cred != cred {
 				return
 			}
+			k.meFor, k.created = cred, me.CreatedAt
 			if err != nil {
 				if !errors.Is(err, context.Canceled) {
 					log.Printf("kandocloud: asking who the account is failed: %v", err)

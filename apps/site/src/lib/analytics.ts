@@ -53,6 +53,11 @@ export function capture(event: string, props?: Props, leaving = false): void {
   void load().then((ph) => ph?.capture(event, props, leaving ? { transport: "sendBeacon" } : undefined));
 }
 
+// captureInstallCopied records the Linux install command copied, which downloads Kando without a click on any link.
+export function captureInstallCopied(lang: string): void {
+  capture("install_command_copied", { os: "linux", page: "home", lang });
+}
+
 // capturePageview records the page that loaded: its kind (home, sites, privacy, plugin, 404) and language.
 export function capturePageview(page: string, lang: string): void {
   capture("$pageview", { page, lang });
@@ -78,8 +83,11 @@ function fileArch(name: string): string {
   return m?.[1] ?? "other";
 }
 
-// ctaEvent is the event a click on a link to href makes, or undefined for a link that is no call to action: a download of a release file or from a phone's store, the repository on GitHub, or EveryAPI.
-export function ctaEvent(href: string): { event: string; props: Props } | undefined {
+// ctaEvent is the event a click on a link to href makes, or undefined for a link that is no call to action: a download of a release file or from a phone's store, the repository on GitHub, or EveryAPI. tab is the link's data-os: the download panel's tab that a link to the panel opens, as Windows and Linux under the headline, which downloads nothing yet and so is an event of its own.
+export function ctaEvent(href: string, tab?: string): { event: string; props: Props } | undefined {
+  if (href.startsWith("#") && tab) {
+    return { event: "download_options_clicked", props: { tab } };
+  }
   const download = releasesURL + "/download/";
   if (href.startsWith(download)) {
     const name = href.slice(href.lastIndexOf("/") + 1);
@@ -109,21 +117,28 @@ function placement(link: Element): string {
   return link.closest("header, footer")?.localName ?? "page";
 }
 
-// listenForCTAs captures the clicks on the calls to action, one listener on the document for every link, and returns what stops it.
+// listenForCTAs captures the clicks on the calls to action, one listener on the document for every link, and returns what stops it. A middle click, which opens a link in a new tab, comes as auxclick rather than click; so does a right click, which only opens the browser's menu.
 export function listenForCTAs(page: string, lang: string): () => void {
   const onClick = (event: MouseEvent) => {
+    if (event.type === "auxclick" && event.button !== 1) {
+      return;
+    }
     const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
     const href = link?.getAttribute("href");
     if (!link || !href) {
       return;
     }
-    const cta = ctaEvent(href);
+    const cta = ctaEvent(href, link.getAttribute("data-os") ?? undefined);
     if (cta) {
       capture(cta.event, { ...cta.props, placement: placement(link), page, lang }, true);
     }
   };
   document.addEventListener("click", onClick);
-  return () => document.removeEventListener("click", onClick);
+  document.addEventListener("auxclick", onClick);
+  return () => {
+    document.removeEventListener("click", onClick);
+    document.removeEventListener("auxclick", onClick);
+  };
 }
 
 // startAnalytics records the page's view and listens for its calls to action, for the root component's effect, and returns what stops the listening.

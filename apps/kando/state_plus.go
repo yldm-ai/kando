@@ -45,11 +45,14 @@ type plusState struct {
 	awaitMark  plusMark
 	pollStop   func() bool
 	// buying is the plan whose checkout Kando Cloud is being asked for (plusBuy), "" while none is; buyErr why the last ask failed, nil once one worked or the page closed. checkout is the address the checkout sheet shows, "" while it is closed; checkoutFailed its page not loading; checkoutRelease gives back the modal flag the sheet holds (holdModal), nil while it is closed. See state_plus_checkout.go.
+	// presses counts the times 订阅 or 买断 went ahead, in the sheet or in the browser, and pressed is the plan of the last, so an area that follows them (funnelFollow) sees each.
 	buying          string
 	buyErr          error
 	checkout        string
 	checkoutFailed  bool
 	checkoutRelease func()
+	pressed         string
+	presses         int
 }
 
 func newPlusState() plusState { return plusState{now: time.Now} }

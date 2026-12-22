@@ -126,12 +126,12 @@ func (a *app) analyticsFollowShelf() {
 	s.jobs, s.shelf, s.seen = next, path, true
 }
 
-// analyticsFollow sends plus_checkout_started as Kando Cloud is asked for a checkout of Kando Plus (plusBuy), and review_completed as a review of the saved lines and words is answered to its end. It changes nothing a binding reads.
+// analyticsFollow sends plus_checkout_started as the checkout of Kando Plus that plusBuy asked for opens in the sheet, which a press of 订阅 or 买断 whose ask failed never reaches (funnelFollow's plus_buy_clicked counts the press), and review_completed as a review of the saved lines and words is answered to its end. It changes nothing a binding reads.
 func (a *app) analyticsFollow() bool {
 	s := &a.analytics
 	if buying := a.plus.buying; buying != s.buying {
-		if buying != "" {
-			a.analyticsCapture("plus_checkout_started", map[string]any{"plan": buying})
+		if s.buying != "" && a.plus.checkout != "" {
+			a.funnelSend(analytics.Event{Name: "plus_checkout_started", Props: map[string]any{"plan": s.buying}})
 		}
 		s.buying = buying
 	}
