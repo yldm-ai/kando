@@ -10645,8 +10645,8 @@ settingsPrivacyAnalytics:
   message: "Usage statistics"
   description: "Switch in Settings › Privacy that turns the anonymous usage statistics on or off, and the title of their row in the table of what uses the network."
 settingsPrivacyAnalyticsHint:
-  message: "Send anonymous statistics of what kind of things are done in Kando, such as adding a film or finishing a review, to help improve it. Never titles, links, file names, subtitles, words or your email. Offline mode sends nothing."
-  description: "Under the Usage statistics switch: what is sent and what never is, and that offline mode sends nothing."
+  message: "Send anonymous statistics of what kind of things are done in Kando, such as adding a film or finishing a review, and reports of crashes and errors, to help improve it. Never titles, links, file names, subtitles, words or your email. Offline mode sends nothing."
+  description: "Under the Usage statistics switch: what is sent, crash and error reports included, and what never is, and that offline mode sends nothing."
 settingsPrivacyStepAnalyticsDetail:
-  message: "Anonymous events to PostHog in the US: the kind of action, the app's version, the system and language codes."
+  message: "Anonymous events to PostHog in the US: the kind of action or error, AI requests' model, time and tokens, the app's version, the system and language codes."
   description: "Detail of the Usage statistics row in Settings › Privacy's table of what uses the network: where the events go and what they say."

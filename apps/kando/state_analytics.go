@@ -38,7 +38,7 @@ func (s *savedAnalytics) clean() {
 	}
 }
 
-// analyticsHooks: app_started once the window is ready; film_imported, transcription_completed and translation_completed as the shelf's jobs change (analytics.JobEvents); plus_checkout_started and review_completed as the app's state changes.
+// analyticsHooks: app_started once the window is ready; film_imported, transcription_completed and translation_completed as the shelf's jobs change (analytics.JobEvents); plus_checkout_started and review_completed as the app's state changes. The errors and the AI service's requests are state_analytics_errors.go's.
 func (a *app) analyticsHooks() areaHooks {
 	return areaHooks{
 		save: func(saved *savedSettings) {
@@ -47,8 +47,12 @@ func (a *app) analyticsHooks() areaHooks {
 		restore: func(saved savedSettings) {
 			a.analytics.id = saved.AnalyticsID
 			a.analyticsSetOff(saved.AnalyticsOff)
+			a.analyticsTraceAI()
 		},
-		ready:        func() { a.analyticsCapture("app_started", nil) },
+		ready: func() {
+			a.analyticsCapture("app_started", nil)
+			a.analyticsLastCrash()
+		},
 		shelfChanged: a.analyticsFollowShelf,
 		afterChange:  a.analyticsFollow,
 	}
@@ -120,6 +124,9 @@ func (a *app) analyticsFollowShelf() {
 		}
 		was, known := s.jobs[job.ID]
 		for _, e := range analytics.JobEvents(was, known, job) {
+			a.analyticsCapture(e.Name, e.Props)
+		}
+		if e, failed := analytics.JobFailure(was, known, job); failed {
 			a.analyticsCapture(e.Name, e.Props)
 		}
 	}

@@ -77,6 +77,8 @@ type ChatTranslator struct {
 	Pass string
 	// Meter, when set, is told of every request written to the service, retries, renewed keys and halves included, once each, from the goroutine that sent it, which may be one of a pipeline's: the pass (Passes), the host of the endpoint (MeterHost) and the tokens the request took, those the reply's usage says, else estimated from the request and the reply (ChatUsage.Estimated). A request that got no reply the service counted, a rate limit, a server error, a rejected key or one that timed out after it went, is the estimate of its prompt, as the service may bill it. Ping's request is not metered.
 	Meter func(pass, host string, u ChatUsage)
+	// Trace, when set, is told how each request Meter hears of went (ChatTrace), from the same goroutine, except one that ended because its ctx did, as the user stopped it.
+	Trace func(ChatTrace)
 	// Budget, when set, is asked before each request is written to the service, retries, renewed keys and halves included, from the goroutine that would send it, which may be one of a pipeline's: the pass (Passes) and the estimate of the request's prompt (EstimateTokens). An error refuses the request, which is then neither sent nor metered, and is what the step returns; ErrMonthlyCap is the one for the monthly limit of tokens the user set. Ping's request is not asked of it.
 	Budget func(pass string, estimate int) error
 }
@@ -105,15 +107,53 @@ func (t ChatTranslator) pass() string {
 	return t.Pass
 }
 
-// meter tells Meter of one request written to endpoint with body: the usage reply says when err is nil and it says any, else the estimate of body's prompt with, when err is nil, that of the reply's text.
-func (t ChatTranslator) meter(endpoint Endpoint, body []byte, reply chatResponse, err error) {
-	if t.Meter == nil {
+// ChatTrace is how one request to the AI service went, without anything of what it asked or was answered: what it was for (Passes), the host and the model it went to, how long its answer took, the tokens it took as Meter counts them, the HTTP status, 0 when no answer came, and why it failed (ClassifyTranslate), "" for one that did not or for a reason not known, with Failed telling the two apart.
+type ChatTrace struct {
+	Pass, Host, Model string
+	Took              time.Duration
+	Usage             ChatUsage
+	Status            int
+	Failed            bool
+	Fail              TranslateFail
+}
+
+// meter tells Meter and Trace of one request written to endpoint with body, which took took (usageOf).
+func (t ChatTranslator) meter(endpoint Endpoint, body []byte, reply chatResponse, took time.Duration, err error) {
+	if t.Meter == nil && t.Trace == nil {
 		return
 	}
+	host, u := MeterHost(endpoint.BaseURL), usageOf(body, reply, err)
+	if t.Meter != nil {
+		t.Meter(t.pass(), host, u)
+	}
+	if t.Trace == nil || errors.Is(err, context.Canceled) {
+		return
+	}
+	trace := ChatTrace{Pass: t.pass(), Host: host, Took: took, Usage: u, Failed: err != nil}
+	var req struct {
+		Model string `json:"model"`
+	}
+	if json.Unmarshal(body, &req) == nil {
+		trace.Model = req.Model
+	}
+	var status *statusError
+	switch {
+	case err == nil:
+		trace.Status = http.StatusOK
+	case errors.As(err, &status):
+		trace.Status = status.code
+	}
+	if err != nil {
+		trace.Fail = ClassifyTranslate(err.Error())
+	}
+	t.Trace(trace)
+}
+
+// usageOf is the tokens a request with body took: the usage reply says when err is nil and it says any, else the estimate of body's prompt with, when err is nil, that of the reply's text.
+func usageOf(body []byte, reply chatResponse, err error) ChatUsage {
 	if err == nil {
 		if u := reply.Usage; u != nil && (u.PromptTokens > 0 || u.CompletionTokens > 0) {
-			t.Meter(t.pass(), MeterHost(endpoint.BaseURL), ChatUsage{Prompt: u.PromptTokens, Completion: u.CompletionTokens})
-			return
+			return ChatUsage{Prompt: u.PromptTokens, Completion: u.CompletionTokens}
 		}
 	}
 	u := ChatUsage{Prompt: promptEstimate(body), Estimated: true}
@@ -122,7 +162,7 @@ func (t ChatTranslator) meter(endpoint Endpoint, body []byte, reply chatResponse
 			u.Completion += EstimateTokens(c.Message.Content)
 		}
 	}
-	t.Meter(t.pass(), MeterHost(endpoint.BaseURL), u)
+	return u
 }
 
 // promptEstimate is the estimate of the tokens of the messages in body, a chatRequest (EstimateTokens); 0 for a body that is not one.
@@ -1046,12 +1086,13 @@ func (t ChatTranslator) completeWith(ctx context.Context, endpoint Endpoint, bod
 				return chatResponse{}, err
 			}
 		}
+		start := time.Now()
 		reply, retryAfter, wrote, err := completeOnce(ctx, client, endpoint, body, header)
 		if wrote {
 			if sent != nil {
 				*sent++
 			}
-			t.meter(endpoint, body, reply, err)
+			t.meter(endpoint, body, reply, time.Since(start), err)
 		}
 		if err == nil || retryAfter < 0 || attempt >= t.attempts() {
 			return reply, err
