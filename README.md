@@ -80,7 +80,7 @@ On Linux, Kando checks the same feed when it opens and when you come back to it,
 
 ### Build from source
 
-With Go 1.27.4 or later:
+With Go 1.27.5 or later:
 
 ```sh
 git clone https://github.com/yldm-tech/Kando.git
@@ -289,7 +289,7 @@ Kando was called LingoCut, and nothing reads the old names. To keep your librari
 
 ## Development
 
-Requires Go 1.27.4 or later.
+Requires Go 1.27.5 or later.
 
 ```sh
 make test   # go test for packages/core, packages/media and apps/kando
