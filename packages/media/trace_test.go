@@ -16,6 +16,8 @@ func TestTraceTellsHowEachRequestWent(t *testing.T) {
 	t.Cleanup(func() { retryBaseDelay = old })
 	calls := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Longer than a tick of the Windows clock, or a request could seem to take no time.
+		time.Sleep(20 * time.Millisecond)
 		if calls++; calls == 1 {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
