@@ -1,4 +1,4 @@
-// Package settings is the Settings tab: the app's card; the language subtitles are translated into, which the computers translate into too, and how the player draws them (style.go); the interface's language and the app's appearance; the computer that processes the links the phone sends, with its AI service and context switch, and its page (computer.go), where the paired computers are picked among, unpaired and another paired; the phone's own review reminder and daily goal, the films saved on it (offline.go), the NAS and servers it reaches itself (package sources), its widgets on iOS (widgets.go) and a tablet's keyboard shortcuts (shortcuts.go); the sync conflicts to settle (conflicts.go); and the app's version, where Kando's source is, with the introduction to see again. It has the page the phone shows once a computer no longer takes it too (revoked.go).
+// Package settings is the Settings tab: the app's card; the language subtitles are translated into, which the computers translate into too, and how the player draws them (style.go); the interface's language and the app's appearance; the computer that processes the links the phone sends, with its AI service and context switch, and its page (computer.go), where the paired computers are picked among, unpaired and another paired; the phone's own review reminder and daily goal, its anonymous usage statistics' switch, the films saved on it (offline.go), the NAS and servers it reaches itself (package sources), its widgets on iOS (widgets.go) and a tablet's keyboard shortcuts (shortcuts.go); the sync conflicts to settle (conflicts.go); and the app's version, where Kando's source is, with the introduction to see again. It has the page the phone shows once a computer no longer takes it too (revoked.go).
 package settings
 
 import (
@@ -287,6 +287,13 @@ func deviceRows(cx *core.Scope, s *session.Session, act Actions) []core.Node {
 			Value:   func() string { return locales.SettingsShortcutsValue(cx) },
 			OnPress: act.Shortcuts})
 	}
+	// The anonymous usage statistics, on until the user turns them off (session/stats.go).
+	add(look.Row{TestID: "settings-analytics", TitleLines: 1,
+		Leading: look.GlyphTile(cx, glyph("◔"), fixed(theme.TileGrey)),
+		Title:   func() string { return locales.SettingsAnalytics(cx) },
+		Detail:  func() string { return locales.SettingsAnalyticsDetail(cx) },
+		Trailing: look.Switch{TestID: "settings-analytics-switch", Label: func() string { return locales.SettingsAnalytics(cx) },
+			Checked: s.Analytics, OnChange: s.SetAnalytics}})
 	return rows
 }
 
