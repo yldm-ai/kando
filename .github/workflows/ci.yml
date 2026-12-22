@@ -335,7 +335,7 @@ jobs:
         with:
           persist-credentials: false
       # Vite+ installs the Node.js of .node-version, the pnpm of package.json and the locked dependencies (vp install), and caches the dependencies by the lockfile.
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
           working-directory: apps/site
           version-file: package.json
