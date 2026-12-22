@@ -1,7 +1,7 @@
 # Kando's app for the nsgo tool (go tool nsgo, the version go.mod pins). Release bumps the version (.github/scripts/set-version.sh).
 name: Kando
 id: ai.yldm.kando
-version: 1.11.5
+version: 1.12.0
 icon:
   png: resources/icon.png
 i18n: { dir: locales, source: en }
