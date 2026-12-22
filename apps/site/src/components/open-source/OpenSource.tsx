@@ -2,6 +2,7 @@
 import site from "virtual:kando/site";
 import { useEffect } from "react";
 import { useWords } from "../../i18n/content";
+import { captureInstallCopied } from "../../lib/analytics";
 import {
   debPackage,
   installCommand,
@@ -96,7 +97,7 @@ export function OpenSource() {
               </div>
               <div className="dl-panel" {...tabs.panel(1)}>
                 <p>{t("dlLinuxBody")}</p>
-                <CodeBlock text={installCommand} />
+                <CodeBlock text={installCommand} onCopied={() => captureInstallCopied(lang.code)} />
                 <p className="fine">{t("dlLinuxNote")}</p>
                 <p className="flex flex-wrap items-center gap-2.5">
                   <a className="btn soft" href={file(debPackage, "amd64")}>

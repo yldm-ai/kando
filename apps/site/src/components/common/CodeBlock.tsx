@@ -1,9 +1,9 @@
-// CodeBlock is a command the page shows with a button that copies it, each line after a $ prompt and coloured as the design's terminals are (highlight). The button copies the command itself, without the prompts; it stays hidden without script, and where the browser has no clipboard.
+// CodeBlock is a command the page shows with a button that copies it, each line after a $ prompt and coloured as the design's terminals are (highlight). The button copies the command itself, without the prompts; it stays hidden without script, and where the browser has no clipboard. onCopied runs each time the button copied it.
 import { Fragment, useEffect, useState } from "react";
 import { useWords } from "../../i18n/content";
 import { highlight } from "../../lib/highlight";
 
-export function CodeBlock({ text }: { text: string }) {
+export function CodeBlock({ text, onCopied }: { text: string; onCopied?: () => void }) {
   const { t } = useWords();
   const [canCopy, setCanCopy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -44,7 +44,12 @@ export function CodeBlock({ text }: { text: string }) {
         className={"copy" + (copied ? " done" : "")}
         type="button"
         hidden={!canCopy}
-        onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
+        onClick={() =>
+          void navigator.clipboard.writeText(text).then(() => {
+            setCopied(true);
+            onCopied?.();
+          })
+        }
       >
         {copied ? t("copiedLabel") : t("copyLabel")}
       </button>

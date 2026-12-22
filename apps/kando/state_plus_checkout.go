@@ -22,6 +22,7 @@ func (a *app) plusInApp() bool { return a.cx != nil && a.cx.Env().HasWebView() }
 func (a *app) plusBuy(plan string) {
 	p, cred := &a.plus, a.kando.cred
 	if !a.plusInApp() {
+		p.pressed, p.presses = plan, p.presses+1
 		a.plusOpen(a.kando.cfg.PlanSite(plan))
 		return
 	}
@@ -29,6 +30,7 @@ func (a *app) plusBuy(plan string) {
 		return
 	}
 	p.buying, p.buyErr = plan, nil
+	p.pressed, p.presses = plan, p.presses+1
 	update, net := a.update, a.privacyContext()
 	go func() {
 		ctx, cancel := context.WithTimeout(net, plusCheckFor)

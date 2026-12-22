@@ -110,6 +110,8 @@ func (a *app) areas() []areaHooks {
 		a.subexportHooks(),
 		a.explainHooks(),
 		a.recapHooks(),
+		// The funnel comes before the analytics' own hooks, so pressing 订阅 is sent before the checkout it opens.
+		a.funnelHooks(),
 		a.analyticsHooks(),
 		// The encrypted libraries' images come last: the quit detaches them once the queue and the player have stopped using their files.
 		a.lockVaultHooks(),
