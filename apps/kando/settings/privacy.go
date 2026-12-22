@@ -21,7 +21,7 @@ type CacheClear struct {
 	Err        string
 }
 
-// privacy is the 隐私 page: the offline switch, what each step sends over the network, and the caches on this computer.
+// privacy is the 隐私 page: the offline switch and the usage statistics' (使用情况统计), what each step sends over the network, and the caches on this computer.
 type privacy struct{ s screen }
 
 // tagKind is how a step of the table stands: on this computer only, over the network, over the network only when the user asks, or stopped by offline mode.
@@ -47,9 +47,11 @@ func (p privacy) Render(cx *core.Scope) core.Node {
 	a := p.s.a
 	toggle := form.SwitchRow{Title: locales.SettingsPrivacyOffline(cx), Subtitle: locales.SettingsPrivacyOfflineHint(cx), TestID: "settings-privacy-offline",
 		On: live.Func(a, a.Offline), OnChange: live.On(a, a.SetOffline)}
-	// The table is built again when what its rows say changes: offline mode turned, or another AI service chosen.
+	usage := form.SwitchRow{Title: locales.SettingsPrivacyAnalytics(cx), Subtitle: locales.SettingsPrivacyAnalyticsHint(cx), TestID: "settings-privacy-analytics",
+		On: live.Func(a, a.Analytics), OnChange: live.On(a, a.SetAnalytics)}
+	// The table is built again when what its rows say changes: offline mode turned, another AI service chosen, or the usage statistics turned.
 	shape := core.NewMemo(cx, live.Func(a, func() string {
-		return fmt.Sprint(a.Offline(), a.AILocal(), aiName(a))
+		return fmt.Sprint(a.Offline(), a.AILocal(), aiName(a), a.Analytics())
 	}))
 	table := core.Dynamic(func(cx *core.Scope) core.Node {
 		_ = shape.Get()
@@ -70,7 +72,7 @@ func (p privacy) Render(cx *core.Scope) core.Node {
 			return locales.SettingsPrivacyClearCache(cx)
 		}), Disabled: live.Func(a, func() bool { return a.CacheClear().Busy }), OnPress: live.Do(a, a.ClearCache), TestID: "settings-privacy-clear-cache"}}}
 	return form.Page(
-		form.Card(toggle),
+		form.Card(toggle, form.Separator(true), usage),
 		form.Label(locales.SettingsPrivacySteps(cx), 12),
 		table,
 		form.Label(locales.SettingsPrivacyData(cx), 12),
@@ -149,7 +151,12 @@ func steps(cx *core.Scope, a App) []step {
 	if offline {
 		updates.detail = locales.SettingsPrivacyStepUpdatesOffline(cx)
 	}
-	out = append(out, updates,
+	// The usage statistics go while their switch is on and offline mode is off (state_analytics.go).
+	analytics := network("analytics", locales.SettingsPrivacyAnalytics(cx), locales.SettingsPrivacyStepAnalyticsDetail(cx), tagNetwork, locales.SettingsPrivacyTagNetwork(cx))
+	if !a.Analytics() {
+		analytics.tag, analytics.kind = locales.SettingsPrivacyTagOff(cx), tagOff
+	}
+	out = append(out, updates, analytics,
 		step{id: "phone", title: locales.SettingsPrivacyStepPhone(cx), detail: locales.SettingsPrivacyStepPhoneDetail(cx), tag: locales.SettingsPrivacyTagLAN(cx), kind: tagManual})
 	return out
 }

@@ -29,6 +29,16 @@ apple:
   # Settings › Offline Films shows the films' share of the device and about how much of it is free (session/space.go, NSGo's Scope.DiskSpace), which Apple lets an app read only with a reason in its privacy manifest: 85F4.1, to show the user the space. The reading stays on the device.
   privacy:
     accessed_apis: { NSPrivacyAccessedAPICategoryDiskSpace: [85F4.1] }
+    # The anonymous usage statistics (session/stats.go): the kind of action, as Product Interaction, under a random id of the installation, as Device ID, neither linked to the user nor used to track, for analytics alone (listing/privacy.md).
+    collected_data:
+      - NSPrivacyCollectedDataType: NSPrivacyCollectedDataTypeProductInteraction
+        NSPrivacyCollectedDataTypeLinked: false
+        NSPrivacyCollectedDataTypeTracking: false
+        NSPrivacyCollectedDataTypePurposes: [NSPrivacyCollectedDataTypePurposeAnalytics]
+      - NSPrivacyCollectedDataType: NSPrivacyCollectedDataTypeDeviceID
+        NSPrivacyCollectedDataTypeLinked: false
+        NSPrivacyCollectedDataTypeTracking: false
+        NSPrivacyCollectedDataTypePurposes: [NSPrivacyCollectedDataTypePurposeAnalytics]
   # Kando in the share sheet of YouTube, Safari, Bilibili and any app that shares a link or text: nsgo build puts a share extension (<id>.share, NSGoShare.appex) into the iOS package, which takes a share whose every attachment is one of these and keeps it in the app group (group.<id>, the widgets' too) until the app is next active, when mobile.OnShared hands it to the Add sheet (share.go). It is signed with its own provisioning profile (sign.share_profile, -share-profile), which grants that app group.
   share_types: [public.url, public.plain-text]
   # Once a share is saved the extension brings Kando forward, opening kando-mobile://nsgo-share (which widgets.ReadLink leaves alone, the share itself arriving through mobile.OnShared), in place of a sheet saying to open the app (nsgo-dev/nsgo#2921); it reaches UIApplication from the extension, outside the APIs Apple documents for extensions, an App Review risk Kando accepts, and falls back to the sheet if the app does not open.

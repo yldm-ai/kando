@@ -3240,3 +3240,9 @@ sourcePause:
   description: "Spoken name of the button of a video on a NAS or server while it downloads: pauses the download."
   placeholders:
     name: { type: "String", example: "Holiday.mp4" }
+settingsAnalytics:
+  message: "Usage Statistics"
+  description: "Switch in Settings' This Device group that turns the anonymous usage statistics on or off."
+settingsAnalyticsDetail:
+  message: "Anonymous. Never titles, links, subtitles or words."
+  description: "Under the Usage Statistics switch: the statistics are anonymous and what they never contain."

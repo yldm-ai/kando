@@ -900,6 +900,8 @@ sourceEditSource: "ソースを編集"
 sourceOpenSettings: "設定を開く"
 sourceDownload: "{name} をダウンロード"
 sourcePause: "{name} のダウンロードを一時停止"
+settingsAnalytics: "使用状況の統計"
+settingsAnalyticsDetail: "匿名です。タイトル、リンク、字幕、単語は送信しません。"
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: "{column}で並べ替え"
   diffUnchangedLines: "変更されていない {n} 行"

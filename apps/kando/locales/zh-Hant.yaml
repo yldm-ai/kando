@@ -2906,6 +2906,9 @@ plusMonthlyAI: "{period, select, year {訂閱後每年 {amount}} other {訂閱�
 plusCompareMonthly: "月付"
 plusCompareLifetime: "買斷"
 plusLifetimeNoAI: "買斷不含 AI 額度，可另訂月付取得。"
+settingsPrivacyAnalytics: "使用情況統計"
+settingsPrivacyAnalyticsHint: "傳送匿名的使用情況統計（例如新增了影片、完成了一次複習），協助改進看懂。不含標題、連結、檔名、字幕、單字或電子郵件。離線模式下不傳送。"
+settingsPrivacyStepAnalyticsDetail: "匿名事件傳往美國的 PostHog：動作類型、應用程式版本、系統和語言代碼。"
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: "依{column}排序"
   diffUnchangedLines: "{n} 行未修改"

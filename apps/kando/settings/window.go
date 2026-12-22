@@ -306,6 +306,9 @@ type App interface {
 	AILocal() bool
 	ClearCache()
 	CacheClear() CacheClear
+	// Analytics is whether the anonymous usage statistics are on, which the 隐私 page's 使用情况统计 switch turns; SetAnalytics turns them on or off and saves that. Offline mode sends none whatever it says.
+	Analytics() bool
+	SetAnalytics(on bool)
 
 	// Shortcuts is the app's shortcut table, its words in the language the app shows under cx.
 	Shortcuts(cx *core.Scope) []Shortcut

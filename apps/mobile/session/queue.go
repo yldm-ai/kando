@@ -777,6 +777,7 @@ func (s *Session) linkAnswered(l store.Link, created sync.JobCreated, err error,
 		if created.Job != nil {
 			s.upsertJobs(l.Desktop, []sync.Job{*created.Job})
 		}
+		s.statsImported(l.URL)
 		if s.remote.events.Sent != nil {
 			s.remote.events.Sent(l.Desktop, created)
 		}

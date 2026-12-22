@@ -86,10 +86,12 @@ type fakeApp struct {
 	yield                   bool
 	shortcutQuery           string
 	offline, aiLocal        bool
-	cacheClear              CacheClear
-	usage                   aiusage.Month
-	usageLimit              int64
-	calls                   []string
+	// noAnalytics is the usage statistics turned off; they are on by default.
+	noAnalytics bool
+	cacheClear  CacheClear
+	usage       aiusage.Month
+	usageLimit  int64
+	calls       []string
 }
 
 func newFakeApp() *fakeApp {
@@ -346,6 +348,11 @@ func (f *fakeApp) SetOffline(on bool)              { f.call("offline " + strconv
 func (f *fakeApp) AILocal() bool                   { return f.aiLocal }
 func (f *fakeApp) ClearCache()                     { f.call("clear cache"); f.cacheClear = CacheClear{Busy: true} }
 func (f *fakeApp) CacheClear() CacheClear          { return f.cacheClear }
+func (f *fakeApp) Analytics() bool                 { return !f.noAnalytics }
+func (f *fakeApp) SetAnalytics(on bool) {
+	f.call("analytics " + strconv.FormatBool(on))
+	f.noAnalytics = !on
+}
 func (f *fakeApp) Shortcuts(cx *core.Scope) []Shortcut {
 	return []Shortcut{{Group: "看懂", Label: "设置…", Key: "mod+,"}, {Group: "显示", Label: "全屏", Key: "f"}, {Group: "显示", Label: "返回资料库", Key: "escape"}}
 }

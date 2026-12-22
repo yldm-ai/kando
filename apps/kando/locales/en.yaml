@@ -10641,3 +10641,12 @@ plusCompareLifetime:
 plusLifetimeNoAI:
   message: "Lifetime doesn't include the AI allowance. Subscribe monthly as well to get it."
   description: "Footnote under the Kando Plus card in Settings › Membership, below Buy Lifetime, while both lifetime and the monthly plan with its AI allowance are on sale: tells the user before paying that the one-time purchase includes no AI allowance, which the monthly plan adds, also on top of lifetime."
+settingsPrivacyAnalytics:
+  message: "Usage statistics"
+  description: "Switch in Settings › Privacy that turns the anonymous usage statistics on or off, and the title of their row in the table of what uses the network."
+settingsPrivacyAnalyticsHint:
+  message: "Send anonymous statistics of what kind of things are done in Kando, such as adding a film or finishing a review, to help improve it. Never titles, links, file names, subtitles, words or your email. Offline mode sends nothing."
+  description: "Under the Usage statistics switch: what is sent and what never is, and that offline mode sends nothing."
+settingsPrivacyStepAnalyticsDetail:
+  message: "Anonymous events to PostHog in the US: the kind of action, the app's version, the system and language codes."
+  description: "Detail of the Usage statistics row in Settings › Privacy's table of what uses the network: where the events go and what they say."
