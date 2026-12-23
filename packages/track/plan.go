@@ -28,7 +28,14 @@ const (
 	WorkDraft Work = "draft"
 	// WorkFinal is the final proofread of a block of cells (Block), once every cell of it is drafted: a unit of it has the block's first cell as its Cell.
 	WorkFinal Work = "final"
+	// WorkGaps is hearing again what a block of cells (Block) holds no line over, once every cell of the film is heard (Making.Gaps): a unit of it has the block's first cell as its Cell.
+	WorkGaps Work = "gaps"
+	// WorkGapDraft is making a draft of the lines WorkGaps heard in a cell, apart from the cell's others, whose draft it leaves as made.
+	WorkGapDraft Work = "gapdraft"
 )
+
+// GapSource is the Source of the text a line was heard as by WorkGaps.
+const GapSource = "gaps"
 
 // Block is how many cells the final proofread reads at once: five minutes, about as many lines as a batch of the final proofread holds, so it sees how the film writes a name across them.
 const Block = 10
@@ -78,6 +85,8 @@ type Making struct {
 	Language string
 	// Proofread, with Language "", still drafts each heard cell, the draft then only correcting what the speech recognition misheard: a film heard in the language its subtitles are for shows its lines as heard, so they are proofread all the same.
 	Proofread bool
+	// Gaps has what the film holds no line over heard again, a block at a time, once every cell is heard (WorkGaps); a block's final proofread waits for it.
+	Gaps bool
 	// Final, when set, has each block of the film proofread as a whole once its cells are drafted (WorkFinal), and names what else its final proofread is made from besides its lines as heard, given those lines: the film's terms found in them, so a term found later in the film does not have the blocks it is not in proofread again. Nil makes no final proofread, as for a film not translated or a user who turned it off.
 	Final func(heard []string) string
 }
@@ -86,6 +95,9 @@ type Making struct {
 type Plan struct {
 	// Hear and Draft are the units needed: the cells not heard yet, and the heard cells whose lines have no draft, nearest the playhead first, then on to the end of the film, then from its start.
 	Hear, Draft []Unit
+	// Gaps are the blocks whose gaps are to be heard, once every cell is, nearest the playhead first; GapCells is how many cells are in blocks whose gaps are heard, and GapsOf how many cells the film has when its gaps are heard, else 0.
+	Gaps             []Unit
+	GapCells, GapsOf int
 	// GivenUp are the units tried Attempts times without being made, whose cells need the user's attention.
 	GivenUp []Unit
 	// Cells is how many cells the film has; Heard and Drafted how many are done, made or given up.
@@ -98,7 +110,7 @@ type Plan struct {
 
 // Done reports whether nothing is left to make: every cell heard and drafted, and every block proofread as a whole when the film is, or given up.
 func (p Plan) Done() bool {
-	return p.Cells > 0 && len(p.Hear) == 0 && len(p.Draft) == 0 && len(p.Final) == 0 && p.Heard == p.Cells && p.Drafted == p.Cells && p.Finaled == p.Blocks
+	return p.Cells > 0 && len(p.Hear) == 0 && len(p.Draft) == 0 && p.GapCells == p.GapsOf && len(p.Final) == 0 && p.Heard == p.Cells && p.Drafted == p.Cells && p.Finaled == p.Blocks
 }
 
 // Plan is the work left on making m of the film: every unit whose record is not in the document, made or given up. It is derived from the document alone, and nothing of it is kept, so a film run again, after a crash or a quit, goes on where it was.
@@ -110,6 +122,7 @@ func (d Doc) Plan(m Making) Plan {
 	made := map[Unit]bool{}
 	tried := map[Unit]int{}
 	heard := map[string]string{}
+	inGap := map[string]bool{}
 	var lines []Event
 	for _, e := range d.Events {
 		switch {
@@ -121,17 +134,23 @@ func (d Doc) Plan(m Making) Plan {
 			lines = append(lines, e)
 		case e.Kind == KindRev && e.Side == Original && e.Layer == LayerHeard:
 			heard[e.Line] = e.Text
+			inGap[e.Line] = e.Source == GapSource
 		}
 	}
 	// A cell's lines, in the order they show, which its draft translates: their text as heard is what the draft's key is made from, so a draft that corrects them does not make itself needed again.
 	inCell := make([][]Event, cells)
+	gapsIn := make([][]Event, cells)
 	gone := d.gone()
 	for _, l := range lines {
 		if gone[l.Line] {
 			continue
 		}
 		if c := int((l.Start + l.End) / 2 / Cell.Milliseconds()); c >= 0 && c < cells {
-			inCell[c] = append(inCell[c], l)
+			if inGap[l.Line] {
+				gapsIn[c] = append(gapsIn[c], l)
+			} else {
+				inCell[c] = append(inCell[c], l)
+			}
 		}
 	}
 	p := Plan{Cells: cells}
@@ -143,31 +162,49 @@ func (d Doc) Plan(m Making) Plan {
 			p.Heard++
 		case tried[hear] >= Attempts:
 			p.Heard++
+			// A cell not heard has no lines to draft but those its gaps are found to hold.
 			p.GivenUp = append(p.GivenUp, hear)
-			// A cell not heard has no lines to draft.
-			p.Drafted++
-			done[c] = true
-			continue
 		default:
 			p.Hear = append(p.Hear, hear)
 			continue
 		}
-		if m.Language == "" && !m.Proofread || len(inCell[c]) == 0 {
-			p.Drafted++
-			done[c] = true
-			continue
+		done[c] = true
+		if m.Language != "" || m.Proofread {
+			for _, d := range []struct {
+				work  Work
+				lines []Event
+			}{{WorkDraft, inCell[c]}, {WorkGapDraft, gapsIn[c]}} {
+				if len(d.lines) == 0 {
+					continue
+				}
+				draft := Unit{Work: d.work, Gen: m.Gen, Cell: c, Key: draftKey(m.Language, d.lines, heard)}
+				switch {
+				case made[draft]:
+				case tried[draft] >= Attempts:
+					p.GivenUp = append(p.GivenUp, draft)
+				default:
+					p.Draft = append(p.Draft, draft)
+					done[c] = false
+				}
+			}
 		}
-		draft := Unit{Work: WorkDraft, Gen: m.Gen, Cell: c, Key: draftKey(m.Language, inCell[c], heard)}
-		switch {
-		case made[draft]:
+		if done[c] {
 			p.Drafted++
-			done[c] = true
-		case tried[draft] >= Attempts:
-			p.Drafted++
-			p.GivenUp = append(p.GivenUp, draft)
-			done[c] = true
-		default:
-			p.Draft = append(p.Draft, draft)
+		}
+	}
+	blocks := rotate((cells+Block-1)/Block, int(max(m.Playhead-Behind, 0)/(Cell*Block)))
+	gapsHeard := map[int]bool{}
+	if m.Gaps {
+		p.GapsOf = cells
+		for _, b := range blocks {
+			if gaps := (Unit{Work: WorkGaps, Gen: m.Gen, Cell: b * Block, Key: m.Hearing}); !made[gaps] {
+				if len(p.Hear) == 0 {
+					p.Gaps = append(p.Gaps, gaps)
+				}
+				continue
+			}
+			gapsHeard[b] = true
+			p.GapCells += min((b+1)*Block, cells) - b*Block
 		}
 	}
 	if m.Final == nil || m.Language == "" {
@@ -176,13 +213,14 @@ func (d Doc) Plan(m Making) Plan {
 	// A block is proofread as a whole once every cell of it is drafted, nearest the playhead first; a block without lines has nothing to proofread.
 	p.Blocks = (cells + Block - 1) / Block
 	p.Finished = map[int]bool{}
-	for _, b := range rotate(p.Blocks, int(max(m.Playhead-Behind, 0)/(Cell*Block))) {
+	for _, b := range blocks {
 		first, last := b*Block, min((b+1)*Block, cells)
 		var block []Event
-		ready := true
+		ready := !m.Gaps || gapsHeard[b]
 		for c := first; c < last; c++ {
 			ready = ready && done[c]
 			block = append(block, inCell[c]...)
+			block = append(block, gapsIn[c]...)
 		}
 		switch {
 		case !ready:

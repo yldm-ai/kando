@@ -574,6 +574,16 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 	}
 	relanguage()
 
+	// What the film holds no line over is heard again once every cell is heard (HearGaps), where the pipeline can and the language it is heard in is known; a film translated again keeps the lines it had.
+	gapsFailed := false
+	gapsHeard := func() bool { return false }
+	if g, ok := m.p.(gapHearer); ok && !m.copied && g.hearsGaps(m.ctx) {
+		// Nor has one that takes the uploader's lines, which say what is said and what they leave out is left out.
+		gapsHeard = func() bool { return !gapsFailed && hearing != "" && hearing != "auto" && m.siteState != siteTaken }
+	}
+	gapCh := make(chan heardGaps, 1)
+	hearingGaps := false
+
 	heardCh := make(chan heardCell)
 	doneCh := make(chan hearDone, 1)
 	draftCh := make(chan drafted, 1)
@@ -611,11 +621,12 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 			// A run that ended, as one that failed, may have left nothing more to hear.
 			m.siteHeard(gen, plan)
 		}
+		plan.Gaps = gapsHeard()
 		p := m.doc.Plan(plan)
 		last = p
 		m.progress(gen, p, plan.Proofread)
 		siteWaits := m.siteState == siteFetching || m.siteState == siteUndecided
-		if p.Done() && hearStop == nil && !drafting && !siteWaits && m.reference != referenceFetching && (len(m.redrafts) == 0 || plan.Language == "") {
+		if p.Done() && hearStop == nil && !hearingGaps && !drafting && !siteWaits && m.reference != referenceFetching && (len(m.redrafts) == 0 || plan.Language == "") {
 			break
 		}
 		// A run hearing far from where the film is now watched gives way, once it has gone long enough to have heard something; what it heard is kept.
@@ -629,6 +640,12 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 			hearStarted = time.Now()
 			cells := hearCells
 			m.spawn(func() { m.hear(runCtx, cells, heardCh, doneCh) })
+		}
+		// The gaps are heard after every cell, by the one run of the speech recognition there is at a time, and once the site's subtitles are taken or not, as those fill some.
+		if hearStop == nil && !hearingGaps && len(p.Gaps) > 0 && !siteWaits {
+			hearingGaps = true
+			ctx, unit, gaps := m.ctx, p.Gaps[0], m.gapsOf(gen, p.Gaps[0], length)
+			m.spawn(func() { gapCh <- m.hearGaps(ctx, unit, gaps) })
 		}
 		// The translation's one line of work: lines to draft again for a new term first, then drafts, then, while no draft is ready, the final proofread. While the site's subtitles are fetched, or in hand and not yet found to match the speech or not, nothing is drafted, as the lines they replace would be drafted for nothing; the fetch gives up after platformFetchTimeout.
 		if !drafting && (plan.Language != "" || plan.Proofread) && !siteWaits {
@@ -657,7 +674,7 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 				m.spawn(func() { m.final(ctx, in, language, auto, draftCh) })
 			}
 		}
-		if hearStop == nil && !drafting && m.siteState != siteFetching && m.reference != referenceFetching {
+		if hearStop == nil && !hearingGaps && !drafting && m.siteState != siteFetching && m.reference != referenceFetching {
 			// Nothing runs and nothing can start, yet the film is not done. Plan says no such state exists, and a draft waits for more cells only while a run hears them; stop rather than wait for ever.
 			return m.fail(StageTranscribe, errors.New("subtitles: work is left that nothing can do"))
 		}
@@ -709,6 +726,17 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 			}
 			if hearing == "" {
 				pending = nil
+			}
+		case g := <-gapCh:
+			hearingGaps = false
+			switch {
+			case m.ctx.Err() != nil:
+			case g.err != nil:
+				// The film is whole without what its gaps may hold, and what fails one block's fails the next's: they are left as they are.
+				logf(m.ctx, "hear: the gaps from %s on are not heard: %v", unitsText([]track.Unit{g.unit}), g.err)
+				gapsFailed = true
+			default:
+				m.commitGaps(gen, g)
 			}
 		case d := <-draftCh:
 			drafting = false
@@ -1640,12 +1668,16 @@ func (m *making) draftGroup(gen string, p track.Plan, playhead time.Duration) ([
 		return group, true
 	}
 	count := map[int]int{}
+	inGap := m.gapLineIDs()
 	for _, l := range m.doc.Lines(gen) {
+		if inGap[l.ID] != (needed[0].Work == track.WorkGapDraft) {
+			continue
+		}
 		count[int((l.Start+l.End)/2/track.Cell)]++
 	}
 	lines := count[needed[0].Cell]
 	for _, u := range needed[1:] {
-		if u.Cell != group[len(group)-1].Cell+1 {
+		if u.Work != needed[0].Work || u.Cell != group[len(group)-1].Cell+1 {
 			break
 		}
 		if lines+count[u.Cell] > DefaultBatchSize {
@@ -1668,12 +1700,14 @@ func (m *making) draftOf(gen string, units []track.Unit) draftInput {
 	start, _ := units[0].Span()
 	_, end := units[len(units)-1].Span()
 	in := draftInput{units: units, terms: m.terms(gen), title: filmTitle(*m.job)}
+	inGap, gaps := m.gapLineIDs(), units[0].Work == track.WorkGapDraft
 	for _, l := range m.doc.Lines(gen) {
 		mid := (l.Start + l.End) / 2
 		switch {
-		case mid < start:
+		case mid < start, mid < end && gaps && !inGap[l.ID] && len(in.ids) == 0:
+			// The lines of the cell before the first one heard in a gap are said before it too.
 			in.earlier = append(in.earlier, earlierOfLine(l))
-		case mid < end:
+		case mid < end && inGap[l.ID] == gaps:
 			in.ids = append(in.ids, l.ID)
 			in.lines = append(in.lines, core.Segment{Start: l.Start, End: l.End, Text: l.Original.Text})
 			in.site = append(in.site, l.Original.Source == siteSource)
@@ -2129,10 +2163,10 @@ func (m *making) keepProofs(gen string, last track.Plan) {
 // progress reports how far the film is made: hearing while cells are left to hear, then translating, or, for a film whose drafts only proofread (proofreads, track.Making.Proofread), proofreading, which says how many of its lines are drafted.
 func (m *making) progress(gen string, p track.Plan, proofreads bool) {
 	stage := core.StageTranscribing
-	if len(p.Hear) == 0 {
+	if len(p.Hear) == 0 && len(p.Gaps) == 0 {
 		stage = core.StageTranslating
 	}
-	done := float64(p.Heard+p.Drafted) / float64(max(2*p.Cells, 1))
+	done := float64(p.Heard+p.Drafted+p.GapCells) / float64(max(2*p.Cells+p.GapsOf, 1))
 	if m.job.Stage != stage {
 		m.job.Stage, m.job.Progress = stage, core.Progress{}
 	}
