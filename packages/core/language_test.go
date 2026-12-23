@@ -6,6 +6,7 @@ import "testing"
 func TestSameLanguage(t *testing.T) {
 	simplified := []Segment{{Text: "这个问题我们来说一说，学会了就记住"}}
 	traditional := []Segment{{Text: "這個問題我們來說一說，學會了就記住"}}
+	withJapanese := append([]Segment{{Text: "時間の話を東で見る"}, {Text: "長い間、車の話を聞いた"}, {Text: "時間が長い話だ"}}, simplified...)
 	for _, tc := range []struct {
 		name           string
 		spoken, target string
@@ -18,6 +19,8 @@ func TestSameLanguage(t *testing.T) {
 		{"Mandarin written Traditional for 繁體中文", "zh", "繁體中文", traditional, true},
 		{"English for English", "en", "English", nil, true},
 		{"English for 简体中文", "en", "简体中文", nil, false},
+		{"Mandarin with Japanese lines for 简体中文", "zh", "简体中文", withJapanese, true},
+		{"Mandarin with Japanese lines for 繁體中文", "zh", "繁體中文", withJapanese, false},
 		{"Cantonese for 简体中文", "yue", "简体中文", simplified, false},
 		{"heard nothing", "", "简体中文", simplified, false},
 		{"a target Kando does not know", "zh", "文言文", simplified, false},

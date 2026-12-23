@@ -1,6 +1,9 @@
 package core
 
-import "strings"
+import (
+	"strings"
+	"unicode"
+)
 
 // targetTags are the languages the settings translate into (settings › 翻译 › 默认目标语言), by the name a job keeps as its Language, as BCP 47 tags: Chinese names its script, as a film heard in Chinese is already in one of the two only when its transcript is written in that script.
 var targetTags = map[string]string{
@@ -49,10 +52,13 @@ var simplified, traditional = func() (map[rune]bool, map[rune]bool) {
 	return s, t
 }()
 
-// ChineseScript is the script Chinese lines are written in, zh-Hant when they write more of the characters only Traditional Chinese writes (scriptPairs) than of those only Simplified does, else zh-Hans.
+// ChineseScript is the script Chinese lines are written in, zh-Hant when they write more of the characters only Traditional Chinese writes (scriptPairs) than of those only Simplified does, else zh-Hans. Lines with kana are Japanese, as said in a Mandarin film, and are left out: Japanese writes many of the characters Traditional Chinese does.
 func ChineseScript(lines []Segment) string {
 	var s, t int
 	for _, line := range lines {
+		if strings.ContainsFunc(line.Text, isKana) {
+			continue
+		}
 		for _, r := range line.Text {
 			switch {
 			case simplified[r]:
@@ -67,3 +73,5 @@ func ChineseScript(lines []Segment) string {
 	}
 	return "zh-Hans"
 }
+
+func isKana(r rune) bool { return unicode.In(r, unicode.Hiragana, unicode.Katakana) }
