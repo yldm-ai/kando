@@ -320,10 +320,12 @@ func (d Doc) Final(gen, language string, final func(heard []string) string) map[
 	out := map[string]bool{}
 	heard := map[string]string{}
 	made := map[Unit]bool{}
+	inGap := map[string]bool{}
 	for _, e := range d.Events {
 		switch {
 		case e.Kind == KindRev && e.Side == Original && e.Layer == LayerHeard:
 			heard[e.Line] = e.Text
+			inGap[e.Line] = e.Source == GapSource
 		case e.Kind == KindUnit && e.Gen == gen && Work(e.Source) == WorkFinal:
 			made[unitOf(e)] = true
 		}
@@ -353,6 +355,20 @@ func (d Doc) Final(gen, language string, final func(heard []string) string) map[
 		if made[Unit{Work: WorkFinal, Gen: gen, Cell: b * Block, Key: draftKey(language+"\x00"+final(texts), events, heard)}] {
 			for _, l := range lines {
 				out[l.ID] = true
+			}
+			continue
+		}
+		// Lines heard in the block's gaps after it was proofread (WorkGaps), as in a film done, leave the others final.
+		var rest []Event
+		texts = texts[:0]
+		for _, e := range events {
+			if !inGap[e.Line] {
+				rest, texts = append(rest, e), append(texts, heard[e.Line])
+			}
+		}
+		if len(rest) < len(events) && made[Unit{Work: WorkFinal, Gen: gen, Cell: b * Block, Key: draftKey(language+"\x00"+final(texts), rest, heard)}] {
+			for _, e := range rest {
+				out[e.Line] = true
 			}
 		}
 	}

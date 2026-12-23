@@ -544,6 +544,8 @@ type storedJob struct {
 	// Proofread is whether the job's transcript has been proofread (core.Job.Proofread), and SameLanguage whether the film needed no translation (core.Job.SameLanguage).
 	Proofread    bool `json:"proofread,omitempty"`
 	SameLanguage bool `json:"sameLanguage,omitempty"`
+	// GapsHeard is whether the parts of the film without a line were heard again (core.Job.GapsHeard).
+	GapsHeard bool `json:"gapsHeard,omitempty"`
 	// Redo is the part of a done film's processing a job translating it again does (core.Job.Redo).
 	Redo core.Redo `json:"redo,omitempty"`
 	// RedoLanguage is the language a job translating every line again translates into (core.Job.RedoLanguage).
@@ -589,7 +591,7 @@ func storeJob(job core.Job) storedJob {
 		Title: job.Title, Thumbnail: job.Thumbnail,
 		VideoPath: job.VideoPath, SubtitlePath: job.SubtitlePath, LibraryDir: job.LibraryDir, Home: job.Home,
 		CompletedAt: job.CompletedAt, FailKind: job.FailKind, Cookies: job.Cookies, Untranslated: job.Untranslated, TranslationError: job.TranslationErr, TranslationSource: job.TranslationSource,
-		Transcribed: job.Transcribed, Proofread: job.Proofread, SameLanguage: job.SameLanguage, Redo: job.Redo, RedoLanguage: job.RedoLanguage, SpokenLanguage: job.SpokenLanguage, SpeechLanguage: job.SpeechLanguage, FromFolder: job.FromFolder, Device: job.Device,
+		Transcribed: job.Transcribed, Proofread: job.Proofread, SameLanguage: job.SameLanguage, GapsHeard: job.GapsHeard, Redo: job.Redo, RedoLanguage: job.RedoLanguage, SpokenLanguage: job.SpokenLanguage, SpeechLanguage: job.SpeechLanguage, FromFolder: job.FromFolder, Device: job.Device,
 	}
 	stored.Quality, stored.SubtitleSource = job.Quality, job.SubtitleSource
 	stored.PlatformSubtitles, stored.LocalLines = job.PlatformSubtitles, job.LocalLines
@@ -632,7 +634,7 @@ func (s storedJob) job() core.Job {
 		Title: s.Title, Thumbnail: s.Thumbnail,
 		VideoPath: s.VideoPath, SubtitlePath: s.SubtitlePath, LibraryDir: s.LibraryDir, Home: s.Home,
 		CompletedAt: s.CompletedAt, FailKind: s.FailKind, Cookies: s.Cookies, Untranslated: s.Untranslated, TranslationErr: s.TranslationError, TranslationSource: s.TranslationSource,
-		Transcribed: s.Transcribed, Proofread: s.Proofread, SameLanguage: s.SameLanguage, Redo: s.Redo, RedoLanguage: s.RedoLanguage, SpokenLanguage: s.SpokenLanguage, SpeechLanguage: s.SpeechLanguage, FromFolder: s.FromFolder, Device: s.Device,
+		Transcribed: s.Transcribed, Proofread: s.Proofread, SameLanguage: s.SameLanguage, GapsHeard: s.GapsHeard, Redo: s.Redo, RedoLanguage: s.RedoLanguage, SpokenLanguage: s.SpokenLanguage, SpeechLanguage: s.SpeechLanguage, FromFolder: s.FromFolder, Device: s.Device,
 	}
 	job.Quality, job.SubtitleSource = s.Quality, s.SubtitleSource
 	job.PlatformSubtitles, job.LocalLines = s.PlatformSubtitles, s.LocalLines

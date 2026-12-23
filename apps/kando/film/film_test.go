@@ -141,6 +141,7 @@ func (f *fakeApp) RetryOpen(id string)                             { f.call("ret
 func (f *fakeApp) ReprocessFilm()                                  { f.call("reprocess") }
 func (f *fakeApp) TranslateFilmAgain(language string)              { f.call("translate again " + language) }
 func (f *fakeApp) TargetLanguage() string                          { return "简体中文" }
+func (f *fakeApp) HearFilmMissed()                                 { f.call("hear missed") }
 func (f *fakeApp) TranslateFilmMissing()                           { f.call("translate missing") }
 func (f *fakeApp) MoveOpenFilmMenu(*ns.Scope) []nsdesktop.MenuItem { return nil }
 

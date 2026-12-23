@@ -317,6 +317,9 @@ func filmMenu(cx *core.Scope, a App, item Film) []nsdesktop.MenuItem {
 		case item.Untranslated > 0:
 			items = append(items, nsdesktop.MenuItem{Label: locales.FilmsTranslateMissing(cx), OnSelect: do(a.TranslateMissing)})
 		}
+		if item.MissedLines {
+			items = append(items, nsdesktop.MenuItem{Label: locales.FilmsHearMissed(cx), OnSelect: do(a.HearMissed)})
+		}
 	}
 	items = append(items, a.CategoryMenu(cx, item)...)
 	items = append(items, workJoinMenu(cx, a, item)...)

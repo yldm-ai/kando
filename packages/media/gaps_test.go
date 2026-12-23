@@ -3,7 +3,9 @@ package media
 import (
 	"context"
 	"errors"
+	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -81,11 +83,14 @@ type gapFilm struct {
 }
 
 func (f *gapFilm) hearsGaps(context.Context) bool { return true }
-func (f *gapFilm) HearGaps(_ context.Context, _ string, gaps []core.Span, heard func(core.Segment)) error {
+func (f *gapFilm) HearGaps(ctx context.Context, _ string, gaps []core.Span, heard func(core.Segment)) error {
 	f.mu.Lock()
 	f.asked = append(f.asked, slices.Clone(gaps))
 	f.mu.Unlock()
 	time.Sleep(f.gapTakes)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if f.gapErr != nil {
 		return f.gapErr
 	}
@@ -208,5 +213,78 @@ func TestGapsAreNotHeardWithoutALanguageOrInACopy(t *testing.T) {
 	again := Make(context.Background(), f, done, "English", "mac", From(0), func(core.Job) {})
 	if again.Stage != core.StageComplete || len(f.asked) != asked {
 		t.Fatalf("job ended %s: %v, gaps asked %d times, %d before", again.Stage, again.Err, len(f.asked), asked)
+	}
+}
+
+// A done film made before its gaps were heard gets the lines they hold, translated, beside those it has, which are not sent again and stay final.
+func TestADoneFilmGetsTheLinesItMissed(t *testing.T) {
+	job, video := makeJob(t)
+	f := &gapFilm{makeFilm: &makeFilm{length: 330 * time.Second, language: "ja"}, gapSays: []core.Segment{gapSeg(14, 17, "said on the phone"), gapSeg(325, 328, "said at the end")}}
+	done := Make(WithReview(context.Background(), core.ProofAutoAll), f.makeFilm, job, "简体中文", "mac", From(0), func(core.Job) {})
+	if done.Stage != core.StageComplete || !done.MayHoldMissedLines() {
+		t.Fatalf("job ended %s: %v, may hold missed lines %v", done.Stage, done.Err, done.MayHoldMissedLines())
+	}
+	before, _ := track.Read(video)
+	was := before.View()
+	f.translated = nil
+
+	redo := done
+	redo.Redo, redo.Stage = core.RedoGaps, core.StageQueued
+	// It stops partway the first time, and goes on from there.
+	ctx, stop := context.WithCancel(context.Background())
+	stopped := Make(ctx, f, redo, "简体中文", "mac", From(0), func(j core.Job) {
+		if len(f.asked) == 1 {
+			stop()
+		}
+	})
+	if stopped.Stage != core.StageFailed || len(f.asked) == 0 {
+		t.Fatalf("stopped job ended %s after %d blocks", stopped.Stage, len(f.asked))
+	}
+	again := Make(context.Background(), f, redo, "简体中文", "mac", From(0), func(core.Job) {})
+	if again.Stage != core.StageComplete || again.Untranslated != 0 || !again.GapsHeard || again.MayHoldMissedLines() || again.Redo != "" {
+		t.Fatalf("job ended %+v", again)
+	}
+	doc, _ := track.Read(video)
+	lines := doc.View()
+	if len(lines) != len(was)+2 {
+		t.Fatalf("%d lines, want %d and the two missed", len(lines), len(was))
+	}
+	drafts := DraftSpans(doc, "简体中文")
+	for _, l := range was {
+		at := slices.IndexFunc(lines, func(n track.Line) bool { return n.ID == l.ID })
+		if at < 0 || lines[at] != l {
+			t.Errorf("line %+v changed", l)
+		}
+		if drafts[core.Span{Start: l.Start, End: l.End}] {
+			t.Errorf("line at %v is a draft again", l.Start)
+		}
+	}
+	for _, batch := range f.translated {
+		for _, text := range batch {
+			if text != "said on the phone" && text != "said at the end" {
+				t.Errorf("%q was translated again", text)
+			}
+		}
+	}
+	data, _ := os.ReadFile(again.SubtitlePath)
+	if !strings.Contains(string(data), "译:said on the phone\nsaid on the phone") {
+		t.Errorf("the subtitles lack the line: %s", data)
+	}
+}
+
+// A film in its own language gets the lines it missed without an AI service, and none translated.
+func TestAFilmInItsOwnLanguageGetsTheLinesItMissed(t *testing.T) {
+	job, _ := makeJob(t)
+	f := &gapFilm{makeFilm: &makeFilm{length: 60 * time.Second, language: "zh", say: func(at time.Duration) string { return "这是第 " + at.String() }}, gapSays: []core.Segment{gapSeg(14, 17, "电话里说的话")}}
+	done, _ := makeFilmOf(t, f.makeFilm, job, 0)
+	if !done.SameLanguage {
+		t.Fatalf("job = %+v", done)
+	}
+	f.translated = nil
+	done.Redo, done.Stage = core.RedoGaps, core.StageQueued
+	again, _ := makeFilmOf(t, f, done, 0)
+	data, _ := os.ReadFile(again.SubtitlePath)
+	if again.Stage != core.StageComplete || len(f.translated) != 0 || !strings.Contains(string(data), "电话里说的话") {
+		t.Fatalf("job ended %s: %v, translated %v", again.Stage, again.Err, f.translated)
 	}
 }

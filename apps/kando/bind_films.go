@@ -324,6 +324,9 @@ func (a *app) libraryRetranslateOverlay(*ns.Scope) ns.Node { return films.Retran
 // TranslateMissing translates only the lines a done film's translation left untranslated, as the card's 补译未译的句子 does. The film page's ⋯ uses it too (film.App).
 func (a *app) TranslateMissing(item films.Film) { a.libraryRetranslate(item, core.RedoMissing, "") }
 
+// HearMissed adds the lines a done film's subtitles leave out, as the card's 补听漏掉的句子 does (core.RedoGaps). The film page's ⋯ uses it too (film.App).
+func (a *app) HearMissed(item films.Film) { a.libraryRetranslate(item, core.RedoGaps, "") }
+
 // TranslateFilms translates every line of each film of items that was not translated at all (films.NotTranslated), in their order, behind the jobs waiting, as its own 翻译 does (TranslateMissing) and the control socket's jobs.translate does (remoteTranslate), into the language the settings name now (queueRetranslatable). It moves neither the page nor the selected card, as RetryAll does not. One that cannot be queued, without a target language, says why in the message bar, once.
 func (a *app) TranslateFilms(items []films.Film) {
 	var first error

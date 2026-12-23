@@ -146,6 +146,7 @@ func (f *fakeApp) TranslateFilmsAgain(items []Film, language string) {
 }
 func (f *fakeApp) CloseRetranslate()              { f.call("close-retranslate") }
 func (f *fakeApp) Retranslate()                   { f.call("retranslate") }
+func (f *fakeApp) HearMissed(item Film)           { f.call("hear-missed", item.Key) }
 func (f *fakeApp) TranslateMissing(item Film)     { f.call("translate-missing", item.Key) }
 func (f *fakeApp) CanTranslate() bool             { return !f.untranslatable }
 func (f *fakeApp) Remove(id string)               { f.call("remove", id) }
@@ -1314,3 +1315,21 @@ func TestHeroIsWholeWhereThePageHasRoom(t *testing.T) {
 	}
 }
 func (f *fakeApp) LinkedMark(locales.Messages, Film) (string, bool) { return "", false }
+
+// 补听漏掉的句子 is in the menu of a done film whose gaps no job has heard, and only there.
+func TestFilmMenuOffersToFindMissedLines(t *testing.T) {
+	a := newFakeApp()
+	a.items[0].JobID, a.items[0].MissedLines = "done", true
+	app := start(t, a)
+	msgs := testlocale.Messages()
+	app.Press("id:film-more >> nth=0")
+	app.ChoosePopup(msgs.FilmsHearMissed())
+	wantCalls(t, a, "hear-missed "+a.items[0].Key)
+	change(app, a, func() { a.items[0].MissedLines = false })
+	app.Press("id:film-more >> nth=0")
+	for _, it := range app.PopupMenu {
+		if it.Label == msgs.FilmsHearMissed() {
+			t.Fatal("offered for a film whose gaps were heard")
+		}
+	}
+}
