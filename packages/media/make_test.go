@@ -45,9 +45,11 @@ type makeFilm struct {
 	// stall, when set, is called by the first run once it has heard past its first cell, and the run then waits until it is stopped, as a run far from a jump does.
 	stall func()
 
-	mu         sync.Mutex
-	runs       [][2]time.Duration
-	langs      []string
+	mu    sync.Mutex
+	runs  [][2]time.Duration
+	langs []string
+	// one says, run for run, whether the whole of it was to be heard in one language (withOneLanguage).
+	one        []bool
 	translated [][]string
 	// apart says, batch for batch of translated, whether its lines were said to be apart in the film (WithApart).
 	apart   []bool
@@ -101,6 +103,7 @@ func (f *makeFilm) Hear(ctx context.Context, video string, from, to time.Duratio
 	f.runs = append(f.runs, [2]time.Duration{from, to})
 	f.heardFrom = append(f.heardFrom, filepath.Base(video))
 	f.langs = append(f.langs, speechLanguageOf(ctx))
+	f.one = append(f.one, !Tools{}.tellsVoices(ctx, "ja"))
 	f.mu.Unlock()
 	n := 0
 	for at := time.Duration(0); at < f.length; at += 10 * time.Second {
@@ -368,6 +371,22 @@ func TestMakeFailsWhenItCannotWriteTheSubtitles(t *testing.T) {
 	doc, _ := track.Read(video)
 	if doc.Done(doc.Shown()) {
 		t.Fatal("a film whose subtitles were not written is recorded done")
+	}
+}
+
+// The language told from a film's first run is what the rest is heard in, voices in another told apart from it; one the user named for the film is what all of it is heard in.
+func TestMakeHearsAFilmInOneLanguageOnlyWhenItIsNamed(t *testing.T) {
+	for _, named := range []string{"", "ja"} {
+		job, _ := makeJob(t)
+		job.SpeechLanguage = named
+		f := &makeFilm{length: 3 * time.Minute, language: "ja"}
+		makeFilmWith(t, context.Background(), f, job, 0)
+		if len(f.one) == 0 || slices.Contains(f.one, named == "") || f.langs[len(f.langs)-1] != "ja" {
+			t.Fatalf("named %q: runs in %q, in one language %v", named, f.langs, f.one)
+		}
+		if named == "" && len(f.one) < 2 {
+			t.Fatalf("heard in %d runs", len(f.one))
+		}
 	}
 }
 

@@ -43,15 +43,18 @@ type fakeTool struct {
 	Length float64 `json:",omitempty"`
 	// Speech is where the "speech" fake says the speech is, in seconds into each sound it is given, and Told the languages it tells its sounds as, in turn; with NoVAD it prints nothing of the speech it finds, as a whisper-cli whose VAD failed, and with NoVADAgain only the first time it is asked in a folder at a threshold. With Timing it has -dtw and times each word; with FailTiming it fails to start when asked to time words, as a whisper-cli given a preset that does not fit its model.
 	Speech [][2]float64 `json:",omitempty"`
-	// Quiet, when set, is where it says the speech is when asked at quietThreshold, as a VAD less sure finds more; Says, when set, is what it hears in each file in place of the file's name, and NoVoice what it hears in a file of noVoiceSounds.
-	Quiet      [][2]float64 `json:",omitempty"`
-	Says       string       `json:",omitempty"`
-	NoVoice    string       `json:",omitempty"`
-	Told       []string     `json:",omitempty"`
-	NoVAD      bool         `json:",omitempty"`
-	NoVADAgain bool         `json:",omitempty"`
-	Timing     bool         `json:",omitempty"`
-	FailTiming bool         `json:",omitempty"`
+	// Quiet, when set, is where it says the speech is when asked at quietThreshold, as a VAD less sure finds more; Says, when set, is what it hears in each file in place of the file's name, "-l" the language it is told to hear it in, and NoVoice what it hears in a file of noVoiceSounds.
+	Quiet   [][2]float64 `json:",omitempty"`
+	Says    string       `json:",omitempty"`
+	NoVoice string       `json:",omitempty"`
+	Told    []string     `json:",omitempty"`
+	// Voices is what it tells each voice of a film as (tellVoices), as "ja (p = 0.990000)", in turn, those past them as a language it is not sure of; VoiceTakes how many milliseconds it takes over each after the first.
+	Voices     []string `json:",omitempty"`
+	VoiceTakes int      `json:",omitempty"`
+	NoVAD      bool     `json:",omitempty"`
+	NoVADAgain bool     `json:",omitempty"`
+	Timing     bool     `json:",omitempty"`
+	FailTiming bool     `json:",omitempty"`
 	// Files are what Act "subtitles" writes in the folder -P names, by file name, as yt-dlp --skip-download --write-subs writes the subtitles it fetched.
 	Files map[string]string `json:",omitempty"`
 	// Stdout and Stderr are printed on the two streams, and then the contents of StdoutFile and StderrFile, as a real run of the tool printed them.
@@ -348,6 +351,17 @@ func (f fakeTool) fakeSpeech(args []string) error {
 	case slices.Contains(args, "-dl"):
 		for i, file := range files {
 			fmt.Fprintf(os.Stderr, "main: processing '%s'\n", file)
+			if strings.HasPrefix(filepath.Base(file), "voice-") {
+				voice := "en (p = 0.300000)"
+				if i < len(f.Voices) {
+					voice = f.Voices[i]
+				}
+				if i > 0 {
+					time.Sleep(time.Duration(f.VoiceTakes) * time.Millisecond)
+				}
+				fmt.Fprintf(os.Stderr, "whisper_full_with_state: auto-detected language: %s\n", voice)
+				continue
+			}
 			fmt.Fprintf(os.Stderr, "whisper_full_with_state: auto-detected language: %s (p = 0.900000)\n", f.Told[i%len(f.Told)])
 		}
 	case slices.Contains(args, "-of"):
@@ -362,6 +376,9 @@ func (f fakeTool) fakeSpeech(args []string) error {
 			fmt.Printf("[00:00:00.200 --> 00:00:01.000]  %s\n", filepath.Base(file))
 			fmt.Fprintf(os.Stderr, "output_json: saving output to '%s.json'\n", file)
 			says := cmp.Or(f.Says, filepath.Base(file))
+			if f.Says == "-l" {
+				says, _ = argAfterIn(args, "-l")
+			}
 			if strings.HasPrefix(filepath.Base(file), "novoice-") {
 				says = f.NoVoice
 			}
