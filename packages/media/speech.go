@@ -59,11 +59,12 @@ var errNoSpeechSearch = errors.New("whisper-cli did not say where the speech is"
 // span is a stretch of a sound, from its start.
 type span struct{ from, to time.Duration }
 
-// chunk is a stretch of a sound heard as one file, and the stretches of speech in it; quiet when only quietThreshold finds the speech in it (withQuiet).
+// chunk is a stretch of a sound heard as one file, and the stretches of speech in it; quiet when only quietThreshold finds the speech in it (withQuiet); language is the one its speech is in where it is not the film's (inOwnLanguage).
 type chunk struct {
 	span
-	speech []span
-	quiet  bool
+	speech   []span
+	quiet    bool
+	language string
 }
 
 // whisperHelps is, by whisper-cli path, what that program answers -h with (whisperHelp).
@@ -129,7 +130,7 @@ func (t Tools) sileroPath() (string, error) {
 	return "", err
 }
 
-// hearSpeech hears the speech of a run whose sound is the WAV at audio, from from in the film: it finds the speech, the first stretch's before the rest's, and hears it a chunk at a time, handing heard each line in the film's time. It returns the language the speech is in: the one ctx or the settings name, else the one told from the speech, "" when the run and the sound after it hold no speech. errNoSpeechSearch says it heard nothing, as whisper-cli could not find the speech, and the run is heard whole.
+// hearSpeech hears the speech of a run whose sound is the WAV at audio, from from in the film: it finds the speech, the first stretch's before the rest's, and hears it a chunk at a time, handing heard each line in the film's time, what is said in another language than the film's in that one (inOwnLanguage). It returns the language the film's speech is in: the one ctx or the settings name, else the one told from the speech, "" when the run and the sound after it hold no speech. errNoSpeechSearch says it heard nothing, as whisper-cli could not find the speech, and the run is heard whole.
 func (t Tools) hearSpeech(ctx context.Context, dir, audio, videoPath string, from, to time.Duration, heard func(core.Segment)) (string, error) {
 	pcm, err := readPCM(audio)
 	if err != nil {
@@ -182,7 +183,10 @@ func (t Tools) hearSpeech(ctx context.Context, dir, audio, videoPath string, fro
 			// What whisper hears over the quieter speech is told from what it says where no one speaks in the language, so it is heard only in one (Tools.noVoice).
 			chunks = withQuiet(chunks, loose, bounds)
 		}
-		if err := t.hearChunks(ctx, dir, i, pcm, chunks, from, language, heard); err != nil {
+		if chunks, err = t.inOwnLanguage(ctx, dir, pcm, chunks, language); err != nil {
+			return language, err
+		}
+		if err := t.hearVoices(ctx, dir, i, pcm, chunks, from, language, heard); err != nil {
 			return language, err
 		}
 	}
@@ -416,6 +420,9 @@ func (t Tools) speechAhead(ctx context.Context, dir, silero, videoPath string, t
 
 // detectedLine is the language whisper tells a sound as: "whisper_full_with_state: auto-detected language: ja (p = 0.992840)".
 var detectedLine = regexp.MustCompile(`auto-detected language: (\w+)`)
+
+// detectedSureLine is detectedLine with how sure whisper is of it.
+var detectedSureLine = regexp.MustCompile(`auto-detected language: (\w+) \(p = ([\d.]+)\)`)
 
 // mostOf is the language told most often, the first told of those told as often.
 func mostOf(told []string) string {

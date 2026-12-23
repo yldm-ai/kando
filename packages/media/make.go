@@ -138,7 +138,7 @@ func Make(ctx context.Context, p Pipeline, job core.Job, language, device string
 		Chapters: func(list []core.Chapter) { chapters = list },
 	})
 	if code := strings.TrimSpace(job.SpeechLanguage); code != "" {
-		ctx = withSpeechLanguage(ctx, code)
+		ctx = withOneLanguage(withSpeechLanguage(ctx, code))
 	}
 	ctx = withQuality(ctx, job.Quality)
 	if job.Redo == core.RedoVideo {
