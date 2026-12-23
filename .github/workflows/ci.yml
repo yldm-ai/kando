@@ -197,7 +197,7 @@ jobs:
           path: |
             apps/kando/.nsgo/test/screenshots/macos/
             apps/kando/films/.nsgo/test/screenshots/macos/
-          retention-days: 14
+          retention-days: 1
           if-no-files-found: error
           # The pictures are under .nsgo, a hidden folder, which upload-artifact leaves out unless told.
           include-hidden-files: true
