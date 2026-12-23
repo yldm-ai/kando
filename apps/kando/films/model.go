@@ -46,7 +46,7 @@ type Film struct {
 	// Untranslated is how many lines of a done film's subtitles the translation left untranslated.
 	Untranslated int
 	// TranslationErr is why a done film translated none of its lines, its subtitles being the original lines alone (core.Job.TranslationErr); empty for one that was translated.
-	// SameLanguage is true for a film heard in the language its subtitles are for, which was not translated: its subtitles are its own lines alone (core.Job.SameLanguage).
+	// SameLanguage is true for a film heard in the language its subtitles are for, whose lines are not translated but those said in another (core.Job.SameLanguage).
 	SameLanguage   bool
 	TranslationErr string
 	// TranslationSource is the translation source other than the AI service whose failure TranslationErr says (core.Job.TranslationSource).

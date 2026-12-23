@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -21,7 +22,7 @@ func BaseLanguage(tag string) string {
 	return base
 }
 
-// SameLanguage reports whether a film whose speech was heard in spoken (whisper's code, as Job.SpokenLanguage) and transcribed as lines is already in target (a Job.Language): its subtitles are its own lines and need no translation. Chinese is the same only in the script the target names, which the lines are told to be written in by the characters the two scripts write differently (ChineseScript); lines that write neither are taken as Simplified, as whisper writes Mandarin. An unknown spoken language or target is never the same, so such a film is translated as before.
+// SameLanguage reports whether a film whose speech was heard in spoken (whisper's code, as Job.SpokenLanguage) and transcribed as lines is already in target (a Job.Language): its subtitles are its own lines and need no translation. Chinese is the same only in the script the target names, which the lines are told to be written in by the characters the two scripts write differently (ChineseScript); lines that write neither are taken as Simplified, as whisper writes Mandarin, and those said in another language (Segment.Language) do not tell. An unknown spoken language or target is never the same, so such a film is translated as before.
 func SameLanguage(spoken, target string, lines []Segment) bool {
 	tag := TargetTag(target)
 	spoken = BaseLanguage(spoken)
@@ -31,7 +32,7 @@ func SameLanguage(spoken, target string, lines []Segment) bool {
 	if spoken != "zh" {
 		return true
 	}
-	return ChineseScript(lines) == tag
+	return ChineseScript(slices.DeleteFunc(slices.Clone(lines), func(s Segment) bool { return s.Language != "" })) == tag
 }
 
 // scriptPairs are common characters Simplified and Traditional Chinese write differently, Simplified first: enough of them turn up in any minute of speech to tell which script a transcript is in.

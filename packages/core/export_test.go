@@ -174,3 +174,23 @@ func TestExportCountAgreesWithCues(t *testing.T) {
 		t.Fatalf("untranslated, missing skipped: count = %+v, want 3 lines, all missing, no cues", c)
 	}
 }
+
+// A film in its own language, some lines of which are said in another and translated, exports the others as they are, none of them missing a translation; one with none translated exports as it did.
+func TestExportOfAFilmInItsOwnLanguage(t *testing.T) {
+	line := func(at time.Duration, translation, original string) Corrected {
+		return Corrected{Line: Line{Start: at, End: at + time.Second, Translation: translation, Original: original}, Edit: -1}
+	}
+	lines := []Corrected{line(0, "", "你好"), line(2*time.Second, "你好吗", "How are you?")}
+	e := Export{Content: SubTranslation, Missing: MissingPlaceholder, Placeholder: "—", Own: true}
+	cues := e.Cues(lines)
+	if len(cues) != 2 || cues[0].Lines[0].Text != "你好" || len(cues[1].Lines) != 1 || cues[1].Lines[0].Text != "你好吗" {
+		t.Fatalf("cues %+v", cues)
+	}
+	if c := e.Count(lines); c.Missing != 0 || c.Cues != 2 || c.Translated != 1 {
+		t.Fatalf("count %+v", c)
+	}
+	e.Missing = MissingSkip
+	if cues := e.Cues(lines[:1]); len(cues) != 0 {
+		t.Fatalf("with none translated, cues %+v", cues)
+	}
+}

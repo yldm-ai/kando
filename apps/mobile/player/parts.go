@@ -32,7 +32,7 @@ func subtitles(cx *core.Scope, p *play, w *words, shape func() layout, controlsO
 		if i < 0 || i >= len(list) {
 			return nil
 		}
-		return kcore.PictureLines(p.shownMode(), kcore.SubTranslationFirst, kcore.UntranslatedDim, list[i].Translation, list[i].Original)
+		return kcore.PictureLines(p.shownMode(i), kcore.SubTranslationFirst, kcore.UntranslatedDim, list[i].Translation, list[i].Original)
 	}, slices.Equal[[]kcore.CueLine])
 	tone := toneOf(ui.ColorsOf(cx))
 	body := core.Dynamic(func(cx *core.Scope) core.Node {

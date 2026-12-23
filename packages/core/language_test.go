@@ -30,3 +30,11 @@ func TestSameLanguage(t *testing.T) {
 		}
 	}
 }
+
+// Lines said in another language do not tell which script a Chinese film is written in.
+func TestSameLanguageLeavesOutLinesInAnotherLanguage(t *testing.T) {
+	lines := []Segment{{Text: "这个问题"}, {Text: "時間會來對話", Language: "ja"}}
+	if !SameLanguage("zh", "简体中文", lines) {
+		t.Fatal("a line in Japanese made the film Traditional")
+	}
+}

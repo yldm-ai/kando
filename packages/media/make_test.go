@@ -52,7 +52,10 @@ type makeFilm struct {
 	one        []bool
 	translated [][]string
 	// apart says, batch for batch of translated, whether its lines were said to be apart in the film (WithApart).
-	apart   []bool
+	apart []bool
+	// foreign, when set, is the language the line at a time is said in, "" for the film's; from says, batch for batch of translated, the language its lines were said to be in (SpeechLanguageOf).
+	foreign func(time.Duration) string
+	from    []string
 	earlier [][]Earlier
 	titles  []string
 }
@@ -120,7 +123,11 @@ func (f *makeFilm) Hear(ctx context.Context, video string, from, to time.Duratio
 		if f.say != nil {
 			text = f.say(at)
 		}
-		heard(core.Segment{Start: at, End: at + 2*time.Second, Text: text})
+		s := core.Segment{Start: at, End: at + 2*time.Second, Text: text}
+		if f.foreign != nil {
+			s.Language = f.foreign(at)
+		}
+		heard(s)
 		n++
 		if f.stall != nil && at >= from+track.Cell+runPad {
 			stall := f.stall
@@ -186,6 +193,7 @@ func (f *makeFilm) Translate(ctx context.Context, segments []core.Segment, _ str
 	f.earlier = append(f.earlier, slices.Clone(earlierOf(ctx)))
 	f.titles = append(f.titles, titleOf(ctx))
 	f.apart = append(f.apart, apartOf(ctx))
+	f.from = append(f.from, SpeechLanguageOf(ctx))
 	f.mu.Unlock()
 	out := make([]core.Segment, len(segments))
 	for i, s := range segments {

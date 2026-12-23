@@ -40,6 +40,8 @@ type Segment struct {
 	Start time.Duration
 	End   time.Duration
 	Text  string
+	// Language is the language a line heard is said in, as whisper's code, where that is not the film's (Job.SpokenLanguage); "" for any other line.
+	Language string `json:",omitempty"`
 }
 
 // Progress is how far a job has gone in the stage it is in, as the tool doing the work reports it. The zero value is a stage that has reported nothing yet.
@@ -104,7 +106,7 @@ type Job struct {
 	Transcribed bool
 	// Proofread is true once the transcript beside VideoPath has been proofread (media.Proofreader): a job making a film for the first time sets it as it saves the proofread transcript, so running it again does not proofread it again, and a done film's says whether its transcript was, so translating it again proofreads one that was not. Transcribing the video anew clears it; a job processing a done film again keeps the film's until it completes.
 	Proofread bool
-	// SameLanguage is true for a completed film heard in the language its subtitles are for (Language), as a Mandarin film for 简体中文 (core.SameLanguage): it was not translated, its subtitles are its own lines alone, and none of them counts as untranslated. It is decided by the job that made the subtitles, from the language that job heard, so naming another speech language later (SpeechLanguage) does not change it until the film is processed again.
+	// SameLanguage is true for a completed film heard in the language its subtitles are for (Language), as a Mandarin film for 简体中文 (core.SameLanguage): its lines are not translated, nor count as untranslated, but those said in another language (track.Line.Language). It is decided by the job that made the subtitles, from the language that job heard, so naming another speech language later (SpeechLanguage) does not change it until the film is processed again.
 	SameLanguage bool
 	// GapsHeard is true once the parts of the film no line was heard in were heard again (media.HearGaps), as the film was made or by a RedoGaps job.
 	GapsHeard bool

@@ -32,6 +32,8 @@ const (
 	WorkGaps Work = "gaps"
 	// WorkGapDraft is making a draft of the lines WorkGaps heard in a cell, apart from the cell's others, whose draft it leaves as made.
 	WorkGapDraft Work = "gapdraft"
+	// WorkForeign is translating the lines of a cell said in another language than the film's (Line.Language), once the cell is drafted, in a film whose others need no translation (Making.Foreign).
+	WorkForeign Work = "foreign"
 )
 
 // GapSource is the Source of the text a line was heard as by WorkGaps.
@@ -85,6 +87,8 @@ type Making struct {
 	Language string
 	// Proofread, with Language "", still drafts each heard cell, the draft then only correcting what the speech recognition misheard: a film heard in the language its subtitles are for shows its lines as heard, so they are proofread all the same.
 	Proofread bool
+	// Foreign, with Language "", is what the lines said in another language than the film's are translated into (WorkForeign), "" when they are not.
+	Foreign string
 	// Gaps has what the film holds no line over heard again, a block at a time, once every cell is heard (WorkGaps); a block's final proofread waits for it.
 	Gaps bool
 	// Final, when set, has each block of the film proofread as a whole once its cells are drafted (WorkFinal), and names what else its final proofread is made from besides its lines as heard, given those lines: the film's terms found in them, so a term found later in the film does not have the blocks it is not in proofread again. Nil makes no final proofread, as for a film not translated or a user who turned it off.
@@ -93,7 +97,7 @@ type Making struct {
 
 // Plan is the work left on a film, each kind in the order it is to be done.
 type Plan struct {
-	// Hear and Draft are the units needed: the cells not heard yet, and the heard cells whose lines have no draft, nearest the playhead first, then on to the end of the film, then from its start.
+	// Hear and Draft are the units needed: the cells not heard yet, and the heard cells whose lines have no draft, or whose lines in another language no translation (WorkForeign), nearest the playhead first, then on to the end of the film, then from its start.
 	Hear, Draft []Unit
 	// Gaps are the blocks whose gaps are to be heard, once every cell is, nearest the playhead first; GapCells is how many cells are in blocks whose gaps are heard, and GapsOf how many cells the film has when its gaps are heard, else 0.
 	Gaps             []Unit
@@ -184,6 +188,20 @@ func (d Doc) Plan(m Making) Plan {
 					p.GivenUp = append(p.GivenUp, draft)
 				default:
 					p.Draft = append(p.Draft, draft)
+					done[c] = false
+				}
+			}
+		}
+		if foreign := inCell[c]; m.Language == "" && m.Foreign != "" && done[c] {
+			foreign = slices.DeleteFunc(slices.Clone(foreign), func(l Event) bool { return l.Language == "" })
+			if len(foreign) > 0 {
+				unit := Unit{Work: WorkForeign, Gen: m.Gen, Cell: c, Key: draftKey(m.Foreign, foreign, heard)}
+				switch {
+				case made[unit]:
+				case tried[unit] >= Attempts:
+					p.GivenUp = append(p.GivenUp, unit)
+				default:
+					p.Draft = append(p.Draft, unit)
 					done[c] = false
 				}
 			}

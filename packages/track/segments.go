@@ -25,14 +25,14 @@ type Made struct {
 	Translation Layer
 }
 
-// Generation is the records of a new generation holding original, the film's lines, with translated their translations line for line (a line left untranslated, or translated empty, has none), done at once: a film made whole, as before its lines could come one by one.
+// Generation is the records of a new generation holding original, the film's lines, each in its language (core.Segment.Language), with translated their translations line for line (a line left untranslated, or translated empty, has none), done at once: a film made whole, as before its lines could come one by one.
 func Generation(made Made, original, translated []core.Segment) []Event {
 	gen := NewID()
 	events := []Event{{Kind: KindGen, Gen: gen, Source: made.Source}}
 	for i, s := range original {
 		id := NewID()
 		events = append(events,
-			Event{Kind: KindLine, Gen: gen, Line: id, Start: s.Start.Milliseconds(), End: s.End.Milliseconds()},
+			Event{Kind: KindLine, Gen: gen, Line: id, Start: s.Start.Milliseconds(), End: s.End.Milliseconds(), Language: s.Language},
 			Event{Kind: KindRev, Line: id, Side: Original, Layer: made.Original, Text: s.Text, Source: made.Source},
 		)
 		if i < len(translated) {
@@ -48,7 +48,7 @@ func Generation(made Made, original, translated []core.Segment) []Event {
 func Originals(lines []Line) []core.Segment {
 	out := make([]core.Segment, len(lines))
 	for i, l := range lines {
-		out[i] = core.Segment{Start: l.Start, End: l.End, Text: l.Original.Text}
+		out[i] = core.Segment{Start: l.Start, End: l.End, Text: l.Original.Text, Language: l.Language}
 	}
 	return out
 }

@@ -108,6 +108,14 @@ func trackTakeIn(lines []track.Line, paired []core.Line) []track.Event {
 		same = lines[i].Start == paired[i].Start && lines[i].End == paired[i].End
 	}
 	if !same {
+		// A line still shown when it was is said in the language it was: one added or moved says none.
+		in := map[core.Span]string{}
+		for _, l := range lines {
+			in[core.Span{Start: l.Start, End: l.End}] = l.Language
+		}
+		for i, s := range originals {
+			originals[i].Language = in[core.Span{Start: s.Start, End: s.End}]
+		}
 		return track.Generation(trackFromFile, originals, translations)
 	}
 	var events []track.Event

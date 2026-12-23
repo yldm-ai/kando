@@ -291,18 +291,18 @@ func (p *play) streamed() bool {
 	return ok && (f.Streamed || f.FromSource()) && !f.Done() && p.s.VideoFile(p.key) == ""
 }
 
-// untranslated reports whether the film's lines were not translated by its computer (sync.Film.Translation is empty), as a film heard in the language its subtitles are for: its lines are its own alone. Read it in a binding.
-func (p *play) untranslated() bool {
+// untranslated reports whether line i needs no translation, and has none: the film was not translated by its computer (sync.Film.Translation is empty), as one heard in the language its subtitles are for, whose lines are its own but for those said in another. Read it in a binding.
+func (p *play) untranslated(i int) bool {
 	f, _ := p.s.LinesFilm(p.key)
-	return f.Film.Translation == ""
+	return f.Film.Translation == "" && p.line(i).Translation == ""
 }
 
 // subAt is where the playhead is in the lines' time: the picture's, less the delay.
 func (p *play) subAt() time.Duration { return p.at.Get() - p.delay.Get() }
 
-// shownMode is the mode the picture shows the lines in: the one chosen, but for a film the desktop did not translate, whose lines show as Original shows them rather than dimmed as lines not translated yet.
-func (p *play) shownMode() string {
-	if mode := p.mode.Get(); !p.untranslated() || (mode != kcore.SubTranslation && mode != kcore.SubBilingual) {
+// shownMode is the mode line i shows in: the one chosen, but for one that needs no translation (untranslated), which shows as Original shows it rather than dimmed as a line not translated yet.
+func (p *play) shownMode(i int) string {
+	if mode := p.mode.Get(); !p.untranslated(i) || (mode != kcore.SubTranslation && mode != kcore.SubBilingual) {
 		return mode
 	}
 	return kcore.SubOriginal
@@ -313,7 +313,7 @@ func (p *play) hides(original bool) bool {
 	if p.revealed.Get() == p.shown.Get() {
 		return false
 	}
-	switch p.shownMode() {
+	switch p.shownMode(p.shown.Get()) {
 	case kcore.SubOff:
 		return true
 	case kcore.SubOriginal:
