@@ -255,7 +255,7 @@ jobs:
         with:
           name: kando-phone
           path: ${{ runner.temp }}/out/
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
       # The upload goes through asc, the App Store Connect CLI, pinned to a release whose checksum is checked before it runs, with the team's App Store Connect API key, the one the Package workflow notarizes with. --app takes the bundle ID, which names the app record. The upload commits the IPA and watches a couple of minutes for Apple refusing it at once; processing takes longer, after which the build shows in TestFlight for the internal testers.
       - name: Upload to TestFlight
