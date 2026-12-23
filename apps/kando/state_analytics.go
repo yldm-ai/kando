@@ -16,6 +16,8 @@ type analyticsUI struct {
 	off    bool
 	stop   *atomic.Bool
 	client *usage.Client
+	// errors reports the errors among the events to Sentry too, nil in a build without its DSN; it is made with client and asks the same switches.
+	errors *analytics.Errors
 
 	jobs   map[string]analytics.Job
 	shelf  string
@@ -97,7 +99,9 @@ func (a *app) analyticsCapture(name string, props map[string]any) {
 	if s.client == nil {
 		// The client asks offline mode's switch and the user's from its own goroutine; privacyApply and analyticsSetOff keep the one switch each for the app's life.
 		now, stop := a.privacy.now, s.stop
-		s.client = usage.New(usage.Endpoint, usage.Key, usage.LibDesktop, func() bool { return now != nil && now.Load() || stop != nil && stop.Load() })
+		off := func() bool { return now != nil && now.Load() || stop != nil && stop.Load() }
+		s.client = usage.New(usage.Endpoint, usage.Key, usage.LibDesktop, off)
+		s.errors = analytics.NewErrors(analytics.SentryDSN, off)
 	}
 	p := map[string]any{
 		"app_version":  appVersion,
@@ -109,6 +113,7 @@ func (a *app) analyticsCapture(name string, props map[string]any) {
 		p[k] = v
 	}
 	s.client.Capture(s.id, name, p)
+	s.errors.Send(analytics.Event{Name: name, Props: p})
 }
 
 // analyticsFollowShelf sends the events the shelf's jobs' changes since the last look say happened. The first look, and the first at another shelf, only notes them.

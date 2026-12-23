@@ -2910,7 +2910,7 @@ plusCompareLifetime: "買い切り"
 plusLifetimeNoAI: "買い切りには AI 利用枠は含まれません。月額プランを追加すると使えます。"
 settingsPrivacyAnalytics: "使用状況の統計"
 settingsPrivacyAnalyticsHint: "動画の追加や復習の完了など、Kando でどんな操作をしたかの匿名の統計と、クラッシュやエラーの報告を送信して改善に役立てます。タイトル、リンク、ファイル名、字幕、単語、メールアドレスは送信しません。オフラインモードでは何も送信しません。"
-settingsPrivacyStepAnalyticsDetail: "匿名のイベントを米国の PostHog に送信：操作やエラーの種類、AI リクエストのモデル・時間・トークン数、アプリのバージョン、システム、言語コード。"
+settingsPrivacyStepAnalyticsDetail: "匿名のイベントを米国の PostHog に、クラッシュと原因不明のエラーは Sentry にも送信：操作やエラーの種類、AI リクエストのモデル・時間・トークン数、アプリのバージョン、システム、言語コード。"
 github.com/nsgo-dev/nsgo/base/locales:
   sortBy: "{column}で並べ替え"
   diffUnchangedLines: "変更されていない {n} 行"
