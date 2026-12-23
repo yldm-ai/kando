@@ -77,6 +77,8 @@ type App interface {
 	// TranslateAgain translates every line of a done film's subtitles again into language, without downloading or transcribing it, once the user confirms replacing a translation in another language (RetranslateDialog); TranslateMissing translates only the lines its translation left untranslated (Film.Untranslated). TargetLanguage is the target language the settings name, which 重新翻译为 ▸ offers first.
 	TranslateAgain(item Film, language string)
 	TranslateMissing(item Film)
+	// HearMissed hears again the parts of a done film its subtitles hold no line over (Film.MissedLines) and adds the lines it finds, translated.
+	HearMissed(item Film)
 	// TranslateFilmsAgain translates every line of each done film of items that has a job again into language, as TranslateAgain does one, once the user confirms replacing the translations in another language, and says in the message bar once how it went.
 	TranslateFilmsAgain(items []Film, language string)
 	TargetLanguage() string

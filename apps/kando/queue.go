@@ -641,6 +641,8 @@ func (a *app) queueRedoEnded(job core.Job) core.Job {
 		switch job.Redo {
 		case core.RedoAll:
 			a.warn(m.QueueReprocessFailed(jobName(job), reason), section)
+		case core.RedoGaps:
+			a.warn(m.QueueHearMissedFailed(jobName(job), reason), section)
 		case core.RedoVideo:
 			a.warn(m.QueueVideoFailed(jobName(job), reason), section)
 		default:

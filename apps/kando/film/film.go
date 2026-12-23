@@ -49,6 +49,8 @@ type App interface {
 	// TranslateFilmAgain and TranslateFilmMissing translate the open film, a done one, again without downloading or transcribing it, as the library's 重新翻译为 and 补译未译的句子 do: every line into language, once the user confirms replacing a translation in another language, or only those its translation left untranslated. The film stays open and follows its job. TargetLanguage is the target language the settings name, which 重新翻译为 ▸ offers first.
 	TranslateFilmAgain(language string)
 	TranslateFilmMissing()
+	// HearFilmMissed adds the lines the open film's subtitles leave out (Item.MissedLines), as the library's 补听漏掉的句子 does.
+	HearFilmMissed()
 	TargetLanguage() string
 	// SetFilmSpeechLanguage names code, whisper's code for a language, as the one spoken in the open film, a done one with a job, which Process Again transcribes it in from then on rather than the one the settings name; ReprocessFilm transcribes it again, once the user confirms.
 	SetFilmSpeechLanguage(code string)
@@ -329,6 +331,8 @@ type Item struct {
 	TranslationErr string
 	// SameLanguage is true for a film heard in the language its subtitles are for, which was not translated: its subtitles are its own lines alone, which every mode but 关闭 shows as 原文 does (ownMode).
 	SameLanguage bool
+	// MissedLines is whether 补听漏掉的句子 may find lines the subtitles leave out.
+	MissedLines bool
 	// PlatformSubtitles is true for a film whose original lines are its site's subtitles, checked against the speech, and LocalLines how many of their lines the speech recognition replaced.
 	PlatformSubtitles bool
 	LocalLines        int

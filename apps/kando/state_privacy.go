@@ -156,7 +156,7 @@ func (a *app) privacyLocalTranslation() bool {
 
 // privacyHolds reports whether offline mode holds job in the queue: a job that would download its video first, which waits until offline mode is off rather than failing. A local video, a video already downloaded and a done film translated again need no download.
 func (a *app) privacyHolds(job core.Job) bool {
-	if !a.privacy.offline || job.Redo.TranslatesOnly() || queueLocalPath(job.Source) != "" || media.IsSourceRef(job.Source) {
+	if !a.privacy.offline || job.Redo.NeedsNoDownload() || queueLocalPath(job.Source) != "" || media.IsSourceRef(job.Source) {
 		return false
 	}
 	// The same test the pipeline makes before it downloads again (media.Downloaded), so a job it would download is held rather than refused.

@@ -219,6 +219,9 @@ func (s *screen) moreButton(cx *ns.Scope) ns.Node {
 		case item.Untranslated > 0:
 			items = append(items, nsdesktop.MenuItem{Label: locales.FilmTranslateMissing(cx), OnSelect: live.Do(a, a.TranslateFilmMissing)})
 		}
+		if item.MissedLines {
+			items = append(items, nsdesktop.MenuItem{Label: locales.FilmsHearMissed(cx), OnSelect: live.Do(a, a.HearFilmMissed)})
+		}
 		if move := a.MoveOpenFilmMenu(cx); len(move) > 0 {
 			items = append(items, nsdesktop.MenuItem{Label: locales.FilmsMoveToLibrary(cx), Items: move})
 		}

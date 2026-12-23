@@ -2485,6 +2485,9 @@ filmSpokenLanguage:
 filmSpokenLanguageUnknown:
   message: "Unknown"
   description: "Shown in a film's Spoken Language drop-down when the speech recognition did not say which language it heard and the user named none."
+filmsHearMissed:
+  message: "Find Missed Lines"
+  description: "Item of a finished film's menu, in the library and in the player: listens again to the parts of the film that have no subtitles, and adds and translates any lines found there. Existing lines stay as they are."
 filmsQueuePaused:
   message: "Queued · queue paused"
   description: "Line under a waiting job's title while the whole queue is paused (from the tray icon or the menu bar), so nothing starts until it is resumed."
@@ -4909,6 +4912,12 @@ queueQuitWhileRunningQuit:
 queueQuitWhileRunningTitle:
   message: "Quit Kando while a video is being processed?"
   description: "Title of the dialog asking whether to quit while a video is being processed."
+queueHearMissedFailed:
+  message: "Couldn't finish finding missed lines in “{name}”. Its existing lines are unchanged. {reason}"
+  description: "Message bar when Find Missed Lines failed partway on a finished film. reason is a full sentence saying why."
+  placeholders:
+    name: { type: "String", example: "Learn Rust" }
+    reason: { type: "String", example: "Can't connect to the AI service. Check your network, then retry." }
 queueRedoFailed:
   message: "“{name}” keeps its subtitles: it couldn't be translated again. {reason}"
   description: "Message bar when translating a finished film again (Translate Again or Translate Missing Lines) failed: the film keeps the subtitles it had. reason is a full sentence saying why, such as that the AI service refused the key."

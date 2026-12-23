@@ -106,6 +106,8 @@ type Job struct {
 	Proofread bool
 	// SameLanguage is true for a completed film heard in the language its subtitles are for (Language), as a Mandarin film for 简体中文 (core.SameLanguage): it was not translated, its subtitles are its own lines alone, and none of them counts as untranslated. It is decided by the job that made the subtitles, from the language that job heard, so naming another speech language later (SpeechLanguage) does not change it until the film is processed again.
 	SameLanguage bool
+	// GapsHeard is true once the parts of the film no line was heard in were heard again (media.HearGaps), as the film was made or by a RedoGaps job.
+	GapsHeard bool
 	// Cookies is the browser whose login the download borrows (yt-dlp's --cookies-from-browser name, such as chrome); empty borrows none.
 	Cookies string
 	// Redo is what a job processing a done film again does: RedoAll, RedoTranslation or RedoMissing. Empty is a job that has not completed yet, which runs every stage. It stays set while the job waits, runs or has failed, so a restart does the same part again, and is cleared once the job is complete. Until then Language, Untranslated, CompletedAt and SubtitlePath still describe the film's subtitles on disk, which the job only rewrites as its last step, so a redo that fails or is stopped leaves the film done as it was.
@@ -223,6 +225,8 @@ const (
 	RedoTranslation Redo = "translation"
 	// RedoMissing translates only the lines the film's subtitles left untranslated and keeps the others as they are.
 	RedoMissing Redo = "missing"
+	// RedoGaps hears again the parts of the film its subtitles hold no line over, adds the lines heard there, and translates those and any other left untranslated, keeping every line it had as it is.
+	RedoGaps Redo = "gaps"
 	// RedoVideo downloads the video of a film that keeps none (Job.SubtitlesOnly), at Job.Quality, beside its subtitles, which it neither transcribes nor translates again.
 	RedoVideo Redo = "video"
 )
@@ -230,6 +234,16 @@ const (
 // TranslatesOnly reports whether a job redoing r only translates the film's exported transcript again, without downloading or transcribing it.
 func (r Redo) TranslatesOnly() bool {
 	return r == RedoTranslation || r == RedoMissing
+}
+
+// NeedsNoDownload reports whether a job redoing r works on what a done film has, its subtitles or its video, and downloads nothing.
+func (r Redo) NeedsNoDownload() bool {
+	return r.TranslatesOnly() || r == RedoGaps
+}
+
+// MayHoldMissedLines reports whether j is a done film whose gaps RedoGaps can hear and no job has: one heard from its video, which it keeps, in a language that is known, rather than read from the subtitles of its site or its media source.
+func (j Job) MayHoldMissedLines() bool {
+	return j.Stage == StageComplete && !j.GapsHeard && j.Transcribed && !j.PlatformSubtitles && !j.SubtitlesOnly && !j.Linked && j.VideoPath != "" && (j.SpokenLanguage != "" || j.SpeechLanguage != "")
 }
 
 // NewJob is a queued job for source: an http or https link, a web address typed without a scheme, which the job keeps with https:// before it (WithScheme), or a local video's file:// URL. A link is kept as ParseLink writes it (Link.URL), so a bilibili video under a reader's language downloads from its canonical link.

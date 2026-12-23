@@ -26,7 +26,7 @@ func (a *app) filmPage(item func() films.Film) ns.Node {
 // filmItem is the library's film as the player shows it.
 func filmItem(f films.Film) film.Item {
 	return film.Item{Key: f.Key, Title: f.Title, Name: f.Name, Source: f.Source, Detail: f.Detail, Stage: f.Stage,
-		JobID: f.JobID, VideoPath: f.VideoPath, SubtitlePath: f.SubtitlePath, Language: f.Language, Spoken: f.Spoken, SpeechLanguage: f.SpeechLanguage, Untranslated: f.Untranslated, TranslationErr: f.TranslationErr, SameLanguage: f.SameLanguage,
+		JobID: f.JobID, VideoPath: f.VideoPath, SubtitlePath: f.SubtitlePath, Language: f.Language, Spoken: f.Spoken, SpeechLanguage: f.SpeechLanguage, Untranslated: f.Untranslated, TranslationErr: f.TranslationErr, SameLanguage: f.SameLanguage, MissedLines: f.MissedLines,
 		PlatformSubtitles: f.PlatformSubtitles, LocalLines: f.LocalLines, SubtitlesOnly: f.SubtitlesOnly, VideoComing: f.VideoComing}
 }
 
@@ -62,6 +62,12 @@ func (a *app) TranslateFilmAgain(language string) {
 func (a *app) TranslateFilmMissing() {
 	if item, ok := a.openFilm(); ok {
 		a.TranslateMissing(item)
+	}
+}
+
+func (a *app) HearFilmMissed() {
+	if item, ok := a.openFilm(); ok {
+		a.HearMissed(item)
 	}
 }
 

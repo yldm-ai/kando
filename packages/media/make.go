@@ -147,7 +147,7 @@ func Make(ctx context.Context, p Pipeline, job core.Job, language, device string
 	if job.Redo == core.RedoTranslation {
 		return translateAgain(ctx, p, &job, language, device, watch, report)
 	}
-	if job.Redo == core.RedoMissing {
+	if job.Redo == core.RedoMissing || job.Redo == core.RedoGaps {
 		return fillMissing(ctx, p, &job, language, device, watch, report)
 	}
 	// A redo needs the translator as well as the tools that hear the film, as it would otherwise replace the film's translated subtitles with fewer.
@@ -901,6 +901,7 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 		job.Transcribed, job.Proofread = true, false
 		job.PlatformSubtitles, job.LocalLines = m.siteCounts(gen)
 		job.SubtitlesOnly = subtitlesOnly
+		job.GapsHeard = last.GapsOf > 0
 	}
 	job.SubtitlePath = m.bilingual
 	job.CompletedAt = time.Now()
@@ -1251,7 +1252,13 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 		report(*job)
 		return *job
 	}
-	if tc, ok := p.(TranslateChecker); ok {
+	if job.Redo == core.RedoGaps {
+		if err := p.Check(); err != nil {
+			return failed(StageCheck, err)
+		}
+	}
+	// A film in its own language has the lines it is missing heard, and none translated.
+	if tc, ok := p.(TranslateChecker); ok && !(job.Redo == core.RedoGaps && job.SameLanguage) {
 		if err := tc.CheckTranslate(); err != nil {
 			return failed(StageCheck, err)
 		}
@@ -1293,6 +1300,12 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 	lines := doc.Lines(gen)
 	if len(lines) == 0 {
 		return failed(StageTranslate, ErrNoTranscript)
+	}
+	if job.Redo == core.RedoGaps {
+		if doc, err = fillGaps(ctx, p, job, doc, gen, device, watch, report); err != nil {
+			return failed(StageTranscribe, err)
+		}
+		lines = doc.Lines(gen)
 	}
 	job.Stage, job.Progress = core.StageTranslating, core.Progress{}
 	report(*job)
@@ -1388,7 +1401,7 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 	if lastErr != nil && left == len(missing) {
 		return failed(StageTranslate, lastErr)
 	}
-	if len(missing) == 0 {
+	if len(missing) == 0 || job.Redo == core.RedoGaps {
 		if err := project(); err != nil {
 			return failed(StageExport, err)
 		}
@@ -1397,6 +1410,7 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 		return failed(StageTranslate, err)
 	}
 	job.SubtitlePath, job.SameLanguage = bilingual, same
+	job.GapsHeard = job.GapsHeard || job.Redo == core.RedoGaps
 	job.CompletedAt = time.Now()
 	job.Language, job.Untranslated, job.TranslationErr, job.TranslationSource = language, left, "", ""
 	job.Redo, job.RedoLanguage, job.RedoGen = "", "", ""

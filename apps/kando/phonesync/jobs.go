@@ -64,7 +64,7 @@ func JobOf(job core.Job, facts JobFacts) psync.Job {
 	// A job downloading the video of a film that keeps none (core.RedoVideo) neither transcribes nor translates it.
 	video := job.Redo == core.RedoVideo
 	skipped := []bool{
-		strings.HasPrefix(job.Source, "file:") || job.Redo.TranslatesOnly(),
+		strings.HasPrefix(job.Source, "file:") || job.Redo.NeedsNoDownload(),
 		job.Redo.TranslatesOnly() || video,
 		job.Stage == core.StageComplete && job.SameLanguage || video,
 	}

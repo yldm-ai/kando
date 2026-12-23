@@ -257,6 +257,58 @@ func (m *making) commitGaps(gen string, g heardGaps) {
 	m.append(append(events, g.unit.Made())...)
 }
 
+// errNoGapHearing is why a RedoGaps job fails where the speech is not found before it is heard (Tools.hearsSpeech).
+var errNoGapHearing = errors.New("this whisper-cli cannot find speech, which hearing a film's gaps needs")
+
+// fillGaps hears the gaps of job's done film, whose document is doc and which shows gen, a block at a time from where watch says it is watched, and writes the lines heard into gen (commitGaps), beside those it has. A block whose gaps were heard already, as by a job stopped partway, is passed over. It returns the document with them.
+func fillGaps(ctx context.Context, p Pipeline, job *core.Job, doc track.Doc, gen, device string, watch Watcher, report func(core.Job)) (track.Doc, error) {
+	g, ok := p.(gapHearer)
+	if !ok || !g.hearsGaps(ctx) {
+		return doc, errNoGapHearing
+	}
+	language := cmpOr(job.SpeechLanguage, job.SpokenLanguage)
+	ctx = withSpeechLanguage(ctx, language)
+	length := p.Length(ctx, job.VideoPath)
+	if length <= 0 {
+		return doc, errors.New("the length of the video is not known")
+	}
+	m := &making{ctx: ctx, p: p, job: job, base: job.FileBase(), hearFrom: job.VideoPath, device: device, doc: doc}
+	const block = track.Block * track.Cell
+	blocks := int((length + block - 1) / block)
+	first := min(int(watch.Playhead()/block), blocks-1)
+	job.Stage, job.Progress = core.StageTranscribing, core.Progress{}
+	started := time.Now()
+	for i := range blocks {
+		if err := ctx.Err(); err != nil {
+			return m.doc, err
+		}
+		progress := core.Fraction(float64(i) / float64(blocks))
+		progress.Started = started
+		job.Progress = progress
+		report(*job)
+		unit := track.Unit{Work: track.WorkGaps, Gen: gen, Cell: (first + i) % blocks * track.Block, Key: language + speechHearing}
+		if m.made(unit) {
+			continue
+		}
+		heard := m.hearGaps(ctx, unit, m.gapsOf(gen, unit, length))
+		if heard.err != nil {
+			return m.doc, heard.err
+		}
+		if m.commitGaps(gen, heard); m.writeErr != nil {
+			return m.doc, m.writeErr
+		}
+	}
+	return m.doc, nil
+}
+
+// made reports whether the film's document holds the record that u was made.
+func (m *making) made(u track.Unit) bool {
+	want := u.Made()
+	return slices.ContainsFunc(m.doc.Events, func(e track.Event) bool {
+		return e.Kind == want.Kind && e.Source == want.Source && e.Gen == want.Gen && e.Start == want.Start && e.Key == want.Key
+	})
+}
+
 // gapLineIDs is the lines heard in the gaps of the film (commitGaps), which are drafted apart from the others (track.WorkGapDraft).
 func (m *making) gapLineIDs() map[string]bool {
 	out := map[string]bool{}
