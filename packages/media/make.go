@@ -1351,7 +1351,7 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 			}
 			earlier = append(earlier, e)
 		}
-		translated, err := p.Translate(WithTitle(WithEarlier(ctx, earlier), filmTitle(*job)), segments, language)
+		translated, err := p.Translate(WithApart(WithTitle(WithEarlier(ctx, earlier), filmTitle(*job)), skips(batch)), segments, language)
 		var partial *UntranslatedError
 		if errors.As(err, &partial) && len(translated) == len(segments) {
 			err = nil
@@ -1635,7 +1635,9 @@ type draftInput struct {
 	lines []core.Segment
 	// earlier are the lines said before them, with their translations as the film shows them (WithEarlier).
 	earlier []Earlier
-	terms   []Fix
+	// apart says other lines of the film are said between them (WithApart).
+	apart bool
+	terms []Fix
 	// site says, line for line, which lines are the uploader's (siteSource), which neither terms nor the proofreading change.
 	site []bool
 	// redraft is a draft of lines drafted before a term was found in them: they take the term and are translated again, not proofread again.
@@ -1715,6 +1717,7 @@ func (m *making) draftOf(gen string, units []track.Unit) draftInput {
 	_, end := units[len(units)-1].Span()
 	in := draftInput{units: units, terms: m.terms(gen), title: filmTitle(*m.job)}
 	inGap, gaps := m.gapLineIDs(), units[0].Work == track.WorkGapDraft
+	between := false
 	for _, l := range m.doc.Lines(gen) {
 		mid := (l.Start + l.End) / 2
 		switch {
@@ -1725,6 +1728,9 @@ func (m *making) draftOf(gen string, units []track.Unit) draftInput {
 			in.ids = append(in.ids, l.ID)
 			in.lines = append(in.lines, core.Segment{Start: l.Start, End: l.End, Text: l.Original.Text})
 			in.site = append(in.site, l.Original.Source == siteSource)
+			in.apart = in.apart || between
+		case mid < end && len(in.ids) > 0:
+			between = true
 		}
 	}
 	in.earlier = in.earlier[max(len(in.earlier)-draftContext, 0):]
@@ -1790,7 +1796,7 @@ func (m *making) draft(ctx context.Context, in draftInput, language string, out 
 	}
 	var translated []core.Segment
 	err := m.patiently(ctx, func() (err error) {
-		translated, err = m.p.Translate(WithTitle(WithEarlier(ctx, in.earlier), in.title), lines, language)
+		translated, err = m.p.Translate(WithApart(WithTitle(WithEarlier(ctx, in.earlier), in.title), in.apart), lines, language)
 		return err
 	})
 	var partial *UntranslatedError
@@ -1834,7 +1840,7 @@ func (m *making) translateLeft(ctx context.Context, in draftInput, lines, transl
 	}
 	logCtx := withLogSpan(ctx, in.lines)
 	logf(logCtx, "draft: %d lines left untranslated (%s), translating them again", len(left), gapsText(lines, func(i int) bool { return strings.TrimSpace(translated[i].Text) == "" }))
-	again, err := m.p.Translate(WithTitle(WithEarlier(ctx, earlier), in.title), segments, language)
+	again, err := m.p.Translate(WithApart(WithTitle(WithEarlier(ctx, earlier), in.title), in.apart || skips(left)), segments, language)
 	var partial *UntranslatedError
 	if (err != nil && !errors.As(err, &partial)) || len(again) != len(segments) {
 		logf(logCtx, "draft: translating the %d lines left again failed, they stay untranslated: %v", len(left), err)
@@ -1942,12 +1948,14 @@ func (m *making) commitDraft(gen string, d drafted, playhead time.Duration) {
 	}
 	in := draftInput{redraft: true, terms: fresh, title: filmTitle(*m.job)}
 	var earlier []Earlier
-	for _, l := range m.doc.Lines(gen) {
+	var at []int
+	for i, l := range m.doc.Lines(gen) {
 		mid := (l.Start + l.End) / 2
 		near := mid >= playhead-track.Behind && mid < playhead+track.Ahead
 		if near && !drafted[l.ID] && l.Translation.Text != "" && l.Original.Source != siteSource {
 			line := []core.Segment{{Start: l.Start, End: l.End, Text: l.Original.Text}}
 			if ApplyRecurring(line, fresh)[0] {
+				at = append(at, i)
 				in.ids = append(in.ids, l.ID)
 				in.lines = append(in.lines, core.Segment{Start: l.Start, End: l.End, Text: l.Original.Text})
 				if in.earlier == nil {
@@ -1958,6 +1966,7 @@ func (m *making) commitDraft(gen string, d drafted, playhead time.Duration) {
 		earlier = append(earlier, earlierOfLine(l))
 	}
 	if len(in.ids) > 0 {
+		in.apart = skips(at)
 		m.redrafts = append(m.redrafts, in)
 	}
 }
@@ -2075,7 +2084,7 @@ func (m *making) final(ctx context.Context, in draftInput, language string, auto
 		}
 		var redone []core.Segment
 		err := m.patiently(ctx, func() (err error) {
-			redone, err = m.p.Translate(WithTitle(WithEarlier(ctx, in.earlier), in.title), segments, language)
+			redone, err = m.p.Translate(WithApart(WithTitle(WithEarlier(ctx, in.earlier), in.title), skips(again)), segments, language)
 			return err
 		})
 		var partial *UntranslatedError
