@@ -40,7 +40,7 @@ func NewErrors(dsn string, off func() bool) *Errors {
 		EnableTracing:    false,
 		TracesSampleRate: 0,
 		MaxBreadcrumbs:   -1,
-		SendDefaultPII:   false,
+		DataCollection:   nothing(),
 		// The default integrations add the computer, the module list and the SENTRY_TAGS_* environment.
 		Integrations:  func([]sentry.Integration) []sentry.Integration { return nil },
 		BeforeSend:    scrub,
@@ -119,6 +119,18 @@ func (s *Errors) Send(e Event) {
 		event.Fingerprint = strings.Split(fingerprint, ":")
 	}
 	s.sentry.CaptureEvent(event, nil, nil)
+}
+
+// nothing has the SDK collect no personal data by itself: what SendDefaultPII false, which DataCollection replaces, stood for, and the headers, cookies, query and bodies too.
+func nothing() *sentry.DataCollection {
+	off := &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionOff}
+	return &sentry.DataCollection{
+		UserInfo:    sentry.Set(false),
+		Cookies:     off,
+		HTTPHeaders: &sentry.HeaderCollectionConfig{Request: off, Response: off},
+		HTTPBodies:  []sentry.BodyType{},
+		QueryParams: off,
+	}
 }
 
 // scrub is the last look at a report before it is sent. Send puts none of this in one; should a later change or a new version of the SDK, it still does not leave the computer.
