@@ -49,8 +49,10 @@ type makeFilm struct {
 	runs       [][2]time.Duration
 	langs      []string
 	translated [][]string
-	earlier    [][]Earlier
-	titles     []string
+	// apart says, batch for batch of translated, whether its lines were said to be apart in the film (WithApart).
+	apart   []bool
+	earlier [][]Earlier
+	titles  []string
 }
 
 func (f *makeFilm) Check() error { return nil }
@@ -180,6 +182,7 @@ func (f *makeFilm) Translate(ctx context.Context, segments []core.Segment, _ str
 	f.translated = append(f.translated, texts)
 	f.earlier = append(f.earlier, slices.Clone(earlierOf(ctx)))
 	f.titles = append(f.titles, titleOf(ctx))
+	f.apart = append(f.apart, apartOf(ctx))
 	f.mu.Unlock()
 	out := make([]core.Segment, len(segments))
 	for i, s := range segments {

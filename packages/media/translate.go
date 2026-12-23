@@ -38,6 +38,9 @@ const DefaultSubtitlePrompt = "You are a professional subtitle translator. Trans
 
 const subtitleReplyRule = "The user sends a JSON array of subtitle lines in order. Reply with only a JSON array of strings with exactly the same number of elements, each the translation of the line at the same index. Do not merge, split, or skip lines."
 
+// numberedReplyRule is subtitleReplyRule for lines that do not follow one another in the film (WithApart), sent and answered by number. Such lines sent as subtitleReplyRule has them come back now and then with the end of one line's sentence as the translation of the next and those after it a line late, as many as were sent, so nothing tells; by number they were not seen to. Nor were a film's lines in a row, which keep the shorter reply, as it takes about a quarter less time.
+const numberedReplyRule = `The user sends a JSON array of subtitle lines in order, each {"id": its number, "text": the line}. Reply with only a JSON array with exactly one element for each line: {"id": the line's number, "translation": the translation of that line alone}. Do not merge, split, or skip lines, and never put words of an earlier line or of the next one in a line's translation.`
+
 // contextLines is how many earlier lines of the same video go with a batch when context is on and ChatTranslator.ContextLines is 0. Subtitle text is short, but an entire film can still crowd a small model. MaxContextLines bounds what Settings › 翻译 offers.
 const (
 	contextLines    = 80
@@ -566,7 +569,7 @@ func (e *statusError) Error() string {
 }
 
 // subtitlePrompt is the system instruction a batch is sent with: the style instruction custom names, the video's title, the glossary terms its lines hold, then the lines said before it, each with its translation so far when it has one, which the batch writes names, terms and forms of address as, and the reply rule, which asks for every line in language: a small model sent lines of a script close to the target's, as Japanese for Chinese, otherwise sends whole batches back as they are, more so when the earlier lines it is shown are originals alone. The glossary goes before the earlier lines, and says what they cannot: a term it locks or prefers is written as it says even where an earlier translation wrote it otherwise.
-func subtitlePrompt(custom, language, title string, earlier []Earlier, terms []core.Term) string {
+func subtitlePrompt(custom, language, title string, earlier []Earlier, terms []core.Term, numbered bool) string {
 	prompt := stylePrompt(custom, language)
 	if title = strings.TrimSpace(title); title != "" {
 		encoded, _ := json.Marshal(title)
@@ -587,12 +590,16 @@ func subtitlePrompt(custom, language, title string, earlier []Earlier, terms []c
 		encoded, _ := json.Marshal(pairs)
 		prompt += "\n\nEarlier lines from the same video, each with its translation so far when it has one, for context only. Do not translate them again. Write names, terms and forms of address as these translations do, unless the glossary says otherwise:\n" + string(encoded)
 	}
-	return prompt + "\n\n" + replyRule(language)
+	return prompt + "\n\n" + replyRule(language, numbered)
 }
 
-// replyRule is the reply rule a batch translated into language ends with.
-func replyRule(language string) string {
-	return subtitleReplyRule + " Write every element in " + language + ", even a line that is short or a name; never send a line back as it is."
+// replyRule is the reply rule a batch translated into language ends with, sent by number (numberedReplyRule) when numbered is set.
+func replyRule(language string, numbered bool) string {
+	rule := subtitleReplyRule
+	if numbered {
+		rule = numberedReplyRule
+	}
+	return rule + " Write every element in " + language + ", even a line that is short or a name; never send a line back as it is."
 }
 
 // stylePrompt is the style instruction custom, or DefaultSubtitlePrompt for none, naming language as the one to translate into.
@@ -624,11 +631,17 @@ func (t ChatTranslator) translateBatch(ctx context.Context, endpoint Endpoint, t
 	if n := t.contextLines(); n > 0 && len(earlier) > n {
 		earlier = earlier[len(earlier)-n:]
 	}
-	input, err := json.Marshal(texts)
+	// A line sent alone has no other to be mistaken for.
+	numbered := apartOf(ctx) && len(texts) > 1
+	var sent any = texts
+	if numbered {
+		sent = numberLines(texts)
+	}
+	input, err := json.Marshal(sent)
 	if err != nil {
 		return nil, err
 	}
-	system := subtitlePrompt(t.Prompt, language, title, earlier, core.TermsIn(glossaryOf(ctx), texts))
+	system := subtitlePrompt(t.Prompt, language, title, earlier, core.TermsIn(glossaryOf(ctx), texts), numbered)
 	request := func(system string) ([]byte, error) {
 		return json.Marshal(chatRequest{
 			Model:    t.Model,
@@ -645,7 +658,11 @@ func (t ChatTranslator) translateBatch(ctx context.Context, endpoint Endpoint, t
 		if err != nil {
 			return nil, err
 		}
-		lines, err := replyLines(reply, texts)
+		read := replyLines
+		if numbered {
+			read = replyNumbered
+		}
+		lines, err := read(reply, texts)
 		// A reply that sends most of its lines back in the language they are in is sent again, saying so; the last one is taken as it is, as a line the model keeps so, as a name, is not one it cannot translate.
 		if err == nil && send < maxBatchSends && ctx.Err() == nil && sentBack(texts, lines, language) {
 			logf(ctx, "translate: reply %d of %d sent most lines back in their own language, sending it again", send, maxBatchSends)
@@ -864,6 +881,49 @@ func replyLines(reply chatResponse, texts []string) ([]string, error) {
 			return nil, fmt.Errorf("translation is not a JSON array of strings: line %d is %s", i+1, jsonKind(element))
 		}
 		lines[i] = joinParts(parts)
+	}
+	return lines, nil
+}
+
+// numberedLine is one line of a batch sent by number (numberedReplyRule), numbered from 1.
+type numberedLine struct {
+	ID   int    `json:"id"`
+	Text string `json:"text"`
+}
+
+func numberLines(texts []string) []numberedLine {
+	lines := make([]numberedLine, len(texts))
+	for i, text := range texts {
+		lines[i] = numberedLine{ID: i + 1, Text: text}
+	}
+	return lines
+}
+
+// replyNumbered is replyLines of a batch sent by number (numberedReplyRule): each translation goes to the line its number names, whatever the order, and a number missing, written twice, of no line or without a translation makes the reply not the batch's. A model that answers with an array of strings all the same is read as replyLines reads it.
+func replyNumbered(reply chatResponse, texts []string) ([]string, error) {
+	if len(reply.Choices) == 0 {
+		return replyLines(reply, texts)
+	}
+	var got []struct {
+		ID          int     `json:"id"`
+		Translation *string `json:"translation"`
+	}
+	if err := json.Unmarshal([]byte(stripCodeFence(reply.Choices[0].Message.Content)), &got); err != nil {
+		return replyLines(reply, texts)
+	}
+	if len(got) != len(texts) {
+		return nil, &lineCountError{got: len(got), want: len(texts)}
+	}
+	lines, seen := make([]string, len(texts)), make([]bool, len(texts))
+	for _, g := range got {
+		i := g.ID - 1
+		if i < 0 || i >= len(texts) || seen[i] {
+			return nil, fmt.Errorf("translation has number %d twice or for no line of %d", g.ID, len(texts))
+		}
+		if g.Translation == nil {
+			return nil, fmt.Errorf("translation has none for number %d", g.ID)
+		}
+		lines[i], seen[i] = *g.Translation, true
 	}
 	return lines, nil
 }
@@ -1209,6 +1269,24 @@ func WithEarlier(ctx context.Context, lines []Earlier) context.Context {
 func earlierOf(ctx context.Context) []Earlier {
 	lines, _ := ctx.Value(earlierKey{}).([]Earlier)
 	return lines
+}
+
+type apartKey struct{}
+
+// WithApart returns ctx saying whether the lines a translation is given are apart in the film, others of its lines being said between them, as the lines left untranslated or heard later are: ChatTranslator then sends them by number (numberedReplyRule).
+func WithApart(ctx context.Context, apart bool) context.Context {
+	return context.WithValue(ctx, apartKey{}, apart)
+}
+
+// apartOf is what WithApart put in ctx, false when it put nothing.
+func apartOf(ctx context.Context) bool {
+	apart, _ := ctx.Value(apartKey{}).(bool)
+	return apart
+}
+
+// skips reports whether the indexes at, in order, leave any out between the first and the last.
+func skips(at []int) bool {
+	return len(at) > 0 && at[len(at)-1]-at[0] != len(at)-1
 }
 
 type titleKey struct{}
