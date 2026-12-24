@@ -51,9 +51,15 @@ export function webManifest(description: string): string {
   return JSON.stringify(manifest, null, 2) + "\n";
 }
 
+// Baiduspider gets the same rules under its own name. Cloudflare puts its managed robots.txt in front of this one for the whole zone, and that lists Baiduspider among the AI training crawlers with "Disallow: /". Under RFC 9309, groups naming the same crawler are read as one and an equally specific Allow wins, so this group opens the site to it again.
+export function robots(): string {
+  const groups = ["*", "Baiduspider"].map((agent) => `User-agent: ${agent}\nAllow: /\n`);
+  return `${groups.join("\n")}\nSitemap: ${siteURL}/sitemap.xml\n`;
+}
+
 export function writeSEOFiles(out: string, langs: readonly Language[], opts: { lastmod: string; description: string }): void {
   writeFileSync(join(out, "sitemap.xml"), sitemap(langs, opts.lastmod));
-  writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${siteURL}/sitemap.xml\n`);
+  writeFileSync(join(out, "robots.txt"), robots());
   writeFileSync(join(out, "CNAME"), siteURL.replace(/^https:\/\//, "") + "\n");
   writeFileSync(join(out, "site.webmanifest"), webManifest(opts.description));
 }
