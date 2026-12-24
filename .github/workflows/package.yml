@@ -40,6 +40,9 @@ on:
       APPSTORE_API_ISSUER_ID:
         description: The issuer ID of the App Store Connect team of APPSTORE_API_KEY_P8
         required: false
+      SENTRY_DSN:
+        description: The DSN of the Sentry project the desktop app reports its crashes and unexplained failures to (apps/kando/analytics/sentry.go); without it the packages report none
+        required: false
       CERTUM_EMAIL:
         description: The e-mail of the Certum SimplySign account that holds the Windows code signing certificate; a release build fails without it
         required: false
@@ -171,6 +174,7 @@ jobs:
           NOTARY_ISSUER: ${{ steps.signing.outputs.notary-key != '' && secrets.APPSTORE_API_ISSUER_ID || '' }}
           TARGETS: ${{ matrix.targets }}
           TAG: ${{ inputs.tag }}
+          SENTRY_DSN: ${{ inputs.tag != '' && secrets.SENTRY_DSN || '' }}
           UPDATES_KEY: ${{ inputs.tag != '' && secrets.NSGO_UPDATES_KEY || '' }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ inputs.tag != '' && secrets.MYGO_UPDATER_PRIVATE_KEY || '' }}
         run: |
@@ -198,7 +202,12 @@ jobs:
             sign=(-sign "$MACOS_SIGNING_IDENTITY")
             export NSGO_NOTARY_KEY=$NOTARY_KEY NSGO_NOTARY_KEY_ID=$NOTARY_KEY_ID NSGO_NOTARY_ISSUER=$NOTARY_ISSUER
           fi
-          go tool nsgo build -target "$TARGETS" -output "$RUNNER_TEMP/packages" -release-notes "$RUNNER_TEMP/notes.md" "${sign[@]}" apps/kando
+          # Only a release reports to Sentry, so that no build of CI's or of a contributor's does.
+          sentry=()
+          if [ -n "$SENTRY_DSN" ]; then
+            sentry=(-ldflags "-X kando/apps/kando/analytics.SentryDSN=$SENTRY_DSN")
+          fi
+          go tool nsgo build -target "$TARGETS" -output "$RUNNER_TEMP/packages" -release-notes "$RUNNER_TEMP/notes.md" "${sign[@]}" "${sentry[@]}" apps/kando
       # Gatekeeper's own check of what users download: the app is signed with the Developer ID and the hardened runtime, and each disk image carries its notarization ticket.
       - name: Check the signatures
         if: steps.signing.outcome == 'success'
