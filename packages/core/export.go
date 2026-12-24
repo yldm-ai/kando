@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -24,10 +25,12 @@ const (
 
 // Export is how a film's subtitles export: Format, one of the Format values, SRT for any other; Content, which lines of each cue, as the player's modes (SubOriginal, SubTranslation, SubBilingual, bilingual for any other); Order, which of a bilingual cue's lines goes on top (SubTranslationFirst or SubOriginalFirst); Missing, what a line without a translation becomes (one of the Missing values, MissingSkip for any other), and Placeholder the text MissingPlaceholder puts in its place; Delay is added to every time, as the player's subtitle delay shows the lines later by it.
 type Export struct {
-	Format      string
-	Content     string
-	Order       string
-	Missing     string
+	Format  string
+	Content string
+	Order   string
+	Missing string
+	// Own is whether the film is heard in the language its subtitles are for (Job.SameLanguage): once some of its lines, said in another, are translated, those without a translation need none, and stand as they are.
+	Own         bool
 	Placeholder string
 	Delay       time.Duration
 }
@@ -51,6 +54,7 @@ func (e Export) format() string {
 
 // Cues are the cues e writes of lines, a film's lines with the user's corrections laid over them in the order they start (Correct): the lines marked as no speech are left out, every time is moved by e.Delay, a line that then ends before the video starts is left out and one that starts before it starts at 0, and a cue left without lines is left out.
 func (e Export) Cues(lines []Corrected) []ExportCue {
+	e = e.of(lines)
 	var out []ExportCue
 	for _, l := range lines {
 		if l.NoSpeech {
@@ -65,6 +69,15 @@ func (e Export) Cues(lines []Corrected) []ExportCue {
 		}
 	}
 	return out
+}
+
+// of is e for lines: where the film's own lines stand for their translations (Own), with none missing.
+func (e Export) of(lines []Corrected) Export {
+	e.Own = e.Own && slices.ContainsFunc(lines, func(l Corrected) bool { return strings.TrimSpace(l.Translation) != "" })
+	if e.Own {
+		e.Missing = MissingOriginal
+	}
+	return e
 }
 
 // lines are a cue's lines as e picks them from its translation and its original.
@@ -111,6 +124,7 @@ type ExportCount struct {
 // Count is what e exports of lines (Cues).
 func (e Export) Count(lines []Corrected) ExportCount {
 	c := ExportCount{Cues: len(e.Cues(lines))}
+	e = e.of(lines)
 	for _, l := range lines {
 		if l.NoSpeech {
 			c.NoSpeech++
@@ -122,7 +136,7 @@ func (e Export) Count(lines []Corrected) ExportCount {
 		c.Lines++
 		if strings.TrimSpace(l.Translation) != "" {
 			c.Translated++
-		} else if e.Content != SubOriginal {
+		} else if e.Content != SubOriginal && !e.Own {
 			c.Missing++
 		}
 		if l.Edit >= 0 {

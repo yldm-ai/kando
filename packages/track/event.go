@@ -75,6 +75,8 @@ type Event struct {
 	Key     string `json:"key,omitempty"`
 	To      string `json:"to,omitempty"`
 	Count   int    `json:"count,omitempty"`
+	// Language is, of a line (KindLine), the language it is said in where that is not the film's (Line.Language).
+	Language string `json:"lang,omitempty"`
 }
 
 // Span is when the line shows.

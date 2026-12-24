@@ -1288,6 +1288,35 @@ func TestPictureLinesOfAFilmInItsOwnLanguage(t *testing.T) {
 	}
 }
 
+// TestAForeignLineShowsItsTranslation checks that a line of a film in its own language said in another, which is translated, shows by the mode chosen, and that the subtitle menu offers the modes that show a translation once a line has one.
+func TestAForeignLineShowsItsTranslation(t *testing.T) {
+	a := newFakeApp()
+	for mode, want := range map[string][]string{SubTranslation: {"你好吗"}, SubBilingual: {"你好吗", "How are you?"}, SubOriginal: {"How are you?"}} {
+		a.mode = mode
+		var got []string
+		for _, l := range pictureLines(ownLanguage{a}, "你好吗\nHow are you?") {
+			got = append(got, l.text)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("%s: %q", mode, got)
+		}
+	}
+	a.mode, a.item.SameLanguage = SubTranslation, true
+	a.subs.Cues = []core.Segment{{Start: 0, End: time.Second, Text: "今天讲神经网络"}}
+	app := start(t, a)
+	msgs := testlocale.Messages()
+	app.Press("id:film-mode")
+	if app.Exists("id:film-mode-"+SubTranslation) || app.Find("id:film-mode").Props.Label != msgs.FilmSubtitlesMode(msgs.FilmModeOriginal()) {
+		t.Fatalf("with no line translated the menu reads %q", app.Texts())
+	}
+	change(app, a, func() {
+		a.subs.Cues = append(a.subs.Cues, core.Segment{Start: 2 * time.Second, End: 3 * time.Second, Text: "你好吗\nHow are you?"})
+	})
+	if !app.Exists("id:film-mode-"+SubTranslation) || app.Exists(whole(msgs.FilmModeTranslationNote())) || app.Find("id:film-mode").Props.Label == msgs.FilmSubtitlesMode(msgs.FilmModeOriginal()) {
+		t.Fatalf("with a line translated the menu reads %q", app.Texts())
+	}
+}
+
 // TestSubtitleOutlineFollowsTheGlyphs checks that an outlined line is drawn again in black under itself, ten copies after the prototype's text-shadow, which follow the glyphs as a box's shadow would not, and that only the line itself is read by assistive technology.
 func TestSubtitleOutlineFollowsTheGlyphs(t *testing.T) {
 	line := styledLine{text: "每条河都始于高山", face: Face{Size: 30, Color: "#FFFFFF", Bold: true}}

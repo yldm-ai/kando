@@ -48,6 +48,8 @@ type libexportFilm struct {
 	rel string
 	// home is the folder of its own files, which holds what a Kando before wrote beside its video once it has one (libexport.OldBeside).
 	home string
+	// own is whether the film is in its own language (core.Export.Own).
+	own bool
 }
 
 // libexportFilms are the open library's films that have subtitles to export: done, their subtitles named, their video known.
@@ -70,7 +72,7 @@ func (a *app) libexportFilms() []libexportFilm {
 			video: item.VideoPath, base: item.FileBase(), subtitles: item.SubtitlePath, target: item.Language, spoken: spoken,
 			delay:  a.player.delays[item.VideoPath],
 			beside: item.Stored == "" && item.Linked == "" && !item.SubtitlesOnly && !inBundle(item.VideoPath),
-			rel:    rel, home: item.Home,
+			rel:    rel, home: item.Home, own: item.SameLanguage,
 		})
 	}
 	return out
@@ -197,7 +199,9 @@ func libexportRun(list []libexportFilm, choice subexport.Choice, placeholder str
 			result.Failed++
 			continue
 		}
-		data := choice.Export(f.delay, placeholder).Write(lines)
+		export := choice.Export(f.delay, placeholder)
+		export.Own = f.own
+		data := export.Write(lines)
 		name := libexport.Name(f.video, choice, f.target, f.spoken, ext)
 		var path, ledgerPath, key string
 		if beside {

@@ -545,10 +545,13 @@ type lineSettings interface {
 // pictureLines is the lines of a cue the picture shows (kcore.PictureLines). In SubTranslation mode a cue without a translation shows its original dimmed, or nothing when the setting leaves it blank.
 func pictureLines(a lineSettings, text string) []styledLine {
 	translation, original := splitCue(text)
+	if own, ok := a.(ownLanguage); ok && translation != "" {
+		a = own.lineSettings
+	}
 	return faced(a.Cue(), kcore.PictureLines(a.SubMode(), a.SubOrder(), a.Untranslated(), translation, original))
 }
 
-// ownLanguage are the line settings of a film heard in the language its subtitles are for (Item.SameLanguage), whose cues are its own lines alone: a mode that would show a translation shows them as 原文 does, rather than dimmed as lines not translated yet.
+// ownLanguage are the line settings of a film heard in the language its subtitles are for (Item.SameLanguage), whose lines need no translation: a mode that would show one shows them as 原文 does, rather than dimmed as lines not translated yet. A line said in another language, which has one, shows by the settings it wraps (pictureLines).
 type ownLanguage struct{ lineSettings }
 
 func (o ownLanguage) SubMode() string { return ownMode(o.lineSettings.SubMode()) }
@@ -569,8 +572,21 @@ func (s *screen) lineSettings() lineSettings {
 	return s.a
 }
 
-// subMode is the mode the open film's lines show in (lineSettings).
-func (s *screen) subMode() string { return s.lineSettings().SubMode() }
+// subMode is the mode the open film's lines show in: the player's, or, for a film with no translation to show (onlyOriginals), ownMode's.
+func (s *screen) subMode() string {
+	if s.onlyOriginals() {
+		return ownMode(s.a.SubMode())
+	}
+	return s.a.SubMode()
+}
+
+// onlyOriginals reports whether the open film has no translation to show: it is in its own language (Item.SameLanguage), and none of its lines, said in another, is translated.
+func (s *screen) onlyOriginals() bool {
+	return s.item().SameLanguage && !slices.ContainsFunc(s.a.Subs().Cues, func(c kcore.Segment) bool {
+		translation, _ := splitCue(c.Text)
+		return translation != ""
+	})
+}
 
 // bothLines are the settings with both lines of a cue showing, in their order, as for the cue peeked at.
 type bothLines struct{ lineSettings }

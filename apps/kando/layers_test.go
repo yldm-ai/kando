@@ -38,6 +38,15 @@ func TestSubtitleLayersFollowTheOpenFilmsJob(t *testing.T) {
 	if l := a.SubtitleLayers(); !l.Show || l.Running || l.Untranslated != 1 || l.Percent != 50 {
 		t.Fatalf("done with a line untranslated: %+v", l)
 	}
+	// A film in its own language says so of its lines said in another.
+	apply(tt, a, func() {
+		job := a.library.Jobs[0]
+		job.SameLanguage = true
+		a.library.Upsert(job)
+	})
+	if l := a.SubtitleLayers(); !l.Show || l.Untranslated != 1 {
+		t.Fatalf("done in its own language with a foreign line untranslated: %+v", l)
+	}
 	*a.Review() = false
 	apply(tt, a, func() {
 		job := a.library.Jobs[0]

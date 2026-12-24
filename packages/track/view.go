@@ -26,6 +26,8 @@ type Line struct {
 	Start, End  time.Duration
 	Original    Text
 	Translation Text
+	// Language is the language the line is said in, as whisper's code, where that is not the film's; "" for any other line.
+	Language string
 }
 
 // View is the film's lines as they show, in the order they show: those of the generation the film shows (Shown), as Lines reads them.
@@ -46,7 +48,7 @@ func (d Doc) Lines(gen string) []Line {
 		case e.Kind == KindLine && e.Gen == gen:
 			if _, ok := lines[e.Line]; !ok {
 				start, end := e.Span()
-				lines[e.Line] = &Line{ID: e.Line, Start: start, End: end}
+				lines[e.Line] = &Line{ID: e.Line, Start: start, End: end, Language: e.Language}
 			}
 		case e.Kind == KindGone:
 			gone = append(gone, e.Line)

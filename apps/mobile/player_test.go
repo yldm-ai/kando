@@ -82,6 +82,41 @@ func TestThePlayerDrawsTheLinePlayingAsTheModePicks(t *testing.T) {
 	}
 }
 
+// A film in its own language, which its computer did not translate but for the lines said in another, shows each of those as the mode picks and the others as they are.
+func TestThePlayerShowsTheTranslationOfAForeignLine(t *testing.T) {
+	dir := t.TempDir()
+	f := keepTalk(t, dir)
+	f.Film.Translation = ""
+	st := store.Open(dir)
+	if err := st.SaveFilm(f); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveCues(f.Desktop, f.Film.ID, []sync.Cue{{StartMS: 1000, EndMS: 2000, Original: "Good morning.", Translation: "早上好。"}, {StartMS: 3000, EndMS: 4500, Original: "今天天气不错。"}}); err != nil {
+		t.Fatal(err)
+	}
+	p := startPhone(t, dir)
+	p.app.WaitFor(talkRow(f.Desktop), wait)
+	p.app.Press(talkRow(f.Desktop))
+	p.app.WaitFor("id:player-video", wait)
+	p.app.WaitUntil(wait, func() bool { return p.app.Exists("id:player-line") })
+	p.app.Play("id:player-video", core.VideoInfo{Duration: 10 * sec, Size: core.Size{Width: 1920, Height: 1080}})
+	p.at(1500 * time.Millisecond)
+	p.app.Press("id:player-more")
+	p.app.Press("id:player-settings-on-picture")
+	if got := p.texts("id:player-subtitles"); got != "早上好。\nGood morning." {
+		t.Fatalf("bilingual: %q", got)
+	}
+	p.app.Press("id:player-mode")
+	p.app.Press("id:player-mode-translation")
+	if got := p.texts("id:player-subtitles"); got != "早上好。" {
+		t.Fatalf("translation only: %q", got)
+	}
+	p.at(3500 * time.Millisecond)
+	if got := p.texts("id:player-subtitles"); got != "今天天气不错。" {
+		t.Fatalf("a line of its own language: %q", got)
+	}
+}
+
 func TestThePlayerLoopsALineAndStepsBetweenLines(t *testing.T) {
 	p, _ := openPlayer(t)
 	p.at(3200 * time.Millisecond)

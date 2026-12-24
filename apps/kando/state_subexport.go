@@ -102,7 +102,10 @@ func (a *app) subexportBase() string {
 
 // subexportAs is the export the user chose, of the open film with its subtitle delay, a placeholder in the interface's language standing in for a missing translation.
 func (a *app) subexportAs() core.Export {
-	return a.export.choice.Export(a.player.film.delay, a.messages().SubexportPlaceholder())
+	e := a.export.choice.Export(a.player.film.delay, a.messages().SubexportPlaceholder())
+	item, _ := a.openFilm()
+	e.Own = item.SameLanguage
+	return e
 }
 
 // OpenSubexport opens the export dialog (subexport.App).

@@ -114,9 +114,9 @@ func (s *screen) modeMenu(cx *core.Scope) core.Node {
 	rows := func(cx *core.Scope) []core.Node {
 		out := []core.Node{menuHeading(func() string { return locales.FilmModeHeading(cx) })}
 		for _, choice := range modeChoices {
-			// A film in its own language has no translation to show: 关闭 and 原文 are its modes.
+			// A film with no translation to show has 关闭 and 原文 for its modes.
 			if ownMode(choice.mode) != choice.mode {
-				out = append(out, core.Show{When: live.Func(a, func() bool { return !s.item().SameLanguage }), Then: func(cx *core.Scope) core.Node { return s.modeRow(cx, choice.mode, choice.key) }})
+				out = append(out, core.Show{When: live.Func(a, func() bool { return !s.onlyOriginals() }), Then: func(cx *core.Scope) core.Node { return s.modeRow(cx, choice.mode, choice.key) }})
 				continue
 			}
 			out = append(out, s.modeRow(cx, choice.mode, choice.key))
@@ -143,7 +143,13 @@ func (s *screen) modeRow(cx *core.Scope, mode, key string) core.Node {
 	a := s.a
 	on := live.Func(a, func() bool { return s.subMode() == mode })
 	name := func() string { return ModeName(cx, mode) }
-	note := live.Func(a, func() string { return modeNote(cx, mode, a.Untranslated()) })
+	note := live.Func(a, func() string {
+		if mode == SubTranslation && s.item().SameLanguage {
+			// Its lines without a translation need none, and show as they are.
+			return ""
+		}
+		return modeNote(cx, mode, a.Untranslated())
+	})
 	text := core.View{Style: core.Style{FlexGrow: 1, Gap: 1}, Children: []core.Node{
 		core.Text{ContentFunc: name, Style: core.Style{FontSize: 13, LineHeight: 18, Color: onGlass}},
 		core.Show{When: func() bool { return note() != "" }, Then: func(cx *core.Scope) core.Node {

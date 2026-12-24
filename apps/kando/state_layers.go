@@ -22,7 +22,7 @@ func (a *app) SubtitleLayers() film.Layers {
 	speechEngine, translateEngine := a.layersEngines()
 	if item.Stage.Done() || item.Stage == "" {
 		total := len(a.player.subs.cues)
-		if item.Stage != core.StageComplete || item.Untranslated <= 0 || item.TranslationErr != "" || item.SameLanguage || total == 0 {
+		if item.Stage != core.StageComplete || item.Untranslated <= 0 || item.TranslationErr != "" || total == 0 {
 			return film.Layers{}
 		}
 		done := float64(max(total-item.Untranslated, 0)) / float64(total)

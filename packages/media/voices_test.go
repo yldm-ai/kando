@@ -26,6 +26,10 @@ func hearLanguages(t *testing.T, ctx context.Context, tools Tools) []string {
 		}
 		last = s.Start
 		in = append(in, s.Text)
+		// A line in another language than the film's says so.
+		if want := strings.ReplaceAll(s.Text, "zh", ""); s.Language != want {
+			t.Errorf("a line heard in %q is said to be in %q", s.Text, s.Language)
+		}
 	})
 	if err != nil || language != "zh" {
 		t.Fatalf("heard in %q (%v)", language, err)

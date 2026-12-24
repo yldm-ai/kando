@@ -284,3 +284,38 @@ func TestFinalLinesAreThoseOfAFinishedBlock(t *testing.T) {
 		t.Fatalf("final without a proofread = %v", got)
 	}
 }
+
+// In a film not translated, a cell with lines said in another language has those translated once its draft is made, and a cell without has nothing more to make.
+func TestPlanTranslatesTheForeignLinesOfADraftedCell(t *testing.T) {
+	m := making(60*time.Second, 0)
+	m.Language, m.Proofread, m.Foreign = "", true, "简体中文"
+	doc := Doc{}
+	for _, u := range (Doc{}).Plan(m).Hear {
+		events := hearCell(u, "one", "two")
+		if u.Cell == 1 {
+			for i := range events {
+				if events[i].Kind == KindLine {
+					events[i].Language = "en"
+					break
+				}
+			}
+		}
+		doc = doc.Plus("mac", events...)
+	}
+	p := doc.Plan(m)
+	if len(p.Draft) != 2 || p.Draft[0].Work != WorkDraft || p.Draft[1].Work != WorkDraft {
+		t.Fatalf("draft %+v, want the two cells' drafts first", p.Draft)
+	}
+	doc = doc.Plus("mac", p.Draft[0].Made(), p.Draft[1].Made())
+	p = doc.Plan(m)
+	if len(p.Draft) != 1 || p.Draft[0].Work != WorkForeign || p.Draft[0].Cell != 1 || p.Done() || p.Drafted != 1 {
+		t.Fatalf("plan %+v, want the second cell's foreign lines left", p)
+	}
+	if p := doc.Plus("mac", p.Draft[0].Made()).Plan(m); !p.Done() {
+		t.Fatalf("plan %+v, want done", p)
+	}
+	m.Foreign = ""
+	if p := doc.Plan(m); !p.Done() {
+		t.Fatalf("plan %+v, want done where nothing is translated", p)
+	}
+}

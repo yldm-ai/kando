@@ -308,16 +308,20 @@ func (t Tools) tellVoices(ctx context.Context, dir string, sounds [][]byte) ([]t
 	return told, nil
 }
 
-// hearVoices hears chunks as hearChunks does, each in its own language (chunk.language), else in language: those in one language after another in one whisper-cli run, in the order they are said, as the lines must come in it.
+// hearVoices hears chunks as hearChunks does, each in its own language (chunk.language), which its lines say (core.Segment.Language), else in language: those in one language after another in one whisper-cli run, in the order they are said, as the lines must come in it.
 func (t Tools) hearVoices(ctx context.Context, dir string, stage int, pcm []byte, chunks []chunk, from time.Duration, language string, heard func(core.Segment)) error {
 	for i := 0; i < len(chunks); {
 		n := i + 1
 		for n < len(chunks) && chunks[n].language == chunks[i].language {
 			n++
 		}
-		spoken := language
-		if chunks[i].language != "" {
-			spoken = chunks[i].language
+		spoken, say := language, heard
+		if in := chunks[i].language; in != "" {
+			spoken = in
+			say = func(s core.Segment) {
+				s.Language = in
+				heard(s)
+			}
 		}
 		if i > 0 {
 			// Each run's files are its own, so what one wrote is not read as what the next hears.
@@ -326,7 +330,7 @@ func (t Tools) hearVoices(ctx context.Context, dir string, stage int, pcm []byte
 				return err
 			}
 		}
-		if err := t.hearChunks(ctx, dir, stage, pcm, chunks[i:n], from, spoken, heard); err != nil {
+		if err := t.hearChunks(ctx, dir, stage, pcm, chunks[i:n], from, spoken, say); err != nil {
 			return err
 		}
 		i = n

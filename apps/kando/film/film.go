@@ -329,7 +329,7 @@ type Item struct {
 	Untranslated int
 	// TranslationErr is why a done film translated none of its lines, its subtitles being the original lines alone; empty for one that was translated.
 	TranslationErr string
-	// SameLanguage is true for a film heard in the language its subtitles are for, which was not translated: its subtitles are its own lines alone, which every mode but 关闭 shows as 原文 does (ownMode).
+	// SameLanguage is true for a film heard in the language its subtitles are for, whose lines are not translated but those said in another: every mode but 关闭 shows the others as 原文 does (ownMode).
 	SameLanguage bool
 	// MissedLines is whether 补听漏掉的句子 may find lines the subtitles leave out.
 	MissedLines bool

@@ -561,6 +561,13 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 	_, proofreader := m.p.(Proofreader)
 	proofreadOff := !proofreader || !chats(m.p) || m.copied || notTranslated != "" && notTranslatedBy == ""
 	proofreadsOwn := func() bool { return !proofreadOff && hearing != "" && ownLanguage() }
+	// foreign is the language the lines of such a film said in another language are translated into (track.WorkForeign), "" while they are not.
+	foreign := func() string {
+		if notTranslated != "" || hearing == "" || !ownLanguage() {
+			return ""
+		}
+		return language
+	}
 	// The final proofread, when the job asks for it and the pipeline can: each block of the film proofread as a whole once drafted, its inputs the film's terms found in it.
 	auto, reviewAsked := reviewOf(m.ctx)
 	_, canReview := m.p.(Reviewer)
@@ -568,6 +575,7 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 	relanguage := func() {
 		plan.Language, plan.Final = translates(), nil
 		plan.Proofread = plan.Language == "" && proofreadsOwn()
+		plan.Foreign = foreign()
 		if finals && plan.Language != "" {
 			plan.Final = m.finalKey(gen)
 		}
@@ -648,7 +656,7 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 			m.spawn(func() { gapCh <- m.hearGaps(ctx, unit, gaps) })
 		}
 		// The translation's one line of work: lines to draft again for a new term first, then drafts, then, while no draft is ready, the final proofread. While the site's subtitles are fetched, or in hand and not yet found to match the speech or not, nothing is drafted, as the lines they replace would be drafted for nothing; the fetch gives up after platformFetchTimeout.
-		if !drafting && (plan.Language != "" || plan.Proofread) && !siteWaits {
+		if !drafting && (plan.Language != "" || plan.Proofread || plan.Foreign != "") && !siteWaits {
 			switch {
 			case len(m.redrafts) > 0:
 				drafting = true
@@ -665,6 +673,11 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 				if group, ready := m.draftGroup(gen, p, plan.Playhead); ready {
 					drafting = true
 					ctx, in, language := m.ctx, m.draftOf(gen, group), plan.Language
+					if group[0].Work == track.WorkForeign {
+						language = plan.Foreign
+						m.spawn(func() { m.draftForeign(ctx, in, language, draftCh) })
+						break
+					}
 					m.spawn(func() { m.draft(ctx, in, language, draftCh) })
 				}
 			}
@@ -817,7 +830,7 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 			switch u.Work {
 			case track.WorkHear:
 				return m.fail(StageTranscribe, errGivenUp)
-			case track.WorkDraft:
+			case track.WorkDraft, track.WorkForeign:
 				return m.fail(StageTranslate, errGivenUp)
 			}
 		}
@@ -875,11 +888,9 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 		job.SpokenLanguage = spoken
 	}
 	untranslated := 0
-	if !same {
-		for _, l := range lines {
-			if l.Translation.Text == "" {
-				untranslated++
-			}
+	for _, l := range lines {
+		if owesTranslation(l, same) {
+			untranslated++
 		}
 	}
 	if untranslated > 0 {
@@ -887,7 +898,7 @@ func (m *making) run(length time.Duration, language string, watch Watcher) core.
 		if notTranslated != "" {
 			givenUp = ", the translation given up: " + notTranslated
 		}
-		logf(m.ctx, "made with %d of %d lines untranslated%s: %s", untranslated, len(lines), givenUp, gapsText(track.Originals(lines), func(i int) bool { return lines[i].Translation.Text == "" }))
+		logf(m.ctx, "made with %d of %d lines untranslated%s: %s", untranslated, len(lines), givenUp, gapsText(track.Originals(lines), func(i int) bool { return owesTranslation(lines[i], same) }))
 	}
 	// The chapters' titles are translated as the lines are; a film not translated has their earlier translations cleared (translateChapters).
 	if notTranslated == "" {
@@ -936,7 +947,7 @@ func (m *making) generation(model string) (string, error) {
 			continue
 		}
 		// A redo that gave up a part of the film failed for it (run), and is begun again rather than gone on with, which would fail at once.
-		if !m.redo || e.Key == model && !m.doc.GivenUp(e.Gen, track.WorkHear, track.WorkDraft) {
+		if !m.redo || e.Key == model && !m.doc.GivenUp(e.Gen, track.WorkHear, track.WorkDraft, track.WorkForeign) {
 			open = e
 		}
 	}
@@ -1117,7 +1128,7 @@ func (m *making) siteHeardLines(gen string, cells map[int]bool) []heardLine {
 	var out []heardLine
 	for _, l := range m.doc.Lines(gen) {
 		if cells[int((l.Start+l.End)/2/track.Cell)] && l.Original.Source != siteSource {
-			out = append(out, heardLine{id: l.ID, seg: core.Segment{Start: l.Start, End: l.End, Text: heard[l.ID]}})
+			out = append(out, heardLine{id: l.ID, seg: core.Segment{Start: l.Start, End: l.End, Text: heard[l.ID], Language: l.Language}})
 		}
 	}
 	return out
@@ -1169,7 +1180,7 @@ func (m *making) siteCell(gen string, plan track.Making, c int) {
 		}
 		id := track.NewID()
 		events = append(events,
-			track.Event{Kind: track.KindLine, Gen: gen, Line: id, Start: s.Start.Milliseconds(), End: s.End.Milliseconds()},
+			track.Event{Kind: track.KindLine, Gen: gen, Line: id, Start: s.Start.Milliseconds(), End: s.End.Milliseconds(), Language: s.Language},
 			track.Event{Kind: track.KindRev, Line: id, Side: track.Original, Layer: track.LayerHeard, Text: s.Text, Source: source},
 		)
 	}
@@ -1312,7 +1323,7 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 	same := core.SameLanguage(job.SpokenLanguage, language, track.Originals(lines))
 	var missing []int
 	for i, l := range lines {
-		if !same && strings.TrimSpace(l.Translation.Text) == "" {
+		if owesTranslation(l, same) {
 			missing = append(missing, i)
 		}
 	}
@@ -1333,11 +1344,24 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 	var lastErr error
 	// untried is the missing lines not sent yet. A line is sent once: a batch that failed, or a reply that left a line of it empty, is not sent again, as the next batch is taken from what is left.
 	untried := slices.Clone(missing)
+	if same && job.Redo == core.RedoGaps {
+		// It asked for the lines the film left out, whose translations a film in its own language has none of: those left before stay for 补译未译的句子.
+		untried = nil
+	}
 	// filled is the translations this run wrote, by line: they go as context with the batches after, as they translate the lines as they read now, though a line taken in from a file holds its original at a layer above a draft (earlierOfLine).
 	filled := map[int]string{}
 	for len(untried) > 0 {
 		from := nextBatch(lines, untried, watch.Playhead())
 		batch := slices.Clone(untried[from:min(from+DefaultBatchSize, len(untried))])
+		asked := ctx
+		if same {
+			// The lines of one language at a time, which a translation source of its own is told (SpeechLanguageOf).
+			in := lines[batch[0]].Language
+			if n := slices.IndexFunc(batch, func(i int) bool { return lines[i].Language != in }); n > 0 {
+				batch = batch[:n]
+			}
+			asked = withSpeechLanguage(ctx, in)
+		}
 		untried = slices.Delete(untried, from, from+len(batch))
 		segments := make([]core.Segment, len(batch))
 		for k, i := range batch {
@@ -1351,7 +1375,7 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 			}
 			earlier = append(earlier, e)
 		}
-		translated, err := p.Translate(WithApart(WithTitle(WithEarlier(ctx, earlier), filmTitle(*job)), skips(batch)), segments, language)
+		translated, err := p.Translate(WithApart(WithTitle(WithEarlier(asked, earlier), filmTitle(*job)), skips(batch)), segments, language)
 		var partial *UntranslatedError
 		if errors.As(err, &partial) && len(translated) == len(segments) {
 			err = nil
@@ -1395,7 +1419,7 @@ func fillMissing(ctx context.Context, p Pipeline, job *core.Job, language, devic
 	}
 	if left > 0 {
 		now := doc.Lines(gen)
-		logf(ctx, "fill missing: %d of %d untranslated lines are still untranslated%s: %s", left, len(missing), because(lastErr), gapsText(track.Originals(now), func(i int) bool { return strings.TrimSpace(now[i].Translation.Text) == "" }))
+		logf(ctx, "fill missing: %d of %d untranslated lines are still untranslated%s: %s", left, len(missing), because(lastErr), gapsText(track.Originals(now), func(i int) bool { return owesTranslation(now[i], same) }))
 	}
 	// Lines left only by batches that failed, every one of them, are a translation that failed.
 	if lastErr != nil && left == len(missing) {
@@ -1435,7 +1459,7 @@ func (m *making) copyGeneration(length time.Duration) (string, error) {
 	from := m.doc.Shown()
 	key := copyHearing + " " + from
 	for _, e := range m.doc.Events {
-		if e.Kind == track.KindGen && e.Source == makeSource && e.Key == key && !m.doc.Done(e.Gen) && m.mayResume(e) && !m.doc.GivenUp(e.Gen, track.WorkDraft) {
+		if e.Kind == track.KindGen && e.Source == makeSource && e.Key == key && !m.doc.Done(e.Gen) && m.mayResume(e) && !m.doc.GivenUp(e.Gen, track.WorkDraft, track.WorkForeign) {
 			return e.Gen, nil
 		}
 	}
@@ -1444,7 +1468,7 @@ func (m *making) copyGeneration(length time.Duration) (string, error) {
 	for _, l := range m.doc.Lines(from) {
 		id := track.NewID()
 		events = append(events,
-			track.Event{Kind: track.KindLine, Gen: gen, Line: id, Start: l.Start.Milliseconds(), End: l.End.Milliseconds()},
+			track.Event{Kind: track.KindLine, Gen: gen, Line: id, Start: l.Start.Milliseconds(), End: l.End.Milliseconds(), Language: l.Language},
 			track.Event{Kind: track.KindRev, Line: id, Side: track.Original, Layer: track.LayerHeard, Text: l.Original.Text, Source: copyHearing},
 		)
 	}
@@ -1585,7 +1609,7 @@ func (m *making) commitHeard(gen, hearing string, c heardCell) {
 	for _, s := range lines {
 		id := track.NewID()
 		events = append(events,
-			track.Event{Kind: track.KindLine, Gen: gen, Line: id, Start: s.Start.Milliseconds(), End: s.End.Milliseconds()},
+			track.Event{Kind: track.KindLine, Gen: gen, Line: id, Start: s.Start.Milliseconds(), End: s.End.Milliseconds(), Language: s.Language},
 			track.Event{Kind: track.KindRev, Line: id, Side: track.Original, Layer: track.LayerHeard, Text: s.Text, Source: makeSource},
 		)
 	}
@@ -1686,7 +1710,7 @@ func (m *making) draftGroup(gen string, p track.Plan, playhead time.Duration) ([
 	count := map[int]int{}
 	inGap := m.gapLineIDs()
 	for _, l := range m.doc.Lines(gen) {
-		if inGap[l.ID] != (needed[0].Work == track.WorkGapDraft) {
+		if inGap[l.ID] != (needed[0].Work == track.WorkGapDraft) || needed[0].Work == track.WorkForeign && l.Language == "" {
 			continue
 		}
 		count[int((l.Start+l.End)/2/track.Cell)]++
@@ -1716,17 +1740,17 @@ func (m *making) draftOf(gen string, units []track.Unit) draftInput {
 	start, _ := units[0].Span()
 	_, end := units[len(units)-1].Span()
 	in := draftInput{units: units, terms: m.terms(gen), title: filmTitle(*m.job)}
-	inGap, gaps := m.gapLineIDs(), units[0].Work == track.WorkGapDraft
+	inGap, gaps, foreign := m.gapLineIDs(), units[0].Work == track.WorkGapDraft, units[0].Work == track.WorkForeign
 	between := false
 	for _, l := range m.doc.Lines(gen) {
 		mid := (l.Start + l.End) / 2
 		switch {
-		case mid < start, mid < end && gaps && !inGap[l.ID] && len(in.ids) == 0:
-			// The lines of the cell before the first one heard in a gap are said before it too.
+		case mid < start, mid < end && len(in.ids) == 0 && (gaps && !inGap[l.ID] || foreign && l.Language == ""):
+			// The lines of the cell before the first one heard in a gap, or said in another language, are said before it too.
 			in.earlier = append(in.earlier, earlierOfLine(l))
-		case mid < end && inGap[l.ID] == gaps:
+		case mid < end && inGap[l.ID] == gaps && (!foreign || l.Language != ""):
 			in.ids = append(in.ids, l.ID)
-			in.lines = append(in.lines, core.Segment{Start: l.Start, End: l.End, Text: l.Original.Text})
+			in.lines = append(in.lines, core.Segment{Start: l.Start, End: l.End, Text: l.Original.Text, Language: l.Language})
 			in.site = append(in.site, l.Original.Source == siteSource)
 			in.apart = in.apart || between
 		case mid < end && len(in.ids) > 0:
@@ -1812,6 +1836,52 @@ func (m *making) draft(ctx context.Context, in draftInput, language string, out 
 		err = fmt.Errorf("%d translated lines for %d lines", len(translated), len(lines))
 	}
 	out <- drafted{in: in, language: language, original: lines, translated: translated, fixes: fixes, err: err}
+}
+
+// draftForeign translates in's lines, each said in another language than the film's (track.WorkForeign), into language: those of one language at a time, which a translation source of its own is told (SpeechLanguageOf). Their originals are as their cell's draft left them.
+func (m *making) draftForeign(ctx context.Context, in draftInput, language string, out chan<- drafted) {
+	translated := make([]core.Segment, len(in.lines))
+	d := drafted{in: in, language: language, original: in.lines, translated: translated}
+	asked := map[string]bool{}
+	for _, l := range in.lines {
+		if asked[l.Language] {
+			continue
+		}
+		asked[l.Language] = true
+		var at []int
+		var lines []core.Segment
+		for i, s := range in.lines {
+			if s.Language == l.Language {
+				at, lines = append(at, i), append(lines, s)
+			}
+		}
+		var got []core.Segment
+		if d.err = m.patiently(ctx, func() (err error) {
+			said := withSpeechLanguage(ctx, l.Language)
+			got, err = m.p.Translate(WithApart(WithTitle(WithEarlier(said, in.earlier), in.title), in.apart || skips(at)), lines, language)
+			return err
+		}); d.err != nil {
+			var partial *UntranslatedError
+			if !errors.As(d.err, &partial) || len(got) != len(lines) {
+				break
+			}
+			// The lines a batch of them left are counted as untranslated, which the user can translate (core.RedoMissing).
+			d.err = nil
+		}
+		if len(got) != len(lines) {
+			d.err = fmt.Errorf("%d translated lines for %d lines", len(got), len(lines))
+			break
+		}
+		for k, i := range at {
+			translated[i] = got[k]
+		}
+	}
+	out <- d
+}
+
+// owesTranslation reports whether l has no translation where it is to have one: in a film heard in the language its subtitles are for (same), only a line said in another is to.
+func owesTranslation(l track.Line, same bool) bool {
+	return strings.TrimSpace(l.Translation.Text) == "" && (!same || l.Language != "")
 }
 
 // untranslatedLine reports whether translation, of line, is empty where line is not.
@@ -1971,11 +2041,11 @@ func (m *making) commitDraft(gen string, d drafted, playhead time.Duration) {
 	}
 }
 
-// spreadTerms puts terms in the lines of gen other than skip, all through the film, as a film in its own language takes a term it found: its drafts only proofread, and have no translation to make again (redrafts) nor a final proofread to make the rest of the film with it, so a term is put in its lines at once, which needs no request. The uploader's lines are left as they are written, and so is a line someone rewrote, as its text is above the drafts' (the user's, or one edited outside Kando while the film is made).
+// spreadTerms puts terms in the lines of gen other than skip, all through the film, as a film in its own language takes a term it found: its drafts only proofread, and have no translation to make again (redrafts) nor a final proofread to make the rest of the film with it, so a term is put in its lines at once, which needs no request. Lines said in another language are left as they are, as their translations are of what they say now. The uploader's lines are left as they are written, and so is a line someone rewrote, as its text is above the drafts' (the user's, or one edited outside Kando while the film is made).
 func (m *making) spreadTerms(gen string, terms []Fix, skip map[string]bool) {
 	var events []track.Event
 	for _, l := range m.doc.Lines(gen) {
-		if skip[l.ID] || l.Original.Source == siteSource || l.Original.Layer > track.LayerDraft {
+		if skip[l.ID] || l.Language != "" || l.Original.Source == siteSource || l.Original.Layer > track.LayerDraft {
 			continue
 		}
 		line := []core.Segment{{Start: l.Start, End: l.End, Text: l.Original.Text}}
