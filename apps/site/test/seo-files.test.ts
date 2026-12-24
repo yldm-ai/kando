@@ -36,6 +36,12 @@ it("writes CNAME and robots.txt", () => {
   expect(readOut("robots.txt")).toContain(`Sitemap: ${siteURL}/sitemap.xml`);
 });
 
+it("gives Baiduspider the same robots.txt rules as every other crawler", () => {
+  const groups = readOut("robots.txt").split("\n\n");
+  expect(groups[0]).toBe("User-agent: *\nAllow: /");
+  expect(groups[1]).toBe("User-agent: Baiduspider\nAllow: /");
+});
+
 it("writes a web app manifest with the app's name, colors and icons", () => {
   const manifest = JSON.parse(readOut("site.webmanifest")) as Record<string, unknown> & { icons: { src: string; sizes: string; type: string }[] };
   expect(manifest["name"]).toBe("Kando");
