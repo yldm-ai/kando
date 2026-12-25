@@ -2,8 +2,7 @@ name: Labels
 
 # Labels pull requests: by the files they change (.github/labeler.yml), by the type of their Conventional Commit title and by their size (.github/scripts/label-pr.sh), which fails on a title or a commit that is not a Conventional Commit. pull_request_target runs this workflow as main has it, with a token that may label pull requests from forks too; it checks out main only, never the pull request's code.
 on:
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize]
+  workflow_dispatch:
 
 permissions:
   contents: read

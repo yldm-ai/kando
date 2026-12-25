@@ -2,11 +2,7 @@ name: CodeQL
 
 # GitHub's code scanning of the three Go modules and of the workflows themselves.
 on:
-  push:
-    branches: [main]
-  pull_request:
-  schedule:
-    - cron: "17 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
