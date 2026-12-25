@@ -1,4 +1,4 @@
-// The page draws brand marks from AI Logo (github.com/yldm-tech/ai-logo), the collection Kando's own apps share: the websites of the works-with strip, the AI services of the AI card and Claude Code in the MCP tab. Each mark is written into the built site as an SVG file from @yldm-tech/ai-logo-static-svg, so the page still loads nothing from elsewhere.
+// The page draws brand marks from AI Logo (github.com/yldm-ai/ai-logo), the collection Kando's own apps share: the websites of the works-with strip, the AI services of the AI card and Claude Code in the MCP tab. Each mark is written into the built site as an SVG file from @yldm-ai/ai-logo-static-svg, so the page still loads nothing from elsewhere.
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -47,7 +47,7 @@ export const claudeCode: Omit<Brand, "src"> = { name: "Claude Code", id: "claude
 // iconsDir is the folder of AI Logo's SVG files. The package has no exports map, so it is found by its package.json.
 export function iconsDir(): string {
   const require = createRequire(import.meta.url);
-  return join(dirname(require.resolve("@yldm-tech/ai-logo-static-svg/package.json")), "icons");
+  return join(dirname(require.resolve("@yldm-ai/ai-logo-static-svg/package.json")), "icons");
 }
 
 // Marks writes AI Logo's marks into the built site's marks folder, each once.

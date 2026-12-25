@@ -32,7 +32,7 @@
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.0",
-    "@yldm-tech/ai-logo-static-svg": "1.18.1",
+    "@yldm-ai/ai-logo-static-svg": "1.24.0",
     "intl-messageformat": "12.1.5",
     "pngjs": "7.0.0",
     "tailwindcss": "4.3.5",

@@ -1,10 +1,10 @@
-// The brand marks the page draws beside its words, from AI Logo (github.com/yldm-tech/ai-logo), the collection Kando's own apps share, as buildtime/marks.ts takes the logo strip's: the GitHub mark, Apple's for macOS and the iPhone, Windows', Linux's, Android's and Google Play's. Each is AI Logo's one-color SVG, bundled with the page (?raw) and drawn in the text's color.
-import android from "@yldm-tech/ai-logo-static-svg/icons/android.svg?raw";
-import apple from "@yldm-tech/ai-logo-static-svg/icons/apple.svg?raw";
-import github from "@yldm-tech/ai-logo-static-svg/icons/github.svg?raw";
-import googlePlay from "@yldm-tech/ai-logo-static-svg/icons/googleplay.svg?raw";
-import linux from "@yldm-tech/ai-logo-static-svg/icons/linux.svg?raw";
-import windows from "@yldm-tech/ai-logo-static-svg/icons/microsoft.svg?raw";
+// The brand marks the page draws beside its words, from AI Logo (github.com/yldm-ai/ai-logo), the collection Kando's own apps share, as buildtime/marks.ts takes the logo strip's: the GitHub mark, Apple's for macOS and the iPhone, Windows', Linux's, Android's and Google Play's. Each is AI Logo's one-color SVG, bundled with the page (?raw) and drawn in the text's color.
+import android from "@yldm-ai/ai-logo-static-svg/icons/android.svg?raw";
+import apple from "@yldm-ai/ai-logo-static-svg/icons/apple.svg?raw";
+import github from "@yldm-ai/ai-logo-static-svg/icons/github.svg?raw";
+import googlePlay from "@yldm-ai/ai-logo-static-svg/icons/googleplay.svg?raw";
+import linux from "@yldm-ai/ai-logo-static-svg/icons/linux.svg?raw";
+import windows from "@yldm-ai/ai-logo-static-svg/icons/microsoft.svg?raw";
 
 type Drawing = { viewBox: string; fillRule?: "evenodd"; inner: string };
 

@@ -6,7 +6,7 @@ import (
 	"kando/apps/kando/locales/testlocale"
 
 	"github.com/nsgo-dev/nsgo/core"
-	ailogo "github.com/yldm-tech/ai-logo/nsgo"
+	ailogo "github.com/yldm-ai/ai-logo/nsgo"
 )
 
 // TestProviderMarksResolve checks that every brand preset draws a mark, that the generic one draws none, and that a brand the collection has in color parses in color. AI Logo's NSGo module lists a logo's variants from the mono mark up (Mono, Color, Text, …), so the test looks Color up rather than relying on its place.
