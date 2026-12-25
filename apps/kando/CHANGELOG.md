@@ -10,6 +10,21 @@ What changed in each version of Kando, newest first. The app shows the section o
 - Films in Kando Hosted are not end-to-end encrypted, so that the phone's player can stream them; the messages between the phone and the computer are. When a monthly plan ends and the account has no lifetime, Kando Hosted is read-only for 7 days, then kept 30 more days and deleted; you can export what it holds until then. Lifetime's Kando Hosted is never deleted for a lapse.
 - Kando Plus lifetime, a one-time purchase beside the monthly plan: it keeps Kando Hosted and the membership for good, without the monthly AI allowance, which a lifetime member adds by also subscribing monthly. Settings › Membership compares the two and opens the Kando account site with the one you choose.
 
+## 1.13.0 - 2026-12-25
+
+### Features
+
+- Hear again what a film holds no line over (#671)
+- Find the lines a done film's subtitles leave out (#672)
+- Hear each voice in its own language (#677)
+- Translate the lines said in another language in a film in its own (#678)
+- Report crashes and unexplained failures to Sentry (#676)
+
+### Fixes
+
+- Send lines that are apart in the film by number (#673)
+- Leave Japanese lines out of the Chinese script count (#674)
+
 ## 1.12.0 - 2026-12-23
 
 ### Features
