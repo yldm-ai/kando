@@ -14,7 +14,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/nsgo-dev/nsgo v0.4.1-nightly.20261201.0.20261202004729-14ea5f392c8f
 	github.com/pkg/sftp v1.13.13
-	github.com/yldm-tech/ai-logo/nsgo v1.22.0
+	github.com/yldm-ai/ai-logo/nsgo v1.24.0
 	github.com/yldm-tech/nodra v1.7.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.62.0

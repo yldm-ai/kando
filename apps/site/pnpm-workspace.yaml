@@ -15,5 +15,6 @@ minimumReleaseAgeExclude:
   - motion-dom@14.11.1
   - motion@14.11.1
   - vite-plus@1.5.1
+  - "@yldm-ai/ai-logo-static-svg@1.24.0"
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@1.5.1

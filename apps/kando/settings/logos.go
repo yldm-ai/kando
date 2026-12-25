@@ -2,7 +2,7 @@ package settings
 
 import (
 	"github.com/nsgo-dev/nsgo/core"
-	ailogo "github.com/yldm-tech/ai-logo/nsgo"
+	ailogo "github.com/yldm-ai/ai-logo/nsgo"
 )
 
 // providerLogos maps a translation preset to an AI Logo id. A preset is absent when it is not a brand.
