@@ -3,7 +3,7 @@
 #
 # Prints the version tag the commit should get, or nothing when it should get none. Without a bump given, the bump follows the Conventional Commits since the last version tag before the commit: a breaking change (a type ending in "!" or a "BREAKING CHANGE:" footer) is a major bump, feat a minor one, fix, perf and revert a patch one; other types (docs, test, ci, chore, refactor, style, build) release nothing. While the major version is 0, a breaking change bumps the minor version, as SemVer leaves 0.x free to break. Merge commits are skipped, as the commits they bring are counted themselves. A squash merge's commit carries the pull request's title, or the subject of its one commit (the repository's squash title setting is COMMIT_OR_PR_TITLE), and the Labels workflow requires the title and every commit's subject to be Conventional Commits, so whichever reaches main is one.
 #
-# Nothing is printed when the commit already has a version tag, or when it is not after the newest version tag (CI on an older push of main that finished late).
+# Nothing is printed when the commit already has a version tag, or when it is not after the newest version tag (a run for an older push of main that started late).
 set -euo pipefail
 
 sha=$(git rev-parse "$1^{commit}")

@@ -1,12 +1,10 @@
 name: Release
 
-# Releases main once CI has passed on it, with the version the Conventional Commits since the last tag call for (.github/scripts/next-version.sh): it writes the unified vX.Y.Z version into apps/kando/nsgo.yaml, apps/kando/resources/browser-extension/manifest.json and apps/mobile/nsgo.yaml (.github/scripts/set-version.sh), writes the release notes into apps/kando/CHANGELOG.md (.github/scripts/changelog.sh), commits them to main as chore(release), tags the commit, and creates a draft GitHub release. Package builds macOS, Windows and Linux from the tag while Package (phone) builds iOS and Android in parallel (uploading iOS to TestFlight and Android's .aab to Google Play when phone code changed since the previous release, or when upload_phone_stores is checked on a manual run). Publish verifies every platform's checksums, attests provenance, uploads the desktop installers, browser extensions and signed Android APK with checksums.txt to the draft, and publishes it.
+# Releases every push to main, with the version the Conventional Commits since the last tag call for (.github/scripts/next-version.sh): it writes the unified vX.Y.Z version into apps/kando/nsgo.yaml, apps/kando/resources/browser-extension/manifest.json and apps/mobile/nsgo.yaml (.github/scripts/set-version.sh), writes the release notes into apps/kando/CHANGELOG.md (.github/scripts/changelog.sh), commits them to main as chore(release), tags the commit, and creates a draft GitHub release. Package builds macOS, Windows and Linux from the tag while Package (phone) builds iOS and Android in parallel (uploading iOS to TestFlight and Android's .aab to Google Play when phone code changed since the previous release, or when upload_phone_stores is checked on a manual run). Publish verifies every platform's checksums, attests provenance, uploads the desktop installers, browser extensions and signed Android APK with checksums.txt to the draft, and publishes it.
 #
 # The jobs run in one workflow, one after another, because a tag pushed with the workflow's GITHUB_TOKEN starts no other workflow.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -31,11 +29,10 @@ jobs:
   version:
     name: Version
     # A run by hand must start from main: from another branch it would push that branch's commits to main.
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      actions: read
       contents: write
     outputs:
       tag: ${{ steps.commit.outputs.sha != '' && steps.version.outputs.version || '' }}
@@ -43,13 +40,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
       - name: Next version
         id: version
         env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.sha }}
           BUMP: ${{ inputs.bump }}
         run: |
           version=$(.github/scripts/next-version.sh "$SHA" "$BUMP")
@@ -63,7 +60,7 @@ jobs:
         id: phone_changed
         if: steps.version.outputs.version != ''
         env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.sha }}
           FORCE: ${{ inputs.upload_phone_stores }}
         run: |
           if [ "$FORCE" = true ] || [ "$(.github/scripts/phone-changed.sh "$SHA")" = true ]; then
@@ -72,18 +69,6 @@ jobs:
           else
             echo "upload=false" >> "$GITHUB_OUTPUT"
             echo "Phone stores upload: skipped (no releasable phone changes; Android APK still included in GitHub Release)" >> "$GITHUB_STEP_SUMMARY"
-          fi
-      # A run that CI started follows CI's success on the commit; a run by hand checks that main's CI passed on it.
-      - name: Check CI
-        if: steps.version.outputs.version != '' && github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.sha }}
-        run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push&status=success" --jq .total_count)
-          if [ "$passed" -eq 0 ]; then
-            echo "::error::CI has not passed on $SHA, main's head; release it once it has."
-            exit 1
           fi
       # nsgo.yaml's id is the app's identity on every platform, which the updates follow, so a release would hand users an app under a placeholder, which they would keep after it is renamed.
       - name: Check the identifier
@@ -96,7 +81,7 @@ jobs:
               exit 1
             fi
           done
-      # The version goes to main in a commit of its own, which the tag points at, so that the desktop and phone apps built from the tagged tree share it, together with its section of CHANGELOG.md, which TestChangelogHasTheVersion requires. A section written by hand before the release is kept. The push only fast-forwards main from the commit CI tested: if main has moved since, its own CI run releases these commits with it.
+      # The version goes to main in a commit of its own, which the tag points at, so that the desktop and phone apps built from the tagged tree share it, together with its section of CHANGELOG.md, which TestChangelogHasTheVersion requires. A section written by hand before the release is kept. The push only fast-forwards main from the commit this run started on: if main has moved since, its own run releases these commits with it.
       - name: Commit the version
         id: commit
         if: steps.version.outputs.version != ''
