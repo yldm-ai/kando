@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"kando/packages/core"
 )
@@ -288,5 +289,29 @@ func TestYtdlpReaderTellsSoundAlone(t *testing.T) {
 		if got.Sound != tc.sound || got.Title != "Episode" {
 			t.Errorf("%s: %+v, want sound %v", tc.line, got, tc.sound)
 		}
+	}
+}
+
+// yt-dlp's error repeats the link, which may be longer than what a job's error keeps of it: the error still says ERROR and the reason, wherever in the line it is.
+func TestToolErrorKeepsTheReasonOfALongLink(t *testing.T) {
+	link := "https://example.com/watch?t=" + strings.Repeat("é", 1500)
+	for name, c := range map[string]struct {
+		stderr, reason string
+		want           core.FailKind
+	}{
+		"before the link": {"ERROR: Unsupported URL: " + link, "Unsupported URL", core.FailUnsupported},
+		"after the link":  {"ERROR: [generic] " + link + ": Unable to download webpage: HTTP Error 404: Not Found", "HTTP Error 404", core.FailPrivate},
+		"the last line":   {"ERROR: [generic] " + link + ": first\nWARNING: x\nERROR: [generic] 1: Private video\n", "Private video", core.FailPrivate},
+	} {
+		got := toolError(c.stderr)
+		if len(got) > maxToolError || !strings.HasPrefix(got, "ERROR:") || !strings.Contains(got, c.reason) || !utf8.ValidString(got) {
+			t.Errorf("%s: %d bytes: %q", name, len(got), got)
+		}
+		if kind := ClassifyDownload(got); kind != c.want {
+			t.Errorf("%s: %q, want %q", name, kind, c.want)
+		}
+	}
+	if got := toolError("ERROR: a\nWARNING: b\n ERROR: c\n"); got != "ERROR: a\nERROR: c" {
+		t.Errorf("short errors: %q", got)
 	}
 }

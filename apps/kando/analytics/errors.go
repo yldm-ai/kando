@@ -63,10 +63,13 @@ var reasons = []struct {
 	{track.ErrNewer, "newer_kando"},
 }
 
+// unknown is the reason of a failure none describes.
+const unknown = "unknown"
+
 // stopped are the errors of a job that was stopped rather than failed: by the user, by a library opened over it, by offline mode or by the monthly limit of tokens.
 var stopped = []error{context.Canceled, core.ErrLibrarySwitched, media.ErrOffline, media.ErrMonthlyCap}
 
-// JobFailure is the $exception of job's change since was, known being false for a job the shelf did not hold at the last look, if the change is that it failed, or completed without the translation it asked for: the step it failed at and the reason, one of a fixed set of words, "unknown" for an error none of them describes. The error's text, which may hold a link, a path or what a service answered, is never part of it. A job that was stopped did not fail.
+// JobFailure is the $exception of job's change since was, known being false for a job the shelf did not hold at the last look, if the change is that it failed, or completed without the translation it asked for: the step it failed at and the reason, one of a fixed set of words, "unknown" for an error none of them describes, with the code its tool ended with, if one did. The error's text, which may hold a link, a path or what a service answered, is never part of it. A job that was stopped did not fail.
 func JobFailure(was Job, known bool, job core.Job) (Event, bool) {
 	if !known || was.Stage == job.Stage {
 		return Event{}, false
@@ -97,20 +100,24 @@ func JobFailure(was Job, known bool, job core.Job) (Event, bool) {
 			return Event{}, false
 		}
 	}
-	return failure(stage, reasonOf(stage, detail)), true
+	e := failure(stage, reasonOf(stage, job.Source, detail))
+	if code := exitCode(detail); code != "" {
+		e.Props["exit_code"] = code
+	}
+	return e, true
 }
 
 func failure(stage media.Stage, reason string) Event {
 	if stage == "" {
-		stage = "unknown"
+		stage = unknown
 	}
 	e := exception("job_failed: "+string(stage), reason, "job:"+string(stage)+":"+reason, true, nil)
 	e.Props["stage"], e.Props["reason"] = string(stage), reason
 	return e
 }
 
-// reasonOf names why stage failed with detail.
-func reasonOf(stage media.Stage, detail string) string {
+// reasonOf names why stage failed with detail for a job made from source.
+func reasonOf(stage media.Stage, source, detail string) string {
 	for _, r := range reasons {
 		if strings.Contains(detail, r.err.Error()) {
 			return r.name
@@ -122,12 +129,14 @@ func reasonOf(stage media.Stage, detail string) string {
 	reason := ""
 	switch stage {
 	case media.StageDownload:
-		reason = string(media.ClassifyDownload(detail))
+		if reason = string(media.ClassifyDownload(detail)); reason == "" {
+			reason = downloadCause(source, detail)
+		}
 	case media.StageTranslate:
 		reason = string(media.ClassifyTranslate(detail))
 	}
 	if reason == "" {
-		return "unknown"
+		return unknown
 	}
 	return reason
 }

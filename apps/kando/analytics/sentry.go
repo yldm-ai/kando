@@ -18,7 +18,7 @@ const maxErrors = 20
 // errStopped is what a report is refused with once nothing may be sent.
 var errStopped = errors.New("usage statistics are off")
 
-// Errors reports to Sentry, of the $exception events, those that say something is wrong with Kando: a crash, and a job that failed for no reason JobFailure knows. The known reasons (no key, no credit, no speech, a site that limits downloads) are the user's to settle and stay in PostHog. A report is made of the event, which holds nothing of the user's, and goes under no id at all. A nil Errors reports nothing.
+// Errors reports to Sentry, of the $exception events, those that say something is wrong with Kando: a crash, and a job that failed for no reason JobFailure knows or for one that may be Kando's or yt-dlp's to mend (reported). The other reasons (no key, no credit, no speech, no network, a site that limits downloads) are the user's to settle, or pass by themselves, and stay in PostHog. A report is made of the event, which holds nothing of the user's, and goes under no id at all. A nil Errors reports nothing.
 type Errors struct {
 	sentry *sentry.Client
 	// sent are the errors this run has reported, each once.
@@ -79,7 +79,7 @@ func (s *Errors) Send(e Event) {
 	}
 	text := func(m map[string]any, key string) string { v, _ := m[key].(string); return v }
 	kind, value, reason := text(items[0], "type"), text(items[0], "value"), text(e.Props, "reason")
-	if reason != "" && reason != "unknown" {
+	if !reported(reason) {
 		return
 	}
 	if key := kind + "|" + value; s.sent[key] || len(s.sent) >= maxErrors {
@@ -97,7 +97,7 @@ func (s *Errors) Send(e Event) {
 	event.Level = level
 	event.Release = "kando@" + text(e.Props, "app_version")
 	event.Tags = map[string]string{}
-	for _, key := range []string{"os", "arch", "stage"} {
+	for _, key := range []string{"os", "arch", "stage", "exit_code"} {
 		if v := text(e.Props, key); v != "" {
 			event.Tags[key] = v
 		}

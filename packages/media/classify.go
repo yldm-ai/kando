@@ -30,12 +30,16 @@ var failSigns = []struct {
 	// A name that does not resolve for now (EAI_AGAIN) is the network; one that does not resolve at all (EAI_NONAME, macOS's "nodename nor servname") is a host that does not exist, or a network that is down.
 	{core.FailNetwork, []string{"Temporary failure in name resolution"}},
 	{core.FailHost, []string{"Failed to resolve", "nodename nor servname", "Name or service not known"}},
-	{core.FailNetwork, []string{"Connection refused", "Unable to connect to proxy", "Network is unreachable", "timed out", "Connection reset", "No route to host"}},
+	// A connection the site dropped, before its answer or partway through the file ("2000 bytes read, 771476 more expected"), is the network too, once yt-dlp has given up its own retries.
+	{core.FailNetwork, []string{"Connection refused", "Unable to connect to proxy", "Network is unreachable", "timed out", "Connection reset", "No route to host", "Connection aborted", "Remote end closed connection", "more expected", "EOF occurred in violation of protocol"}},
 	// YouTube answers a client whose JavaScript challenge was not solved, as the solver scripts of a yt-dlp older than YouTube's player cannot solve it, with "The page needs to be reloaded" for a signed-in download, and yt-dlp then finds no formats; one with no JavaScript runtime at all is told apart before (downloadFailKind).
 	{core.FailOutdated, []string{"Confirm you are on the latest version", "please report this issue", "Unable to extract", "No video formats found", "nsig extraction failed", "Signature extraction failed", "The page needs to be reloaded"}},
 }
 
-// ClassifyDownload reads why yt-dlp failed from what it printed on stderr, or from an error that carries those lines, as Download's does. Only its ERROR lines count: its warnings ask for an update for reasons that do not stop a download. It returns "" for an error it does not recognize.
+// noSuchOption is how yt-dlp refuses an option it does not have.
+const noSuchOption = "error: no such option: --"
+
+// ClassifyDownload reads why yt-dlp failed from what it printed on stderr, or from an error that carries those lines, as Download's does. Only its ERROR lines count: its warnings ask for an update for reasons that do not stop a download. A yt-dlp too old for an option Kando gives it, as --js-runtimes, stops before the link and says so on a line of its own (noSuchOption). It returns "" for an error it does not recognize.
 func ClassifyDownload(stderr string) core.FailKind {
 	var errs []string
 	for _, line := range strings.Split(stderr, "\n") {
@@ -45,6 +49,9 @@ func ClassifyDownload(stderr string) core.FailKind {
 	}
 	text := strings.ToLower(strings.Join(errs, "\n"))
 	if text == "" {
+		if strings.Contains(stderr, noSuchOption) {
+			return core.FailOutdated
+		}
 		return ""
 	}
 	for _, sign := range failSigns {

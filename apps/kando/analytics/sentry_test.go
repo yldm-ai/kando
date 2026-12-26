@@ -97,6 +97,30 @@ func TestErrorsReportsOnlyFailuresNoReasonExplains(t *testing.T) {
 	}
 }
 
+func TestErrorsTellsUnexplainedDownloadsApart(t *testing.T) {
+	sent := toSentry(t, nil,
+		jobFailed(t, media.StageDownload, "yt-dlp: exit status 1: ERROR: [youtube] secret-id: Unable to download webpage: HTTP Error 403: Forbidden"),
+		jobFailed(t, media.StageDownload, "yt-dlp: exit status 101: ERROR: [download] Got error: HTTP Error 503: Service Unavailable. Giving up after 10 retries"),
+		jobFailed(t, media.StageDownload, "yt-dlp: exit status 101: ERROR: \r[download] Got error: 2000 bytes read, 771476 more expected. Giving up after 10 retries"),
+		jobFailed(t, media.StageDownload, "yt-dlp: exit status 101: ERROR: unable to write data: [Errno 28] No space left on device"),
+		jobFailed(t, media.StageDownload, "yt-dlp: exit status 127: /home/mika/yt-dlp: error while loading shared libraries: secret.so"),
+	)
+	if len(sent) != 2 {
+		t.Fatalf("%d reports, want the 403 and the crashed tool: %q", len(sent), sent)
+	}
+	all := strings.Join(sent, "\n")
+	for _, want := range []string{`"value":"http_403"`, `"fingerprint":["job","download","http_403"]`, `"exit_code":"1"`, `"value":"tool_crashed"`, `"exit_code":"127"`} {
+		if !strings.Contains(all, want) {
+			t.Errorf("did not send %s: %s", want, all)
+		}
+	}
+	for _, private := range []string{"secret", "mika", "Forbidden", "/home"} {
+		if strings.Contains(all, private) {
+			t.Errorf("sent %q: %s", private, all)
+		}
+	}
+}
+
 func TestErrorsSendsNothingOnceOff(t *testing.T) {
 	if sent := toSentry(t, func() bool { return true }, jobFailed(t, media.StageDownload, "broke")); len(sent) != 0 {
 		t.Fatalf("sent %q", sent)
