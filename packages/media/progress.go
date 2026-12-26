@@ -246,7 +246,7 @@ func scanLinesOrReturns(data []byte, atEOF bool) (advance int, token []byte, err
 	return 0, nil, nil
 }
 
-// toolError is what a failed tool's stderr says: the lines yt-dlp starts with "ERROR:", whole, when there are any, since the reason is in them and a long one would lose its start to a plain tail; otherwise the end of stderr.
+// toolError is what a failed tool's stderr says: the lines yt-dlp starts with "ERROR:", whole, when there are any, since the reason is in them and a long one would lose its start to a plain tail; otherwise the end of stderr. Together they are at most maxToolError bytes: the oldest lines are left out, and the middle of a line longer than that, as one that repeats a long link, so that what is kept still starts with "ERROR:" (ClassifyDownload).
 func toolError(stderr string) string {
 	var errs []string
 	for _, line := range strings.Split(stderr, "\n") {
@@ -255,7 +255,30 @@ func toolError(stderr string) string {
 		}
 	}
 	if len(errs) > 0 {
-		return tail(strings.Join(errs, "\n"), 1200)
+		kept := ""
+		for _, line := range slices.Backward(errs) {
+			line = cutMiddle(line, maxToolError)
+			if kept != "" {
+				line += "\n" + kept
+			}
+			if len(line) > maxToolError {
+				break
+			}
+			kept = line
+		}
+		return kept
 	}
 	return tail(stderr, 400)
+}
+
+// maxToolError caps how much of yt-dlp's ERROR lines a job's error keeps.
+const maxToolError = 1200
+
+// cutMiddle is s cut to at most n bytes by leaving out its middle, where "..." stands.
+func cutMiddle(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	half := (n - len("...")) / 2
+	return strings.ToValidUTF8(s[:half], "") + "..." + strings.ToValidUTF8(s[len(s)-half:], "")
 }
