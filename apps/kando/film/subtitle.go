@@ -310,7 +310,7 @@ func subtitleLine(text func() string, line styledLine, box, outline bool, words 
 	if line.dim {
 		holder.Opacity = core.Alpha(0.6)
 	}
-	color, _ := core.ParseColor(line.face.Color)
+	color := line.face.Ink()
 	if !outline {
 		return core.View{Style: holder, Children: []core.Node{withWords(lineText(text, line, core.Style{Color: color}), text, words)}}
 	}

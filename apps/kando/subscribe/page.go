@@ -25,8 +25,12 @@ func (p Page) Render(cx *ns.Scope) ns.Node {
 	a := p.App
 	shown := live.Memo(cx, a, a.SubscriptionShown)
 	return ns.Dynamic(func(cx *ns.Scope) ns.Node {
-		_, _ = shown(), i18n.Language(cx)
-		return ns.Func(func(cx *ns.Scope) ns.Node { return page{a}.build(cx) })
+		id := shown()
+		_ = i18n.Language(cx)
+		// A Dynamic hands its views on to what it builds next, matched by TestID: named by its subscription, another's page opens at its top with no field focused, and the same one keeps its place in another language.
+		return ns.View{TestID: "subscription-page-" + id, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), AlignItems: ns.AlignStretch}, Children: []ns.Node{
+			ns.Func(func(cx *ns.Scope) ns.Node { return page{a}.build(cx) }),
+		}}
 	})
 }
 

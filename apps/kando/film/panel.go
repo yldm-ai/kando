@@ -1213,8 +1213,11 @@ func (s *screen) infoTab(cx *ns.Scope) ns.Node {
 				copyInfoButton(cx, st.record),
 			}},
 		}}))
-		return ns.Scroll{TestID: "film-info", Style: ns.Style{FlexGrow: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{
-			ns.View{Style: ns.Style{Padding: ns.Edges{Right: 14, Bottom: 16, Left: 14}, Gap: 12}, Children: groups},
+		// Named by its film, so another film's info opens at its top, while this one's keeps its place as it is built again.
+		return ns.View{TestID: "film-info-" + item.Key, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), AlignItems: ns.AlignStretch}, Children: []ns.Node{
+			ns.Scroll{TestID: "film-info", Style: ns.Style{FlexGrow: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{
+				ns.View{Style: ns.Style{Padding: ns.Edges{Right: 14, Bottom: 16, Left: 14}, Gap: 12}, Children: groups},
+			}},
 		}}
 	})
 }

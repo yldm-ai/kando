@@ -16,9 +16,9 @@ require (
 	github.com/getsentry/sentry-go v0.50.1
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/nsgo-dev/nsgo v0.8.0
-	github.com/nsgo-dev/nsgo-tsx v0.2.1-0.20261227171718-d793a3d7d39f
+	github.com/nsgo-dev/nsgo-tsx v0.2.1-0.20261228182024-cefc32f8b32a
 	github.com/pkg/sftp v1.13.13
-	github.com/yldm-ai/ai-logo/nsgo v1.24.0
+	github.com/yldm-ai/ai-logo/nsgo v1.24.1-0.20261228182117-5b890524c8d1
 	github.com/yldm-tech/nodra v1.7.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.62.0
