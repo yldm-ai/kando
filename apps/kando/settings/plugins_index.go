@@ -80,13 +80,12 @@ type pluginIndexUpdates struct{ a PluginsApp }
 func (u pluginIndexUpdates) Render(cx *core.Scope) core.Node {
 	a := u.a
 	return core.Show{When: live.Func(a, func() bool { return a.PluginIndexUpdates() > 0 && !(a.PluginIndexOpen() && a.PluginIndexUpdatesOnly()) }), Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		text := core.Text{TestID: "settings-plugins-updates", ContentFunc: live.Func(a, func() string { return locales.SettingsPluginsIndexUpdatesAvailable(cx, a.PluginIndexUpdates()) }),
-			Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Medium, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)}
+			Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Medium, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText}}
 		show := form.Button{Text: locales.SettingsPluginsIndexUpdatesShow(cx), TestID: "settings-plugins-updates-show", OnPress: live.Do(a, a.ShowPluginIndexUpdates)}
 		return core.View{Style: core.Style{Margin: core.Edges{Bottom: 6}}, Children: []core.Node{form.Card(core.View{
 			Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(44), Padding: core.Symmetric(6, 14)},
-			Children: []core.Node{ui.Icon(lucide.CircleArrowUp, 16, colors.Accent), text, show},
+			Children: []core.Node{core.Icon{SVG: lucide.CircleArrowUp(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: core.ColorAccent}}, text, show},
 		})}}
 	}}
 }
@@ -138,21 +137,21 @@ func (p pluginIndex) Render(cx *core.Scope) core.Node {
 		more := core.Show{When: live.Func(a, func() bool { return a.PluginIndexMatches() > len(a.PluginIndexRows()) }), Then: func(cx *core.Scope) core.Node {
 			return core.Text{TestID: "settings-plugins-index-more", ContentFunc: live.Func(a, func() string {
 				return locales.SettingsPluginsIndexMore(cx, len(a.PluginIndexRows()), a.PluginIndexMatches())
-			}), Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Edges{Top: 6, Right: 12, Left: 12}}, StyleFunc: ui.Colored(colors.Muted)}
+			}), Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Edges{Top: 6, Right: 12, Left: 12}, Color: core.ColorTextMuted}}
 		}}
 		linkNote := core.Show{When: live.Func(a, func() bool { return a.PluginIndexLinkNote() != "" }), Then: func(cx *core.Scope) core.Node {
 			return core.Text{TestID: "settings-plugins-index-link", ContentFunc: live.Func(a, a.PluginIndexLinkNote), Selectable: core.SelectableOn,
-				Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Danger)}
+				Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 12), Color: core.ColorDanger}}
 		}}
 		updatesOnly := core.Show{When: live.Func(a, a.PluginIndexUpdatesOnly), Then: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, Padding: core.Symmetric(0, 12)}, Children: []core.Node{
-				core.Text{TestID: "settings-plugins-index-updates-only", Content: locales.SettingsPluginsIndexUpdatesOnly(cx), Style: core.Style{FontSize: 12, LineHeight: 16, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{TestID: "settings-plugins-index-updates-only", Content: locales.SettingsPluginsIndexUpdatesOnly(cx), Style: core.Style{FontSize: 12, LineHeight: 16, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 				form.Button{Text: locales.SettingsPluginsIndexShowAll(cx), TestID: "settings-plugins-index-show-all", OnPress: live.Do(a, a.ShowAllPluginIndex)},
 			}}
 		}}
 		dropped := core.Show{When: live.Func(a, func() bool { return a.PluginIndexDropped() > 0 }), Then: func(cx *core.Scope) core.Node {
 			return core.Text{TestID: "settings-plugins-index-dropped", ContentFunc: live.Func(a, func() string { return locales.SettingsPluginsIndexDropped(cx, a.PluginIndexDropped()) }),
-				Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Muted)}
+				Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 12), Color: core.ColorTextMuted}}
 		}}
 		return core.View{TestID: "settings-plugins-index", Style: core.Style{AlignItems: core.AlignStretch, Margin: core.Edges{Bottom: 6}}, Children: []core.Node{
 			form.Label(locales.SettingsPluginsIndexTitle(cx), 6, core.View{Style: core.Style{Direction: core.Row, Gap: 8}, Children: []core.Node{refresh, hide}}),
@@ -197,23 +196,22 @@ func (l pluginIndexList) Render(cx *core.Scope) core.Node {
 
 // pluginIndexRow is the row of the pack r: its name with its kind, and for a script plugin where its signature comes from, beside it; its summary; its publisher, version, size and license; and 安装, 更新 (with the version installed), 已安装, 下载中… or that it needs a newer Kando.
 func pluginIndexRow(cx *core.Scope, a PluginsApp, r PluginIndexRow) core.Node {
-	colors := ui.ColorsOf(cx)
 	e := r.Entry
 	lang := i18n.Language(cx)
 	name := e.Name.In(lang)
 	badges := []core.Node{
-		core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 		form.Badge(pluginKindTitle(cx, e.Kind)),
 	}
 	if e.Kind == plugins.KindScript {
 		badges = append(badges, form.Badge(pluginSourceBadge(cx, plugins.Pack{Manifest: plugins.Manifest{Kind: e.Kind}, Source: e.Source})))
 	}
 	small := func(s string) core.Node {
-		return core.Text{Content: s, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{Content: s, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, LineHeight: 16, Color: core.ColorTextMuted}}
 	}
 	titles := []core.Node{core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter}, Children: badges}}
 	if summary := e.Summary.In(lang); summary != "" {
-		titles = append(titles, core.Text{Content: summary, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, LineHeight: 16}, StyleFunc: ui.Colored(colors.Text)})
+		titles = append(titles, core.Text{Content: summary, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, LineHeight: 16, Color: core.ColorText}})
 	}
 	titles = append(titles, small(locales.SettingsPluginsIndexFacts(cx, e.Publisher, e.Version, byteSize(e.Size), e.License)))
 	var trailing core.Node

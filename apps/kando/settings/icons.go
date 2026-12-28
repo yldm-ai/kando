@@ -10,7 +10,7 @@ import "github.com/nsgo-dev/nsgo/core"
 
 func icon(src string) *core.SVG { return core.MustParseSVG([]byte(src)) }
 
-// svg wraps an icon as the getter NSGo's controls take (ui.Icon, ui.IconButton.Icon).
+// svg wraps an icon as the getter NSGo's controls take (ui.IconButton.Icon).
 func svg(icon *core.SVG) func() *core.SVG { return func() *core.SVG { return icon } }
 
 // tile parses one of the settings sidebar's category tiles as the prototype draws them: a 22-point rounded square of color with a hairline ring inside its edge, and body, a line glyph on a 22-point grid, drawn white in the middle 15 points. width is the glyph's stroke on that grid.

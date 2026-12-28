@@ -74,7 +74,7 @@ func (b pill) Render(cx *ns.Scope) ns.Node {
 	return base.Button{TestID: b.TestID, LabelFunc: label, OnPress: press, Disabled: b.Disabled,
 		Desktop: ns.DesktopViewProps{WindowDrag: ns.WindowDragOff},
 		Style: ns.Style{Height: ns.Pt(height), Padding: ns.Symmetric(0, pad), CornerRadius: height / 2, FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter,
-			Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, 2), Disabled: &ns.Style{Opacity: ns.Alpha(0.45)}},
+			Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(2), Disabled: &ns.Style{Opacity: ns.Alpha(0.45)}},
 		StyleFunc: func() ns.Style {
 			rest, hover, _ := fill()
 			return ns.Style{Background: rest, Hover: &ns.Style{Background: hover}}

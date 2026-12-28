@@ -16,10 +16,8 @@ type Group struct {
 
 // Render implements core.Node.
 func (g Group) Render(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{TestID: g.TestID, Children: g.Children,
-		Style:     core.Style{CornerRadius: CardRadius, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden},
-		StyleFunc: ui.Filled(colors.Surface)}
+		Style: core.Style{CornerRadius: CardRadius, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, Background: core.ColorSurface}}
 }
 
 // CardRadius is the corner of a card: a Group, a stat tile, a page's own card.
@@ -50,32 +48,27 @@ func ColorTile(cx *core.Scope, icon func() *core.SVG, fill func() core.Color) co
 
 // GlyphTile is a settings row's leading mark as the design draws it: a character or two, white at 13 points and 800, on a 30pt tile of the row's own color (theme.Tile…, or theme.Of(cx).TileInk); glyph and fill are read in bindings, as a glyph can follow the interface's language. The row's title names it, so assistive technology skips it.
 func GlyphTile(cx *core.Scope, glyph func() string, fill func() core.Color) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{AccessibilityElementsHidden: func() bool { return true },
 		Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink,
 			AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
-		StyleFunc: ui.Filled(fill),
-		Children: []core.Node{core.Text{ContentFunc: glyph, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 16, FontWeight: Heavy, TextAlign: core.TextAlignCenter},
-			StyleFunc: ui.Colored(colors.OnAccent)}}}
+		StyleFunc: func() core.Style { return core.Style{Background: fill()} },
+		Children:  []core.Node{core.Text{ContentFunc: glyph, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 16, FontWeight: Heavy, TextAlign: core.TextAlignCenter, Color: core.ColorAccentText}}}}
 }
 
 // tile is a 30pt tile, 8 round, filled with fill, with icon in tint.
 func tile(icon func() *core.SVG, fill, tint func() core.Color) core.Node {
 	return core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
-		StyleFunc: ui.Filled(fill),
-		Children:  []core.Node{ui.IconOf(icon, 17, tint)}}
+		StyleFunc: func() core.Style { return core.Style{Background: fill()} },
+		Children:  []core.Node{core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(17), Height: core.Pt(17)}, StyleFunc: func() core.Style { return core.Style{Color: tint()} }}}}
 }
 
 // SectionTitle heads a section of a page's content, as Continue Watching: SectionHeading, 22pt bold or Android's 20pt medium, named for the screen reader's headings too.
 func SectionTitle(cx *core.Scope, text func() string) core.Node {
-	colors := ui.ColorsOf(cx)
-	return core.Text{ContentFunc: text, Role: core.RoleHeader, MaxLines: 1, Style: SectionHeading(cx), StyleFunc: ui.Colored(colors.Text)}
+	return core.Text{ContentFunc: text, Role: core.RoleHeader, MaxLines: 1, Style: SectionHeading(cx).Merge(core.Style{Color: core.ColorText})}
 }
 
 // GroupHeader names the Group under it, as a grouped list's section header: a muted caption over the card, in line with the rows' text. It is a Text, so a caller can give it a TestID.
 func GroupHeader(cx *core.Scope, text func() string) core.Text {
-	colors := ui.ColorsOf(cx)
-	return core.Text{ContentFunc: text, Role: core.RoleHeader, MaxLines: 1, Style: Caption.Merge(core.Style{Padding: core.Edges{Left: 16, Right: 16}}),
-		StyleFunc: ui.Colored(colors.Muted)}
+	return core.Text{ContentFunc: text, Role: core.RoleHeader, MaxLines: 1, Style: Caption.Merge(core.Style{Padding: core.Edges{Left: 16, Right: 16}, Color: core.ColorTextMuted})}
 }

@@ -10,8 +10,8 @@ import (
 
 	kcore "kando/packages/core"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 	"github.com/nsgo-dev/nsgo/i18n"
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
 )
 
 // ManifestName is the manifest's file name in every pack.
@@ -92,14 +92,14 @@ type Manifest struct {
 	Style       *Style      `json:"style,omitempty"`
 	Template    *Template   `json:"template,omitempty"`
 
-	Kando        string            `json:"kando,omitempty"`
-	Script       *Script           `json:"script,omitempty"`
-	Capabilities *pkg.Capabilities `json:"capabilities,omitempty"`
-	Optional     []Perm            `json:"optional,omitempty"`
-	Contributes  *Contributes      `json:"contributes,omitempty"`
-	Credentials  []Credential      `json:"credentials,omitempty"`
-	Settings     []Setting         `json:"settings,omitempty"`
-	Events       []string          `json:"events,omitempty"`
+	Kando        string                `json:"kando,omitempty"`
+	Script       *Script               `json:"script,omitempty"`
+	Capabilities *nsgopkg.Capabilities `json:"capabilities,omitempty"`
+	Optional     []Perm                `json:"optional,omitempty"`
+	Contributes  *Contributes          `json:"contributes,omitempty"`
+	Credentials  []Credential          `json:"credentials,omitempty"`
+	Settings     []Setting             `json:"settings,omitempty"`
+	Events       []string              `json:"events,omitempty"`
 }
 
 // The dictionary formats a dictionary pack's files may be in.

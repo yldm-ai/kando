@@ -2,7 +2,7 @@ package plugins
 
 import "slices"
 
-// Perm is a permission a script plugin asks for: the name of the host handler it calls (core.Host), which is the name it has in the package's signed capabilities (pkg.Capabilities.Host) and in the grant the user gave (Grant.Perms). docs/plugin-system.md 5.3.
+// Perm is a permission a script plugin asks for: the name of the host handler it calls (core.Host), which is the name it has in the package's signed capabilities (nsgopkg.Capabilities.Host) and in the grant the user gave (Grant.Perms). docs/plugin-system.md 5.3.
 type Perm string
 
 // The permissions this version has a handler for. A plugin that asks for another is refused (ErrUnknownPerm): kando.candidates.offer has no handler, as a translator offers other translations of a line through its candidates export instead (Translator, CandidatesExport).

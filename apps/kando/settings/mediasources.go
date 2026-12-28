@@ -170,10 +170,9 @@ func mediaSourceRows(cx *core.Scope, a MediaSourcesApp) core.Node {
 
 // mediaSourceTitles is a row's title over its subtitle, both of which change with the app's state, taking the room the row leaves.
 func mediaSourceTitles(cx *core.Scope, title, subtitle func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
-		core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
-		core.Text{ContentFunc: subtitle, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}},
+		core.Text{ContentFunc: subtitle, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 11, LineHeight: 16, Color: core.ColorTextMuted}},
 	}}
 }
 
@@ -209,14 +208,13 @@ type mediaSourceAddRow struct{ a MediaSourcesApp }
 func (r mediaSourceAddRow) Render(cx *core.Scope) core.Node {
 	a := r.a
 	empty := live.Memo(cx, a, func() bool { return len(a.MediaSources()) == 0 })
-	colors := ui.ColorsOf(cx)
 	add := form.Button{TestID: "media-source-add", Text: locales.SettingsSourcesAdd(cx), OnPress: live.Do(a, a.AddMediaSource)}
 	said := core.Text{TestID: "media-sources-empty", ContentFunc: func() string {
 		if empty() {
 			return locales.SettingsSourcesEmpty(cx)
 		}
 		return ""
-	}, Style: core.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
+	}, Style: core.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorText}}
 	return core.Group{
 		core.Show{When: func() bool { return !empty() }, Then: func(*core.Scope) core.Node { return form.Separator(true) }},
 		core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
@@ -234,7 +232,6 @@ type mediaSourceDialog struct{ a MediaSourcesApp }
 func (d mediaSourceDialog) Render(cx *core.Scope) core.Node {
 	a := d.a
 	return core.Show{When: live.Func(a, a.MediaSourceEditing), Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		kind := live.Memo(cx, a, func() string { return a.MediaSourceDraft().Kind })
 		status := core.NewMemo(cx, live.Func(a, func() MediaSourceStatus { return a.MediaSourceStatus("") }))
 		problem := live.Func(a, a.MediaSourceProblem)
@@ -246,7 +243,7 @@ func (d mediaSourceDialog) Render(cx *core.Scope) core.Node {
 		})
 		warnings := core.NewMemoFunc(cx, live.Func(a, a.MediaSourceWarnings), slices.Equal[[]string])
 		notes := core.Each(warnings.Get, func(s string) string { return s }, func(cx *core.Scope, s func() string, _ func() int) core.Node {
-			return core.Text{ContentFunc: s, Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.NoShrink, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{ContentFunc: s, Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.NoShrink, Padding: core.Symmetric(0, 12), Color: core.ColorTextMuted}}
 		})
 		offer := core.NewMemo(cx, live.Func(a, a.MediaSourceOffer))
 		offered := func() bool { return offer.Get().Name != "" }
@@ -254,10 +251,10 @@ func (d mediaSourceDialog) Render(cx *core.Scope) core.Node {
 			OnPress: live.Do(a, func() { a.TestMediaSource("") })}
 		said := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 			core.Show{When: func() bool { return problem() != "" }, Then: func(*core.Scope) core.Node {
-				return core.Text{TestID: "media-source-dialog-problem", ContentFunc: problem, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Danger)}
+				return core.Text{TestID: "media-source-dialog-problem", ContentFunc: problem, Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorDanger}}
 			}},
 			core.Show{When: func() bool { return problem() == "" && saving() }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "media-source-dialog-saving", Content: locales.SettingsSourcesSaving(cx), Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{TestID: "media-source-dialog-saving", Content: locales.SettingsSourcesSaving(cx), Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}}
 			}},
 			core.Show{When: func() bool { return problem() == "" && !saving() }, Then: func(cx *core.Scope) core.Node {
 				return mediaSourceStatusLine(cx, "media-source-dialog-status", status.Get, core.Edges{})
@@ -341,13 +338,12 @@ func mediaSourceFields(cx *core.Scope, a MediaSourcesApp) core.Node {
 
 // mediaSourceOfferRow is the row of an official plugin the draft's kind offers: that the kind comes from Kando's official plugin, which reaches only the server filled in here, and 安装插件…, which asks before installing it, or 启用插件 for one installed and off.
 func mediaSourceOfferRow(cx *core.Scope, a MediaSourcesApp, o MediaSourceOffer) core.Node {
-	colors := ui.ColorsOf(cx)
 	note, button := locales.SettingsSourcesOfferInstall(cx, o.Name), locales.SettingsSourcesOfferInstallButton(cx)
 	if o.Installed {
 		note, button = locales.SettingsSourcesOfferTurnOn(cx, o.Name), locales.SettingsSourcesOfferTurnOnButton(cx)
 	}
 	return core.View{TestID: "media-source-offer", Style: core.Style{Gap: 10, Padding: core.Symmetric(12, 14), AlignItems: core.AlignStart, FlexShrink: core.NoShrink}, Children: []core.Node{
-		core.Text{TestID: "media-source-offer-note", Content: note, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{TestID: "media-source-offer-note", Content: note, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}},
 		ui.Button{TestID: "media-source-offer-install", Text: button, OnPress: live.Do(a, a.InstallMediaSourceOffer)},
 	}}
 }
@@ -361,12 +357,14 @@ func mediaSourceSignInRows(cx *core.Scope, a MediaSourcesApp) core.Node {
 	servers := core.NewMemoFunc(cx, func() []MediaSourceKind { return link.Get().Servers }, slices.Equal[[]MediaSourceKind])
 	status := core.Show{When: func() bool { return link.Get().Text != "" }, Then: func(*core.Scope) core.Node {
 		return core.Text{TestID: "media-source-sign-in-status", ContentFunc: func() string { return link.Get().Text }, Style: core.Style{FontSize: 11, LineHeight: 15},
-			StyleFunc: ui.Colored(func() core.Color {
-				if link.Get().Failed {
-					return colors.Danger()
-				}
-				return colors.Muted()
-			})}
+			StyleFunc: func() core.Style {
+				return core.Style{Color: func() core.Color {
+					if link.Get().Failed {
+						return colors.Danger()
+					}
+					return colors.Muted()
+				}()}
+			}}
 	}}
 	button := ui.Button{TestID: "media-source-sign-in", Text: locales.SettingsSourcesPlexSignIn(cx), OnPress: live.Do(a, a.StartMediaSourceSignIn)}
 	return core.Group([]core.Node{
@@ -390,7 +388,6 @@ func mediaSourceSignInRows(cx *core.Scope, a MediaSourcesApp) core.Node {
 
 // mediaSourceHostKeyRow is the fingerprint of the server's key the draft trusts, with the field's hint under it, or what an empty field shows before the first Test asks about the key: the key changes only through that question (MediaSourceAlert).
 func mediaSourceHostKeyRow(cx *core.Scope, a MediaSourcesApp, f MediaSourceField) core.Node {
-	colors := ui.ColorsOf(cx)
 	fingerprint := live.Func(a, a.MediaSourceHostKey)
 	shown := core.Text{TestID: "media-source-field-" + f.Key, ContentFunc: func() string {
 		if fp := fingerprint(); fp != "" {
@@ -398,7 +395,7 @@ func mediaSourceHostKeyRow(cx *core.Scope, a MediaSourcesApp, f MediaSourceField
 		}
 		return f.Placeholder
 	}, Selectable: core.SelectableOn, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle,
-		Style: core.Style{FontFamily: ui.Mono, FontSize: 11, Width: core.Pt(300)}, StyleFunc: ui.Colored(colors.Muted)}
+		Style: core.Style{FontFamily: ui.Mono, FontSize: 11, Width: core.Pt(300), Color: core.ColorTextMuted}}
 	return form.Row{Title: f.Title, SubtitleFunc: func() string {
 		if fingerprint() != "" {
 			return f.Hint
@@ -433,7 +430,6 @@ func (d mediaSourceRemove) Render(cx *core.Scope) core.Node {
 	yes := live.Do(a, func() { a.AnswerRemoveMediaSource(true) })
 	no := live.Do(a, func() { a.AnswerRemoveMediaSource(false) })
 	return core.Show{When: func() bool { return removal.Get().Open }, Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		return ui.AlertDialog{
 			TestID:          "media-source-remove-confirm",
 			Open:            func() bool { return true },
@@ -441,7 +437,7 @@ func (d mediaSourceRemove) Render(cx *core.Scope) core.Node {
 			DescriptionFunc: func() string { return locales.SettingsSourcesRemoveConfirm(cx, removal.Get().Linked) },
 			Actions: []ui.AlertAction{
 				{Text: locales.AccountLocationCancel(cx), Variant: ui.ButtonSecondary, Role: core.AlertCancel, Default: true, OnPress: no, TestID: "media-source-remove-cancel"},
-				{Text: locales.AccountLocationRemoveButton(cx), Color: colors.Danger, Role: core.AlertDestructive, OnPress: yes, TestID: "media-source-remove-ok"},
+				{Text: locales.AccountLocationRemoveButton(cx), Variant: ui.ButtonDanger, Role: core.AlertDestructive, OnPress: yes, TestID: "media-source-remove-ok"},
 			},
 		}
 	}}

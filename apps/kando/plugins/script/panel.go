@@ -7,8 +7,8 @@ import (
 
 	"kando/apps/kando/plugins"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/tsx"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/tsx"
 )
 
 // The host parameters a panel's view reads (core.Scope.HostParams, host.params in TSX): the id of the panel it is to show and the export that draws it (plugins.Panel). Kando renders that export itself (tsx.View.Export), and in such a view mount neither renders nor runs what it is given; a plugin for Kando releases that showed only what the entry module mounts (0.37 asked it) mounts the export when they are set, which they are only in a panel's view, never as the plugin is loaded for its functions or read by Probe:
@@ -24,7 +24,7 @@ const (
 // PanelWatch is when the watchdog of a panel's view stops it. A view stays open for as long as the user keeps it, its JS running in pieces on the engine's goroutine between the window's own work. The watchdog reads, in each window of Window, how long the view's own JS ran (tsx.ViewRuntime.JSTime), and what the engine as a whole does: heartbeats posted through the window and whether each waited, which says how busy the engine was, less what other plugins' JS ran meanwhile (share), and the Go heap. When the view's own JS took more than Share of each of Windows windows in a row, the load is the view's, and the watchdog interrupts it at once (tsx.ViewRuntime.Interrupt), which cuts the piece running and drops its timers, and stops the plugin as slow. The engine's load and the heap are not the view's alone, so they only make it suspect the view: when the engine was busy more than Share of each of Windows windows in a row while the view's JS was not, or the live heap grew by more than Runner.Watch.Heap since the view was built, it takes the view down for Probe, which stops its timers and lets what it holds go, and stops the plugin only when that took the load away: the engine busy less than Idle of the probe, or the live heap back under the threshold. Otherwise the load was the app's, or another plugin's outside its JS, and the view is built again with the counts started afresh; a view suspected Retries times in a row in vain is left alone, but for its own JS, until it is built again, so an app busy for long does not take it down over and over.
 //
 // TODO(nsgo#1838): JSTime leaves out the engine's time a view's runtime takes outside its JS entries, in the Go functions it calls (tsx/view.go ViewRuntime.JSTime, tsx/classes.go callGo) and in committing and laying out what it renders, so a view that keeps the engine busy there is only suspected from the whole engine's load and confirmed by taking it down; measure it by the runtime once tsx reports the engine time it takes. https://github.com/nsgo-dev/nsgo/issues/1838
-// TODO(nsgo#1060): tsx's Limits.Memory counts only what the built-ins that allocate by a size hold, so the live heap, the whole app's, stays the bound of a view's memory, confirmed by taking the view down; stop it at its quota alone once tsx bounds a runtime's whole heap https://github.com/nsgo-dev/nsgo/issues/1060
+// tsx stops a view whose JS keeps more than its quota (Limits.Memory). The live heap, the whole app's, bounds what the quota does not count, confirmed by taking the view down.
 type PanelWatch struct {
 	Window  time.Duration
 	Share   float64

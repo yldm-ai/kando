@@ -68,6 +68,10 @@ func plusApp(t *testing.T) (*app, *nsgotest.App, chan func(), *kandocloudtest.Se
 	a, tt, updates := newTestApp(t, media.Tools{Translator: media.ChatTranslator{BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-deepseek-0123456789"}})
 	clock := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
 	a.plus.now = func() time.Time { return clock }
+	// The tests of the browser's way want a platform without a web view; plusInKando turns it on.
+	env := testEnvironment()
+	env.HasWebView = false
+	tt.SetEnvironment(env)
 	f := kandoTestCloud(t, a)
 	return a, tt, updates, f, &clock
 }

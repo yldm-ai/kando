@@ -59,7 +59,6 @@ func listPage(cx *core.Scope, s *session.Session, kind learning.Kind, id string,
 
 // itemRow is a word's or a line's row, with its options, which remove it.
 func itemRow(cx *core.Scope, s *session.Session, it func() learning.Item, i func() int, id string) core.Node {
-	colors := ui.ColorsOf(cx)
 	title := func() string {
 		if r := it().Reading; r != "" && it().Kind == learning.Word {
 			return it().Text + "  " + r
@@ -72,7 +71,7 @@ func itemRow(cx *core.Scope, s *session.Session, it func() learning.Item, i func
 		}
 		return it().Meaning
 	}
-	below := core.Text{ContentFunc: func() string { return facts(cx, it(), s.Now()) }, MaxLines: 1, Style: look.Caption, StyleFunc: ui.Colored(colors.Faint)}
+	below := core.Text{ContentFunc: func() string { return facts(cx, it(), s.Now()) }, MaxLines: 1, Style: look.Caption.Merge(core.Style{Color: ui.ColorFaint})}
 	remove := func() { confirmRemove(cx, s, it(), nil) }
 	return look.Row{TestID: id + "-item-" + it().ID, Index: i, TitleLines: 3,
 		Title: title, Detail: detail, Below: below,
@@ -144,8 +143,7 @@ func posterOf(s *session.Session, it learning.Item) core.ImageSource {
 
 // thumb is the small poster of the film it is from, 32 by 18, as a line's card and a word's sheet show it beside the film's title.
 func thumb(cx *core.Scope, s *session.Session, it func() learning.Item) core.Node {
-	colors := ui.ColorsOf(cx)
-	return core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(18), CornerRadius: 3, Overflow: core.Hidden, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(colors.Inset),
+	return core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(18), CornerRadius: 3, Overflow: core.Hidden, FlexShrink: core.NoShrink, Background: ui.ColorInset},
 		Children: []core.Node{core.Image{SourceFunc: func() core.ImageSource { return posterOf(s, it()) }, ResizeMode: core.Cover, ElementsHidden: true,
 			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}}}}
 }
@@ -172,24 +170,24 @@ func marked(text, word string, weight core.FontWeight) []core.Span {
 
 // lineCard is a saved line on its card: the line and its translation, the learner's note on its yellow box, and the film it is from with where in it, which plays it there when the film is on the phone. A long press, or the screen reader's action, removes it.
 func lineCard(cx *core.Scope, s *session.Session, it func() learning.Item, play func(string, time.Duration)) core.Node {
-	colors, own := ui.ColorsOf(cx), theme.Of(cx)
+	colors := ui.ColorsOf(cx)
 	remove := func() { confirmRemove(cx, s, it(), nil) }
 	note := core.Show{When: func() bool { return it().Note != "" }, Then: func(cx *core.Scope) core.Node {
 		return core.View{Style: core.Style{Padding: core.Symmetric(8, 10), CornerRadius: 10, Background: theme.NoteBox}, Children: []core.Node{
-			core.Text{ContentFunc: func() string { return it().Note }, Style: look.Caption, StyleFunc: ui.Colored(own.NoteText)},
+			core.Text{ContentFunc: func() string { return it().Note }, Style: look.Caption.Merge(core.Style{Color: theme.ColorNoteText})},
 		}}
 	}}
 	footer := []core.Node{
 		thumb(cx, s, it),
-		core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
-		core.Text{ContentFunc: func() string { return look.Duration(it().Start) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FontFamily: core.FontMonospace}), StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted})},
+		core.Text{ContentFunc: func() string { return look.Duration(it().Start) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FontFamily: core.FontMonospace, Color: core.ColorTextMuted})},
 		// The play button shows while the film is whole on the phone, following it as it finishes downloading or is deleted; it keeps a 28-point target over the footer's 18.
 		core.Show{When: func() bool { return playable(s, it()) }, Then: func(cx *core.Scope) core.Node {
 			return base.Button{TestID: "learn-line-play-" + it().ID, LabelFunc: func() string { return locales.LearnLinePlay(cx) },
 				OnPress:  func(core.PressEvent) { play(store.Key(it().Desktop, it().Film), it().Start) },
 				Style:    core.Style{Width: core.Pt(18), Height: core.Pt(18), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Active: &core.Style{Opacity: core.Alpha(0.6)}},
 				HitSlop:  core.All(13),
-				Children: []core.Node{ui.Icon(playIcon, 14, colors.Accent)}}
+				Children: []core.Node{core.Icon{SVGFunc: playIcon, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: core.ColorAccent}}}}
 		}},
 	}
 	return core.View{TestID: "learn-line-" + it().ID, Style: core.Style{Padding: core.Symmetric(14, 16), Gap: 6}, StyleFunc: func() core.Style { return look.Card(cx) },
@@ -199,7 +197,7 @@ func lineCard(cx *core.Scope, s *session.Session, it func() learning.Item, play 
 		},
 		OnAccessibilityAction: func(string) { remove() },
 		Children: []core.Node{
-			core.Text{ContentFunc: func() string { return it().Text }, Style: core.Style{FontSize: 16, LineHeight: 22, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: func() string { return it().Text }, Style: core.Style{FontSize: 16, LineHeight: 22, FontWeight: core.FontWeightSemibold, Color: core.ColorText}},
 			core.Show{When: func() bool { return it().Meaning != "" }, Then: func(cx *core.Scope) core.Node {
 				// The translation is the ink a little lighter, as a word's meaning is, rather than the muted grey.
 				return core.Text{ContentFunc: func() string { return it().Meaning }, Style: core.Style{FontSize: 14, LineHeight: 20}, StyleFunc: func() core.Style { return core.Style{Color: ui.Alpha(colors.Text(), 0.85)} }}

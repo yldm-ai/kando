@@ -19,7 +19,7 @@ import (
 
 	"kando/apps/kando/plugins"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // Format is what an index file says it is, and Version the version of its format this Kando reads; an index of a newer version is refused (ErrVersion), so an entry this version would read wrong is never shown.
@@ -100,7 +100,7 @@ type Entry struct {
 	Source    plugins.Source `json:"source,omitempty"`
 }
 
-// signedFile is an index file: the index's JSON in base64 (Body), the ID of the key that signed it (Signer, pkg.KeyID) and the signature, with the format and version outside the signature too, so a Kando can tell an index of a newer format before it checks anything else.
+// signedFile is an index file: the index's JSON in base64 (Body), the ID of the key that signed it (Signer, nsgopkg.KeyID) and the signature, with the format and version outside the signature too, so a Kando can tell an index of a newer format before it checks anything else.
 type signedFile struct {
 	Format    string `json:"format"`
 	Version   int    `json:"version"`
@@ -109,15 +109,15 @@ type signedFile struct {
 	Body      string `json:"body"`
 }
 
-// DecodeKey reads the public key of the index, the base64 of its 32 bytes as `go tool nsgo keygen` prints it; "" is ErrNotConfigured.
+// DecodeKey reads the public key of the index, the base64 of its 32 bytes as `go tool nsgo-tsx keygen` prints it; "" is ErrNotConfigured.
 func DecodeKey(text string) (ed25519.PublicKey, error) {
 	if strings.TrimSpace(text) == "" {
 		return nil, ErrNotConfigured
 	}
-	return pkg.DecodePublicKey(text)
+	return nsgopkg.DecodePublicKey(text)
 }
 
-// framed is what the signature of body signs: the context, a zero byte and body's SHA-256, as tsx/pkg frames its own signatures. Kando keeps its own copy of this framing although tsx/pkg now exports its envelope (pkg.SignDocument, pkg.Signed.Open, nsgo-dev/nsgo#868): those take only contexts starting with app:, so they refuse signContext, and under app:kando-plugins-index-v1 they sign another message, which the index published at kando.yldm.ai and the Kando versions released to read it do not verify (TestIndexSignatureIsStable). Moving to them means a new context and a new Version of the index, which released versions refuse (ErrVersion) until they update.
+// framed is what the signature of body signs: the context, a zero byte and body's SHA-256, as tsx/pkg frames its own signatures. Kando keeps its own copy of this framing although tsx/pkg now exports its envelope (nsgopkg.SignDocument, nsgopkg.Signed.Open, nsgo-dev/nsgo#868): those take only contexts starting with app:, so they refuse signContext, and under app:kando-plugins-index-v1 they sign another message, which the index published at kando.yldm.ai and the Kando versions released to read it do not verify (TestIndexSignatureIsStable). Moving to them means a new context and a new Version of the index, which released versions refuse (ErrVersion) until they update.
 func framed(body []byte) []byte {
 	sum := sha256.Sum256(body)
 	return append(append([]byte(signContext), 0), sum[:]...)
@@ -132,7 +132,7 @@ func Sign(idx Index, key ed25519.PrivateKey) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	f := signedFile{Format: Format, Version: Version, Signer: pkg.KeyID(key.Public().(ed25519.PublicKey)),
+	f := signedFile{Format: Format, Version: Version, Signer: nsgopkg.KeyID(key.Public().(ed25519.PublicKey)),
 		Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(key, framed(body))), Body: base64.StdEncoding.EncodeToString(body)}
 	data, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
@@ -162,7 +162,7 @@ func Parse(data []byte, key ed25519.PublicKey) (Index, error) {
 	if f.Version != Version {
 		return Index{}, fmt.Errorf("%w: version %d", ErrVersion, f.Version)
 	}
-	if f.Signer != pkg.KeyID(key) {
+	if f.Signer != nsgopkg.KeyID(key) {
 		return Index{}, fmt.Errorf("%w: signed by key %q", ErrSignature, f.Signer)
 	}
 	body, err := base64.StdEncoding.DecodeString(f.Body)

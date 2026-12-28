@@ -93,12 +93,12 @@ func (q queueCard) Render(cx *ns.Scope) ns.Node {
 	failed := func() bool { return item().Stage == core.StageFailed }
 	library := ns.Show{When: func() bool { return item().Library != "" }, Then: func(*ns.Scope) ns.Node {
 		return ns.Text{ContentFunc: func() string { return locales.FilmsQueueSavingTo(cx, item().Library) }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
-			Style: ns.Style{FontSize: 11}, StyleFunc: ui.Colored(colors.Muted)}
+			Style: ns.Style{FontSize: 11, Color: ns.ColorTextMuted}}
 	}}
 	// A job a paired phone sent says which phone (core.Job.Device).
 	from := ns.Show{When: func() bool { return item().Device != "" }, Then: func(*ns.Scope) ns.Node {
 		return ns.Text{TestID: "queue-from", ContentFunc: func() string { return locales.FilmsQueueFrom(cx, item().Device) }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
-			Style: ns.Style{FontSize: 11}, StyleFunc: ui.Colored(colors.Muted)}
+			Style: ns.Style{FontSize: 11, Color: ns.ColorTextMuted}}
 	}}
 	working := func(*ns.Scope) ns.Node {
 		meta := ns.Text{ContentFunc: func() string { return QueueMeta(locales.For(cx), item()) }, Style: ns.Style{FontSize: 11},
@@ -121,20 +121,19 @@ func (q queueCard) Render(cx *ns.Scope) ns.Node {
 	thumb := ns.Show{When: func() bool { return Openable(item()) }, Then: func(cx *ns.Scope) ns.Node {
 		return base.Button{TestID: "queue-watch", LabelFunc: func() string { return locales.FilmsQueueWatch(cx, filmName(item())) },
 			OnPress:  live.On(a, func(ns.PressEvent) { a.Open(item()) }),
-			Style:    ns.Style{FlexShrink: ns.NoShrink, CornerRadius: 9, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, 2)},
+			Style:    ns.Style{FlexShrink: ns.NoShrink, CornerRadius: 9, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(2)},
 			Children: []ns.Node{queueThumb{a: a, item: item, watch: true}}}
 	}, Else: func(*ns.Scope) ns.Node { return queueThumb{a: a, item: item} }}
 	// The end keeps clear of the cancel button over the card's corner.
 	// A waiting or running card says beside its title the language it translates into, as one translated again into another language does.
 	into := ns.Show{When: func() bool { return !failed() && item().Target != "" }, Then: func(cx *ns.Scope) ns.Node {
 		return ns.Text{TestID: "queue-into", ContentFunc: func() string { return locales.FilmsQueueInto(cx, subtitle.TargetLanguageName(cx, item().Target)) }, MaxLines: 1,
-			Style: ns.Style{FontSize: 11, FlexShrink: ns.NoShrink}, StyleFunc: ui.Colored(colors.Muted)}
+			Style: ns.Style{FontSize: 11, FlexShrink: ns.NoShrink, Color: ns.ColorTextMuted}}
 	}}
 	// Only the title's row keeps clear of the × at the card's top right; the rows under it, a failed card's actions among them, take the card's whole width.
 	text := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 4}, Children: []ns.Node{
 		ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignBaseline, MinWidth: ns.Pt(0), Padding: ns.Edges{Right: 18}}, Children: []ns.Node{
-			ns.Text{ContentFunc: func() string { return filmName(item()) }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail, Style: ns.Style{FontSize: 13, FontWeight: ui.Semibold, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)},
-				StyleFunc: ui.Colored(colors.Text)},
+			ns.Text{ContentFunc: func() string { return filmName(item()) }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail, Style: ns.Style{FontSize: 13, FontWeight: ui.Semibold, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Color: ns.ColorText}},
 			into,
 		}},
 		library,
@@ -146,9 +145,9 @@ func (q queueCard) Render(cx *ns.Scope) ns.Node {
 		return base.Button{TestID: id, LabelFunc: func() string { return label(cx) },
 			OnPress: live.On(a, func(ns.PressEvent) { press(item().JobID) }),
 			Style: ns.Style{Position: ns.Absolute, Top: ns.Pt(8), Right: ns.Pt(8), Width: ns.Pt(22), Height: ns.Pt(22), CornerRadius: 11, AlignItems: ns.AlignCenter,
-				JustifyContent: ns.JustifyCenter, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
+				JustifyContent: ns.JustifyCenter, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(-2)},
 			StyleFunc: func() ns.Style { return ns.Style{Hover: &ns.Style{Background: k.Shade(0.06)}} },
-			Children:  []ns.Node{ui.Icon(svg(closeIcon), 10, colors.Muted)}}
+			Children:  []ns.Node{ns.Icon{SVG: closeIcon, Style: ns.Style{Width: ns.Pt(10), Height: ns.Pt(10), Color: ns.ColorTextMuted}}}}
 	}
 	cancel := ns.Show{When: func() bool { return !failed() }, Then: func(cx *ns.Scope) ns.Node {
 		return closeButton(cx, "queue-cancel", locales.FilmsQueueCancel, a.Withdraw)
@@ -191,11 +190,12 @@ func (q queueThumb) Render(cx *ns.Scope) ns.Node {
 		return a.Thumbnail(item())
 	})
 	return ns.View{
-		Style:     ns.Style{Width: ns.Pt(112), FlexShrink: ns.NoShrink, AspectRatio: 16.0 / 9, CornerRadius: 9, Overflow: ns.Hidden, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter},
-		StyleFunc: ui.Filled(theme.Of(cx).Thumb),
+		Style: ns.Style{Width: ns.Pt(112), FlexShrink: ns.NoShrink, AspectRatio: 16.0 / 9, CornerRadius: 9, Overflow: ns.Hidden, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, Background: theme.ColorThumb},
 		Children: []ns.Node{
 			ns.Show{When: func() bool { return hasImage(picture()) }, Then: func(*ns.Scope) ns.Node { return cover(picture) },
-				Else: func(*ns.Scope) ns.Node { return ui.Icon(svg(downloadIcon), 22, ui.Fixed(placeholderInk)) }},
+				Else: func(*ns.Scope) ns.Node {
+					return ns.Icon{SVG: downloadIcon, Style: ns.Style{Width: ns.Pt(22), Height: ns.Pt(22), Color: placeholderInk}}
+				}},
 			ns.Show{When: func() bool { return item().Stage == core.StageFailed && !Canceled(item()) }, Then: func(*ns.Scope) ns.Node {
 				return ns.View{Style: overlay.Merge(ns.Style{Background: failedVeil, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter}), Children: []ns.Node{
 					ns.SVGView{SVG: failedMark, Style: ns.Style{Width: ns.Pt(22), Height: ns.Pt(22)}},
@@ -479,7 +479,7 @@ func (f failedDetail) Render(cx *ns.Scope) ns.Node {
 				return ns.Style{Color: k.DangerInk()}
 			}}
 		why := ns.Show{When: func() bool { return look().remedy.Why != "" }, Then: func(*ns.Scope) ns.Node {
-			return ns.Text{ContentFunc: func() string { return look().remedy.Why }, Style: ns.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(k.Strong)}
+			return ns.Text{ContentFunc: func() string { return look().remedy.Why }, Style: ns.Style{FontSize: 11, LineHeight: 15, Color: theme.ColorStrong}}
 		}}
 		actions := ns.Each(func() []RemedyAction { return look().remedy.Actions }, func(r RemedyAction) string { return r.ID },
 			func(cx *ns.Scope, action func() RemedyAction, _ func() int) ns.Node {

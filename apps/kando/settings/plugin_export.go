@@ -65,7 +65,6 @@ const pluginExportWidth core.Points = 460
 
 // pluginExportDialog is the sheet of a glossary pack, or of a word list.
 func pluginExportDialog(cx *core.Scope, a PluginsApp, glossary bool, cancel func()) core.Node {
-	colors := ui.ColorsOf(cx)
 	e := live.Func(a, a.PluginExport)
 	title, ok := locales.PluginsExportWordsTitle(cx), locales.PluginsExportSave(cx)
 	if glossary {
@@ -78,7 +77,7 @@ func pluginExportDialog(cx *core.Scope, a PluginsApp, glossary bool, cancel func
 	// Each field fills the sheet's width, as the feedback dialog's do: its label over its control, stretched, never wider than the sheet.
 	field := func(label string, control core.Node) core.Node {
 		return core.View{Style: core.Style{Gap: 4, AlignItems: core.AlignStretch, MinWidth: core.Pt(0)}, Children: []core.Node{
-			core.Text{Content: label, Style: core.Style{FontSize: 12, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{Content: label, Style: core.Style{FontSize: 12, LineHeight: 16, Color: core.ColorTextMuted}},
 			control,
 		}}
 	}
@@ -122,10 +121,10 @@ func pluginExportDialog(cx *core.Scope, a PluginsApp, glossary bool, cancel func
 				return locales.PluginsExportTermCount(cx, e().Count)
 			}
 			return locales.PluginsExportWordCount(cx, e().Count)
-		}, Style: core.Style{FontSize: 12, LineHeight: 17, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
-		core.Text{Content: locales.PluginsExportNote(cx), Style: core.Style{FontSize: 12, LineHeight: 17, MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Muted)},
+		}, Style: core.Style{FontSize: 12, LineHeight: 17, MinWidth: core.Pt(0), Color: core.ColorText}},
+		core.Text{Content: locales.PluginsExportNote(cx), Style: core.Style{FontSize: 12, LineHeight: 17, MinWidth: core.Pt(0), Color: core.ColorTextMuted}},
 		core.Show{When: func() bool { return e().Err != "" }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "plugins-export-error", ContentFunc: func() string { return e().Err }, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Danger)}
+			return core.Text{TestID: "plugins-export-error", ContentFunc: func() string { return e().Err }, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorDanger}}
 		}},
 	)
 	return ui.Dialog{TestID: "plugins-export", NoCloseOnBackdropPress: true, Open: func() bool { return true }, Title: title,

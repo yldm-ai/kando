@@ -36,14 +36,10 @@ url_schemes: [kando]
 
 release: { github: yldm-tech/Kando }
 
-# Kando's own modules of go.work, which nsgo build checks as third-party dependencies when it collects the license notices; core and media pass only because they embed a third-party license file (the segmenter's dictionary, silero).
-# TODO(nsgo#1814): nsgo build counts a go.work module (Module.Main) as a third-party dependency, so one with no recognized license file stops the build; drop this list once it counts them as the app's own https://github.com/nsgo-dev/nsgo/issues/1814
-licenses:
-  allow: [kando/packages/remotefs, kando/packages/study, kando/packages/sync, kando/packages/track]
-
 # The public half of the NSGO_UPDATES_KEY secret, which the Package workflow passes to nsgo build in a release build.
 # The script plugins' revocation list is published beside the appcasts, as kando-plugin-revocations.json of the latest release (script.RevocationsURL in plugins/script/script.go).
-# Each appcast carries the version's section of CHANGELOG.md as its release notes: the Package workflow writes it with .github/scripts/changelog.sh and passes it to nsgo build -release-notes, which renders the Markdown as the HTML that Sparkle's and WinSparkle's update dialogs show and NSGo's prompt on Linux shows as text.
+# Installed apps read nsgo-update.yaml of the latest release, the signed manifest of every platform's installers, which the Release workflow merges from the Package workflow's rows (.github/scripts/update-manifest.sh); copies up to v1.13.1 read the appcasts, appcast-<target>.xml, on macOS and Windows through Sparkle and WinSparkle, so releases carry those too (updates.legacy_appcasts, on by default).
+# The manifest and each appcast carry the version's section of CHANGELOG.md as its release notes: the Package workflow writes it with .github/scripts/changelog.sh and passes it to nsgo build -release-notes, which the update prompt shows as text.
 updates:
   key: Ixbkzk6yM6p8gK3hgwK8IdnorQCJp9vpRlWUbsZs3LQ=
 
@@ -53,4 +49,5 @@ linux:
     deb: [libgtk-4-media-gstreamer, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav]
     arch: [gst-plugins-good, gst-plugins-bad, gst-libav]
 
-# Signing stays out of this file: a signed build (the Package workflow) passes nsgo build -sign with the Developer ID identity and notarizes with NSGO_NOTARY_KEY, NSGO_NOTARY_KEY_ID and NSGO_NOTARY_ISSUER, an App Store Connect API key, so builds elsewhere are signed ad hoc and need no secrets.
+# Builds are signed ad hoc and need no secrets, unless -sign names an identity: a signed build (the Package workflow) passes nsgo build -sign with the Developer ID identity and notarizes with NSGO_NOTARY_KEY, NSGO_NOTARY_KEY_ID and NSGO_NOTARY_ISSUER, an App Store Connect API key.
+sign: { identity: "-" }

@@ -101,7 +101,7 @@ func StylePage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 			Title:   name,
 			Checked: func() bool { return style().Top == top },
 			Trailing: core.Show{When: func() bool { return style().Top == top }, Then: func(*core.Scope) core.Node {
-				return ui.Icon(lucide.Check, 20, colors.Accent)
+				return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: core.ColorAccent}}
 			}},
 			OnPress: func() { setStyle(s, func(st *store.SubStyle) { st.Top = top }) }}
 	}
@@ -196,7 +196,6 @@ func colorTestID(c store.SubColor) string {
 
 // GoalPage is the page that picks the daily goal, in minutes of films played.
 func GoalPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	ref := &core.Ref{}
 	var rows []core.Node
 	for i, m := range learning.GoalMinutes {
@@ -204,7 +203,7 @@ func GoalPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 			Title:   func() string { return locales.SettingsGoalValue(cx, m) },
 			Checked: func() bool { return s.Goal() == m },
 			Trailing: core.Show{When: func() bool { return s.Goal() == m }, Then: func(*core.Scope) core.Node {
-				return ui.Icon(lucide.Check, 20, colors.Accent)
+				return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: core.ColorAccent}}
 			}},
 			OnPress: func() {
 				p := s.Prefs()

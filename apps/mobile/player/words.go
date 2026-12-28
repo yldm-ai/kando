@@ -311,17 +311,16 @@ func sourceText(cx *core.Scope, src sync.WordSource) string {
 
 // wordStatus is what shows of the word looked up while the computer is asked, or why it could not answer.
 func wordStatus(cx *core.Scope, p *play, w *words) []core.Node {
-	colors := ui.ColorsOf(cx)
 	l := func() lookup { return w.lookup.Get() }
 	return []core.Node{
 		core.Show{When: func() bool { return l().busy }, Then: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 				ui.Spinner{Size: 16},
-				core.Text{TestID: "player-word-busy", ContentFunc: func() string { return locales.PlayerAsking(cx, computer(p)) }, Style: look.Subhead, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{TestID: "player-word-busy", ContentFunc: func() string { return locales.PlayerAsking(cx, computer(p)) }, Style: look.Subhead.Merge(core.Style{Color: core.ColorTextMuted})},
 			}}
 		}},
 		core.Show{When: func() bool { return l().failed }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "player-word-problem", ContentFunc: func() string { return problemText(cx, p, l().problem) }, LiveRegion: core.LiveRegionPolite, Style: look.Subhead, StyleFunc: ui.Colored(colors.Danger)}
+			return core.Text{TestID: "player-word-problem", ContentFunc: func() string { return problemText(cx, p, l().problem) }, LiveRegion: core.LiveRegionPolite, Style: look.Subhead.Merge(core.Style{Color: core.ColorDanger})}
 		}},
 	}
 }
@@ -388,16 +387,16 @@ func wordSheetBody(cx *core.Scope, p *play, w *words) core.Node {
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				core.Text{TestID: "player-word", ContentFunc: func() string { return cmp.Or(l().entry.Word, l().word) }, Role: core.RoleHeader, MaxLines: 1,
-					Style: core.Style{FontSize: 30, LineHeight: 36, FontWeight: look.Heavy, LetterSpacing: -0.4}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 30, LineHeight: 36, FontWeight: look.Heavy, LetterSpacing: -0.4, Color: core.ColorText}},
 				core.Show{When: func() bool { return l().reading() != "" }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{TestID: "player-word-reading", ContentFunc: func() string { return l().reading() }, Style: look.Subhead, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{TestID: "player-word-reading", ContentFunc: func() string { return l().reading() }, Style: look.Subhead.Merge(core.Style{Color: core.ColorTextMuted})}
 				}},
 			}},
 			core.Show{When: func() bool { return cx.Env().CanSpeak() }, Then: func(cx *core.Scope) core.Node {
 				return base.Button{TestID: "player-word-speak", LabelFunc: func() string { return locales.PlayerWordSpeak(cx) }, OnPress: func(core.PressEvent) { speak() },
 					Style:     core.Style{Width: core.Pt(44), Height: core.Pt(44), CornerRadius: 22, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 					StyleFunc: func() core.Style { return core.Style{Background: colors.Accent().Faded(0.1)} },
-					Children:  []core.Node{ui.IconOf(speakerFilled, 20, colors.Accent)}}
+					Children:  []core.Node{core.Icon{SVGFunc: speakerFilled, Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: core.ColorAccent}}}}
 			}},
 		}},
 	}
@@ -408,28 +407,28 @@ func wordSheetBody(cx *core.Scope, p *play, w *words) core.Node {
 				core.Show{When: func() bool { return l().entry.Source.Kind == sync.SourceAI }, Then: func(cx *core.Scope) core.Node {
 					return core.View{Style: core.Style{Height: core.Pt(22), Padding: core.Symmetric(0, 7), CornerRadius: 6, JustifyContent: core.JustifyCenter},
 						StyleFunc: func() core.Style { return core.Style{Background: colors.Accent().Faded(0.1)} },
-						Children:  []core.Node{core.Text{ContentFunc: func() string { return locales.PlayerWordAIBadge(cx) }, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Accent)}}}
+						Children:  []core.Node{core.Text{ContentFunc: func() string { return locales.PlayerWordAIBadge(cx) }, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FontWeight: core.FontWeightBold, Color: core.ColorAccent}}}}
 				}},
 				core.Text{TestID: "player-word-meaning", ContentFunc: func() string { return l().entry.Meaning }, LiveRegion: core.LiveRegionPolite,
-					Style: core.Style{FontSize: 18, LineHeight: 24, FontWeight: core.FontWeightBold, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 18, LineHeight: 24, FontWeight: core.FontWeightBold, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 			}}
 		}},
 		core.Show{When: func() bool { return wordSource(cx, w)() != "" }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "player-word-source", ContentFunc: wordSource(cx, w), Style: look.Footnote.Merge(core.Style{Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{TestID: "player-word-source", ContentFunc: wordSource(cx, w), Style: look.Footnote.Merge(core.Style{Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})}
 		}},
 		core.View{Style: core.Style{Gap: 6}, Children: []core.Node{
-			core.Text{ContentFunc: func() string { return locales.PlayerWordInLine(cx) }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: func() string { return locales.PlayerWordInLine(cx) }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})},
 			core.View{Style: core.Style{Gap: 6, Padding: core.All(14)}, StyleFunc: card, Children: []core.Node{
-				core.Text{TestID: "player-word-line", Style: core.Style{FontSize: 16, LineHeight: 23}, StyleFunc: ui.Colored(colors.Text),
+				core.Text{TestID: "player-word-line", Style: core.Style{FontSize: 16, LineHeight: 23, Color: core.ColorText},
 					SpansFunc: func() []core.Span { x := l(); return lineWithWord(p, p.line(x.line).Original, x.word) }},
 				core.Show{When: func() bool { return p.line(l().line).Translation != "" }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{ContentFunc: func() string { return p.line(l().line).Translation }, Style: core.Style{FontSize: 14, LineHeight: 20}, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{ContentFunc: func() string { return p.line(l().line).Translation }, Style: core.Style{FontSize: 14, LineHeight: 20, Color: core.ColorTextMuted}}
 				}},
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
 					core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(18), CornerRadius: 3, Overflow: core.Hidden}, StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} },
 						Children: []core.Node{core.Image{SourceFunc: poster, ResizeMode: core.Cover, ElementsHidden: true, Style: fill}}},
-					core.Text{Content: f.Film.Title, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
-					core.Text{TestID: "player-word-times", ContentFunc: func() string { return locales.PlayerWordTimes(cx, count()) }, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+					core.Text{Content: f.Film.Title, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted})},
+					core.Text{TestID: "player-word-times", ContentFunc: func() string { return locales.PlayerWordTimes(cx, count()) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 				}},
 			}},
 		}},
@@ -460,9 +459,9 @@ func wordPopover(cx *core.Scope, p *play, w *words, when func() bool) core.Node 
 		children := []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: 8}, Children: []core.Node{
 				core.Text{TestID: "player-word", ContentFunc: func() string { return cmp.Or(l().entry.Word, l().word) }, Role: core.RoleHeader, MaxLines: 1,
-					Style: core.Style{FontSize: 20, LineHeight: 25, FontWeight: look.Heavy, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 20, LineHeight: 25, FontWeight: look.Heavy, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 				core.Show{When: func() bool { return l().reading() != "" }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{TestID: "player-word-reading", ContentFunc: func() string { return l().reading() }, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 17, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{TestID: "player-word-reading", ContentFunc: func() string { return l().reading() }, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 17, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted}}
 				}},
 				core.View{Style: core.Style{FlexGrow: 1}},
 				ui.IconButton{TestID: "player-word-close", Icon: lucide.X, LabelFunc: func() string { return locales.PlayerClose(cx) }, Variant: ui.IconButtonGhost, Size: 28, OnPress: w.closeLookup},
@@ -472,10 +471,10 @@ func wordPopover(cx *core.Scope, p *play, w *words, when func() bool) core.Node 
 		children = append(children,
 			core.Show{When: w.answered, Then: func(cx *core.Scope) core.Node {
 				return core.Text{TestID: "player-word-meaning", ContentFunc: func() string { return l().entry.Meaning }, LiveRegion: core.LiveRegionPolite, MaxLines: 4,
-					Style: core.Style{FontSize: 14, LineHeight: 19}, StyleFunc: ui.Colored(colors.Text)}
+					Style: core.Style{FontSize: 14, LineHeight: 19, Color: core.ColorText}}
 			}},
 			core.Show{When: func() bool { return wordSource(cx, w)() != "" }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "player-word-source", ContentFunc: wordSource(cx, w), MaxLines: 2, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{TestID: "player-word-source", ContentFunc: wordSource(cx, w), MaxLines: 2, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})}
 			}},
 			core.View{Style: core.Style{Margin: core.Edges{Top: 2}}, Children: []core.Node{vocabButton(cx, p, w, 36, 10, 14)}},
 		)
@@ -575,9 +574,9 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 							return st
 						},
 						Children: []core.Node{
-							core.Text{ContentFunc: func() string { return it().word }, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
-							core.Text{ContentFunc: func() string { return it().meaning }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
-							ui.IconOf(look.Chevron, 13, func() core.Color { return theme.Chevron }),
+							core.Text{ContentFunc: func() string { return it().word }, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.ColorText}},
+							core.Text{ContentFunc: func() string { return it().meaning }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted}},
+							core.Icon{SVG: look.Chevron(), Style: core.Style{Width: core.Pt(13), Height: core.Pt(13), Color: theme.Chevron}},
 						}}
 				})
 				return core.View{TestID: "player-explain-section", Style: core.Style{Overflow: core.Hidden}, StyleFunc: cardStyle, Children: []core.Node{rows}}
@@ -585,9 +584,9 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 			Else: func(cx *core.Scope) core.Node {
 				return card(
 					core.Show{When: func() bool { return explainHeading(cx, sec().Kind) != "" }, Then: func(cx *core.Scope) core.Node {
-						return core.Text{ContentFunc: func() string { return explainHeading(cx, sec().Kind) }, Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(ai)}
+						return core.Text{ContentFunc: func() string { return explainHeading(cx, sec().Kind) }, Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightBold}, StyleFunc: func() core.Style { return core.Style{Color: ai()} }}
 					}},
-					core.Text{TestID: "player-explain-section", ContentFunc: func() string { return sec().Text }, Style: core.Style{FontSize: 15, LineHeight: 22}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{TestID: "player-explain-section", ContentFunc: func() string { return sec().Text }, Style: core.Style{FontSize: 15, LineHeight: 22, Color: core.ColorText}},
 				)
 			}}
 	})
@@ -599,7 +598,7 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 	asked := func() []followUp { return e().asked }
 	followUps := core.Each(asked, func(q followUp) int { return q.n }, func(cx *core.Scope, q func() followUp, _ func() int) core.Node {
 		return card(
-			core.Text{ContentFunc: func() string { return q().question }, Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightSemibold}), StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: func() string { return q().question }, Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightSemibold, Color: core.ColorText})},
 			core.Text{TestID: "player-explain-answer", LiveRegion: core.LiveRegionPolite, Style: look.Subhead,
 				ContentFunc: func() string {
 					switch x := q(); {
@@ -639,31 +638,31 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
 				core.View{Style: core.Style{Width: core.Pt(34), Height: core.Pt(34), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 					Gradients: []core.Gradient{{Kind: core.GradientLinear, Angle: 135, Stops: []core.ColorStop{{Color: theme.AI}, {Color: theme.PlayerBlue}}}}},
-					Children: []core.Node{ui.IconOf(sparkleFilled, 18, func() core.Color { return theme.PlayerInk })}},
+					Children: []core.Node{core.Icon{SVGFunc: sparkleFilled, Style: core.Style{Width: core.Pt(18), Height: core.Pt(18), Color: theme.PlayerInk}}}},
 				core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
-					core.Text{ContentFunc: func() string { return locales.PlayerExplainTitle(cx) }, Role: core.RoleHeader, Style: look.Title.Merge(core.Style{FontWeight: look.Heavy}), StyleFunc: ui.Colored(colors.Text)},
+					core.Text{ContentFunc: func() string { return locales.PlayerExplainTitle(cx) }, Role: core.RoleHeader, Style: look.Title.Merge(core.Style{FontWeight: look.Heavy, Color: core.ColorText})},
 					core.Show{When: func() bool { return e().answer.Model != "" }, Then: func(cx *core.Scope) core.Node {
-						return core.Text{TestID: "player-explain-by", ContentFunc: by, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
+						return core.Text{TestID: "player-explain-by", ContentFunc: by, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})}
 					}},
 				}},
 			}},
 			card(
-				core.Text{TestID: "player-explain-line", ContentFunc: func() string { return p.line(e().line).Original }, Style: core.Style{FontSize: 17, LineHeight: 24, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{TestID: "player-explain-line", ContentFunc: func() string { return p.line(e().line).Original }, Style: core.Style{FontSize: 17, LineHeight: 24, FontWeight: core.FontWeightBold, Color: core.ColorText}},
 				core.Show{When: func() bool { return p.line(e().line).Translation != "" }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{ContentFunc: func() string { return p.line(e().line).Translation }, Style: core.Style{FontSize: 14, LineHeight: 20}, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{ContentFunc: func() string { return p.line(e().line).Translation }, Style: core.Style{FontSize: 14, LineHeight: 20, Color: core.ColorTextMuted}}
 				}},
 			),
 			core.Show{When: func() bool { return e().busy }, Then: func(cx *core.Scope) core.Node {
 				return core.View{Style: core.Style{Gap: 10, Padding: core.Symmetric(4, 4)}, Children: []core.Node{
-					core.Text{TestID: "player-explain-busy", ContentFunc: func() string { return locales.PlayerAsking(cx, computer(p)) }, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+					core.Text{TestID: "player-explain-busy", ContentFunc: func() string { return locales.PlayerAsking(cx, computer(p)) }, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 					skeleton(80), skeleton(95), skeleton(60),
 				}}
 			}},
 			core.Show{When: func() bool { return e().failed }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "player-explain-problem", ContentFunc: func() string { return problemText(cx, p, e().problem) }, LiveRegion: core.LiveRegionPolite, Style: look.Subhead, StyleFunc: ui.Colored(colors.Danger)}
+				return core.Text{TestID: "player-explain-problem", ContentFunc: func() string { return problemText(cx, p, e().problem) }, LiveRegion: core.LiveRegionPolite, Style: look.Subhead.Merge(core.Style{Color: core.ColorDanger})}
 			}},
 			core.Show{When: func() bool { x := e(); return ready() && len(x.answer.Sections) == 0 }, Then: func(cx *core.Scope) core.Node {
-				return card(core.Text{TestID: "player-explain-text", ContentFunc: func() string { return e().answer.Text }, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 15, LineHeight: 22}, StyleFunc: ui.Colored(colors.Text)})
+				return card(core.Text{TestID: "player-explain-text", ContentFunc: func() string { return e().answer.Text }, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 15, LineHeight: 22, Color: core.ColorText}})
 			}},
 			core.Show{When: ready, Then: func(cx *core.Scope) core.Node {
 				return core.View{Style: core.Style{Gap: 12}, Children: []core.Node{
@@ -673,7 +672,7 @@ func explainBody(cx *core.Scope, p *play, w *words, fx *fixer) core.Node {
 							look.Pill(cx, "player-explain-more", func() string { return locales.PlayerExplainMore(cx) }, w.expandExplain),
 						}}
 					}},
-					core.Text{TestID: "player-explain-note", ContentFunc: func() string { return locales.PlayerExplainOnlyBefore(cx) }, Style: look.Footnote.Merge(core.Style{Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)},
+					core.Text{TestID: "player-explain-note", ContentFunc: func() string { return locales.PlayerExplainOnlyBefore(cx) }, Style: look.Footnote.Merge(core.Style{Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})},
 					core.View{TestID: "player-explain-asked", Style: core.Style{Gap: 8}, Children: []core.Node{followUps}},
 					core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
 						ui.Input{TestID: "player-explain-ask", LabelFunc: func() string { return locales.PlayerExplainAskLabel(cx) }, Value: question.Get, OnChange: question.Set, OnSubmit: func(string) { send() },

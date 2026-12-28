@@ -19,15 +19,15 @@ import (
 	"kando/apps/kando/plugins/index"
 	"kando/apps/kando/plugins/script/signature"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
-// IndexKeyEnv is the environment variable the index key's secret is read from, the base64 of its seed as `go tool nsgo keygen` prints it: never a flag or a file argument, as nsgo's own NSGO_ROOT_KEY and NSGO_RELEASE_KEY, so the secret stays out of the shell's history and the process list.
+// IndexKeyEnv is the environment variable the index key's secret is read from, the base64 of its seed as `go tool nsgo-tsx keygen` prints it: never a flag or a file argument, as nsgo's own NSGO_ROOT_KEY and NSGO_RELEASE_KEY, so the secret stays out of the shell's history and the process list.
 const IndexKeyEnv = "KANDO_PLUGINS_INDEX_KEY"
 
 var (
 	// ErrNoIndexKey is IndexKeyEnv empty or not set.
-	ErrNoIndexKey = errors.New(IndexKeyEnv + " is not set: put the index key's secret (go tool nsgo keygen) in it")
+	ErrNoIndexKey = errors.New(IndexKeyEnv + " is not set: put the index key's secret (go tool nsgo-tsx keygen) in it")
 	// ErrWrongIndexKey is a secret in IndexKeyEnv that is not the index key Kando checks with: the index it signed would be refused by every Kando.
 	ErrWrongIndexKey = errors.New(IndexKeyEnv + " holds another key than the one Kando checks the index with (signature.IndexKey)")
 	// ErrNoPacks is a folder with no pack file in it.
@@ -45,11 +45,11 @@ type Checked struct {
 	SHA256 [sha256.Size]byte
 }
 
-// Trust opens the trust a script plugin's signature is verified with the first time it is called (signature.OpenTrust on the plugins folder root, trusting roots) and gives the same one after, so checking data packs alone opens none. With a revocation list (Revocations; nil for none) it gives the list to the trust it opened (pkg.Trust.UpdateRevocations), which saves it in root, so a package or a release key the list revokes is refused as Kando refuses it (signature.ErrRevoked); a list none of roots signed fails it. One goroutine at a time.
-func Trust(root string, roots signature.Roots, list *pkg.Revocations) func() (*pkg.Trust, error) {
-	var t *pkg.Trust
+// Trust opens the trust a script plugin's signature is verified with the first time it is called (signature.OpenTrust on the plugins folder root, trusting roots) and gives the same one after, so checking data packs alone opens none. With a revocation list (Revocations; nil for none) it gives the list to the trust it opened (nsgopkg.Trust.UpdateRevocations), which saves it in root, so a package or a release key the list revokes is refused as Kando refuses it (signature.ErrRevoked); a list none of roots signed fails it. One goroutine at a time.
+func Trust(root string, roots signature.Roots, list *nsgopkg.Revocations) func() (*nsgopkg.Trust, error) {
+	var t *nsgopkg.Trust
 	var err error
-	return func() (*pkg.Trust, error) {
+	return func() (*nsgopkg.Trust, error) {
 		if t == nil && err == nil {
 			t, err = signature.OpenTrust(root, roots)
 			if err == nil && list != nil {
@@ -63,7 +63,7 @@ func Trust(root string, roots signature.Roots, list *pkg.Revocations) func() (*p
 }
 
 // Revocations reads the revocation list at src, a file or an https address (signature.FetchRevocations, with client), for checking packs against it (Trust): nil and no error when an address answers 404, as Kando takes no list published. A file that does not exist is an error, not no list: the caller named it, so a wrong path never quietly turns the check off.
-func Revocations(src string, client *http.Client) (*pkg.Revocations, error) {
+func Revocations(src string, client *http.Client) (*nsgopkg.Revocations, error) {
 	if strings.Contains(src, "://") {
 		if err := plugins.CheckHTTPS(src); err != nil {
 			return nil, err
@@ -83,7 +83,7 @@ func Revocations(src string, client *http.Client) (*pkg.Revocations, error) {
 }
 
 // Check checks the pack at src, a pack file (a zip, whatever its extension) or a folder, as Kando installs it: a file is copied once into work, hashed as it is copied, and the copy is staged (plugins.Stage, which runs plugins.Validate) in a folder of work, so a file changing while it is read cannot be listed with another's hash; a script plugin's signature is then verified against roots with the trust trust opens (Trust), which only a script plugin opens. work is a folder the caller removes; Check leaves its copies there.
-func Check(src, work string, trust func() (*pkg.Trust, error), roots signature.Roots) (Checked, error) {
+func Check(src, work string, trust func() (*nsgopkg.Trust, error), roots signature.Roots) (Checked, error) {
 	info, err := os.Stat(src)
 	if err != nil {
 		return Checked{}, err
@@ -161,11 +161,11 @@ func IndexKey(secret, public string) (ed25519.PrivateKey, error) {
 	if strings.TrimSpace(secret) == "" {
 		return nil, ErrNoIndexKey
 	}
-	key, err := pkg.DecodeSecretKey(secret)
+	key, err := nsgopkg.DecodeSecretKey(secret)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", IndexKeyEnv, err)
 	}
-	if want, err := pkg.DecodePublicKey(public); err != nil || !want.Equal(key.Public()) {
+	if want, err := nsgopkg.DecodePublicKey(public); err != nil || !want.Equal(key.Public()) {
 		return nil, ErrWrongIndexKey
 	}
 	return key, nil
@@ -198,7 +198,7 @@ func IndexFiles(folder string) ([]string, error) {
 }
 
 // Index is the community index of the pack files in folder (IndexFiles), made at generated: each file checked as Kando installs it (Check), a script plugin against roots, which only a plugin certified by the official root passes (official or verified; a developer key's is refused), and against the revocation list list (Revocations; nil for none), so a pack it revokes is never listed, and listed (index.Entry) as downloaded from base, an https address, followed by its file's name. One pack that does not pass stops it, naming the file, so an index never leaves out a pack its publisher meant to list without saying so; so does an id listed twice. The entries are sorted by id; the caller signs the index (index.Sign).
-func Index(folder, base string, generated time.Time, roots signature.Roots, list *pkg.Revocations) (index.Index, error) {
+func Index(folder, base string, generated time.Time, roots signature.Roots, list *nsgopkg.Revocations) (index.Index, error) {
 	if base == "" {
 		return index.Index{}, errors.New("no base address: give the https address the pack files are published under")
 	}

@@ -27,7 +27,7 @@ func (p shortcuts) Render(cx *core.Scope) core.Node {
 			return locales.SettingsShortcutsPresetNote(cx, presetName(cx, preset))
 		}
 		return locales.SettingsShortcutsNote(cx)
-	}), Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 4)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+	}), Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 4), Color: core.ColorTextMuted}}
 	// found is the rows the search finds, so the list is built again only when they change, not after every change of the app's state, and not while the field keeps the focus.
 	found := core.NewMemoFunc(cx, live.Func(a, func() []Shortcut {
 		var rows []Shortcut
@@ -73,9 +73,8 @@ func presetName(cx *core.Scope, preset string) string {
 
 // shortcutGroups lists rows under their groups' labels, in the order the groups first come, or says that the search found none.
 func shortcutGroups(cx *core.Scope, rows []Shortcut) core.Node {
-	colors := ui.ColorsOf(cx)
 	if len(rows) == 0 {
-		return core.Text{Content: locales.SettingsShortcutsNone(cx), Style: core.Style{FontSize: 12, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{Content: locales.SettingsShortcutsNone(cx), Style: core.Style{FontSize: 12, Padding: core.Symmetric(0, 12), Color: core.ColorTextMuted}}
 	}
 	groups, order := map[string][]Shortcut{}, []string{}
 	for _, row := range rows {
@@ -93,7 +92,7 @@ func shortcutGroups(cx *core.Scope, rows []Shortcut) core.Node {
 			}
 			lines = append(lines, core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(36), Padding: core.Symmetric(4, 14), Gap: 10, AlignItems: core.AlignCenter},
 				Children: []core.Node{
-					core.Text{Content: row.Label, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{Content: row.Label, Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorText}},
 					keycap(cx, hotkey.Label(cx, row.Key)),
 				}})
 		}
@@ -109,7 +108,7 @@ func keycap(cx *core.Scope, keys string) core.Node {
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Shade(0.05), Shadows: []core.BoxShadow{{Offset: core.Point{Y: -1}, Color: k.Shade(0.08), Inset: true}}}
 		},
-		Children: []core.Node{core.Text{Content: keys, MaxLines: 1, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}}}
+		Children: []core.Node{core.Text{Content: keys, MaxLines: 1, Style: core.Style{FontSize: 12, Color: core.ColorText}}}}
 }
 
 // shortcutMatches reports whether the search query finds row, as the command palette finds a command (hotkey.Match): every word of it in what the row does, its group or its keys as the page writes them, ignoring case.

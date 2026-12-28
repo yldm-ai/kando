@@ -66,7 +66,6 @@ type doneHeading struct {
 // Render implements core.Node.
 func (h doneHeading) Render(cx *core.Scope) core.Node {
 	a := h.a
-	colors := ui.ColorsOf(cx)
 	// The top bar names the source the page shows, so the heading is only how many films it holds.
 	count := func() string { return locales.FilmsGridCount(cx, len(h.done())) }
 	// Past one film shown without a translation, as those made before an AI service was set up, the heading offers to translate them all at once while a service is set up to do it, as 处理中 offers Retry All; a single one has its own 翻译.
@@ -82,7 +81,7 @@ func (h doneHeading) Render(cx *core.Scope) core.Node {
 	}}
 	return core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignCenter}, Children: []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
-			heading(2, core.Text{ContentFunc: count, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Muted)}),
+			heading(2, core.Text{ContentFunc: count, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, Color: core.ColorTextMuted}}),
 		}},
 		translateAll,
 		// With a single film there is nothing to order, and the sort button stays away.
@@ -93,11 +92,10 @@ func (h doneHeading) Render(cx *core.Scope) core.Node {
 
 // sectionTitle is the heading of a part of the shelf with a dimmed note after it on the same baseline.
 func sectionTitle(cx *core.Scope, title, note func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, Height: core.Pt(26), Gap: 10, AlignItems: core.AlignBaseline}, Children: []core.Node{
-		heading(2, core.Text{ContentFunc: title, Style: core.Style{FontSize: 19, FontWeight: ui.Bold, LetterSpacing: -0.2}, StyleFunc: ui.Colored(colors.Text)}),
+		heading(2, core.Text{ContentFunc: title, Style: core.Style{FontSize: 19, FontWeight: ui.Bold, LetterSpacing: -0.2, Color: core.ColorText}}),
 		core.Show{When: func() bool { return note() != "" }, Then: func(*core.Scope) core.Node {
-			return core.Text{ContentFunc: note, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{ContentFunc: note, Style: core.Style{FontSize: 12, Color: core.ColorTextMuted}}
 		}},
 	}}
 }
@@ -148,7 +146,7 @@ func (d doneCard) Render(cx *core.Scope) core.Node {
 		Selected:  selected,
 		OnPress:   live.On(a, func(e core.PressEvent) { pressPoster(cx, a, item(), d.done(), e) }),
 		Style: core.Style{Width: core.Pct(100), AspectRatio: 16.0 / 9, CornerRadius: 13, BorderWidth: 0.5, OutlineOffset: 3,
-			Shadows: posterShadow, Cursor: core.CursorDefault, Hover: &core.Style{Shadows: posterLifted, Transform: core.Transform{Scale: 1.015}}, FocusVisible: ui.FocusRing(cx, 2)},
+			Shadows: posterShadow, Cursor: core.CursorDefault, Hover: &core.Style{Shadows: posterLifted, Transform: core.Transform{Scale: 1.015}}, FocusVisible: ui.FocusRing(2)},
 		StyleFunc: func() core.Style {
 			style := core.Style{Background: k.Thumb(), BorderColor: k.Shade(0.1)}
 			if selected() {
@@ -175,7 +173,7 @@ func (d doneCard) Render(cx *core.Scope) core.Node {
 	// The title under the poster may be cut short; the tooltip names the film in full, and says where its video is when it was moved to a storage location.
 	tip := ui.Tooltip{TextFunc: storedTip(cx, name, stored), Trigger: poster, Style: core.Style{Width: core.Pct(100)}}
 	meta := core.Text{ContentFunc: live.Func(a, func() string { return doneMeta(locales.For(cx), item()) }), MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-		Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)}
+		Style: core.Style{FontSize: 12, Color: core.ColorTextMuted}}
 	missing := core.Show{When: func() bool { return item().JobID != "" && item().Untranslated > 0 }, Then: func(*core.Scope) core.Node {
 		return untranslatedActions{a: a, item: item}
 	}}
@@ -186,7 +184,7 @@ func (d doneCard) Render(cx *core.Scope) core.Node {
 	}}
 	caption := core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignStart}, Children: []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
-			core.Text{ContentFunc: name, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: name, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, LineHeight: 17, Color: core.ColorText}},
 			meta,
 			missing,
 			makeSubs,
@@ -248,7 +246,6 @@ type untranslatedActions struct {
 // Render implements core.Node.
 func (u untranslatedActions) Render(cx *core.Scope) core.Node {
 	a, item := u.a, u.item
-	colors := ui.ColorsOf(cx)
 	none := func() bool { return item().TranslationErr != "" }
 	hint := live.Memo(cx, a, func() [2]string {
 		if !none() {
@@ -259,7 +256,7 @@ func (u untranslatedActions) Render(cx *core.Scope) core.Node {
 	})
 	reason := core.Show{When: func() bool { return hint()[0] != "" }, Then: func(*core.Scope) core.Node {
 		return core.Text{TestID: "film-translation-reason", ContentFunc: func() string { return hint()[0] }, MaxLines: 2, EllipsizeMode: core.EllipsizeTail,
-			Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)}
+			Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}}
 	}}
 	translate := core.Dynamic(func(cx *core.Scope) core.Node {
 		label, testID := locales.FilmsTranslateMissing, "film-translate-missing"
@@ -400,11 +397,11 @@ func (m moreButton) Render(cx *core.Scope) core.Node {
 		},
 		Expanded: open.Get,
 		OnPress:  press,
-		Style:    core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 13, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
+		Style:    core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 13, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() core.Style {
 			return core.Style{Hover: &core.Style{Background: k.Shade(0.06)}, Active: &core.Style{Background: k.Shade(0.08)}}
 		},
-		Children: []core.Node{core.Icon{SVG: moreIcon, Style: core.Style{Width: core.Pt(14), Height: core.Pt(4)}, StyleFunc: ui.Colored(k.Strong)}},
+		Children: []core.Node{core.Icon{SVG: moreIcon, Style: core.Style{Width: core.Pt(14), Height: core.Pt(4), Color: theme.ColorStrong}}},
 	}
 	return core.View{Ref: place, Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{button}}
 }

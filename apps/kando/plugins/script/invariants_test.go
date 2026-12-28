@@ -12,7 +12,7 @@ import (
 )
 
 // tsxPath is the import path of NSGo's TSX runtime.
-const tsxPath = "github.com/nsgo-dev/nsgo/tsx"
+const tsxPath = "github.com/nsgo-dev/nsgo-tsx/pkg/tsx"
 
 // TestScriptRuntimeEntrances scans every Go file of the repository, tests included, for the ways into tsx that would run code with more than a plugin is granted (docs/plugin-system.md 3.3, 9): tsx.Sandboxed, which with neither capabilities nor grant runs a bundle with the app's own authority, file:// included, appears nowhere, developer mode included; tsx.View, whose sandbox fills a nil grant with what the package declares, appears only in this package's own code, each time as a literal whose Sandbox is Sandbox's (a panel's view, Runner.Panel), never probeSandbox's nor one written out, rendered where it is made (tsx.View{…}.Render), so no field of it is set after it was checked; and tsx.Load appears only in this package's own code, each time with the sandbox of Sandbox or probeSandbox, whose grants are made from nothing.
 func TestScriptRuntimeEntrances(t *testing.T) {

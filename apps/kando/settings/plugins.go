@@ -138,15 +138,14 @@ type Plugins struct{ App PluginsApp }
 // Render implements core.Node.
 func (p Plugins) Render(cx *core.Scope) core.Node {
 	a := p.App
-	colors := ui.ColorsOf(cx)
 	busy := live.Func(a, a.PluginsBusy)
 	install := form.Button{Text: locales.SettingsPluginsInstall(cx), TestID: "settings-plugins-install", Disabled: busy, OnPress: live.Do(a, a.PickPluginFile)}
 	reveal := form.Button{Text: locales.SettingsPluginsShowFolder(cx, desktop.Platform(cx)), TestID: "settings-plugins-folder", OnPress: live.Do(a, a.ShowPluginsFolder)}
 	note := core.Show{When: live.Func(a, func() bool { return a.PluginsNote() != "" }), Then: func(cx *core.Scope) core.Node {
-		return core.Text{ContentFunc: live.Func(a, a.PluginsNote), TestID: "settings-plugins-note", Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Danger)}
+		return core.Text{ContentFunc: live.Func(a, a.PluginsNote), TestID: "settings-plugins-note", Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 12), Color: core.ColorDanger}}
 	}}
 	failed := core.Show{When: live.Func(a, func() bool { return a.PluginsErr() != "" }), Then: func(cx *core.Scope) core.Node {
-		return core.Text{ContentFunc: live.Func(a, a.PluginsErr), TestID: "settings-plugins-error", Selectable: core.SelectableOn, Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Danger)}
+		return core.Text{ContentFunc: live.Func(a, a.PluginsErr), TestID: "settings-plugins-error", Selectable: core.SelectableOn, Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Symmetric(0, 12), Color: core.ColorDanger}}
 	}}
 	dragOver := core.NewSignal(cx, false)
 	k := theme.Of(cx)
@@ -199,7 +198,6 @@ func (l pluginList) Render(cx *core.Scope) core.Node {
 	// open is the pack whose details show under its row, asking the one whose uninstall waits to be confirmed; "" for none.
 	open := core.NewSignal(cx, "")
 	asking := core.NewSignal(cx, "")
-	colors := ui.ColorsOf(cx)
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		if keys.Get() == "" {
 			card := form.Card(form.Row{Title: locales.SettingsPluginsNone(cx), Subtitle: locales.SettingsPluginsNoneHint(cx), NoGroup: true, TestID: "settings-plugins-none"})
@@ -231,7 +229,7 @@ func (l pluginList) Render(cx *core.Scope) core.Node {
 			// The sites of site packs are known to the toolbar's 下载视频 alone, which the group says under it.
 			if kind == plugins.KindSite && len(groups) > before {
 				groups = append(groups, core.Text{Content: locales.SettingsPluginsSitesNote(cx), TestID: "settings-plugins-sites-note",
-					Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Edges{Top: 6, Right: 12, Left: 12}}, StyleFunc: ui.Colored(colors.Muted)})
+					Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Edges{Top: 6, Right: 12, Left: 12}, Color: core.ColorTextMuted}})
 			}
 		}
 		// A missing pack's kind is not known, as it was read from its folder: those are listed after the others, under a heading of their own.
@@ -243,7 +241,6 @@ func (l pluginList) Render(cx *core.Scope) core.Node {
 // pluginRow is the row of the pack item gives: its name with 本地 after it over its version and author, or over 未安装 when it is missing; a dictionary's buttons that move it up and down among the dictionaries, enabled as item says now; its switch and 详情, or 移除 for a missing one; and under it, while open names it, its details (pluginDetail). The rest is what the pack was as the row was built, as the list is built again when a pack changes.
 func pluginRow(cx *core.Scope, a PluginsApp, item func() PluginRow, open, asking *core.Signal[string]) core.Node {
 	r := item()
-	colors := ui.ColorsOf(cx)
 	id := r.Pack.ID
 	name := pluginName(cx, r.Pack)
 	subtitle := locales.SettingsPluginsVersion(cx, r.Pack.Version)
@@ -264,12 +261,12 @@ func pluginRow(cx *core.Scope, a PluginsApp, item func() PluginRow, open, asking
 		})
 	}
 	title := core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter}, Children: []core.Node{
-		core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 		form.Badge(pluginSourceBadge(cx, r.Pack)),
 	}}
 	titles := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 		title,
-		core.Text{ContentFunc: subtitleFunc, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: subtitleFunc, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, LineHeight: 16, Color: core.ColorTextMuted}},
 	}}
 	var trailing []core.Node
 	if r.Missing {
@@ -321,11 +318,10 @@ func pluginRow(cx *core.Scope, a PluginsApp, item func() PluginRow, open, asking
 // pluginDetail is what the pack in r is, under its row: its description, what it adds, its license, homepage, id and the start of its hash, the credit its license asks for, a site pack's checkboxes that allow each of its domains, a task's daily budget of tokens and what it spent today, and 卸载…, which asks first, under it, with 卸载 and 取消.
 func pluginDetail(cx *core.Scope, a PluginsApp, r PluginRow, name string, asking *core.Signal[string]) core.Node {
 	colors := ui.ColorsOf(cx)
-	k := theme.Of(cx)
 	lang := i18n.Language(cx)
 	id := r.Pack.ID
 	text := func(s string, color func() core.Color) core.Node {
-		return core.Text{Content: s, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(color)}
+		return core.Text{Content: s, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: func() core.Style { return core.Style{Color: color()} }}
 	}
 	var lines []core.Node
 	if d := r.Pack.Description.In(lang); d != "" {
@@ -369,10 +365,10 @@ func pluginDetail(cx *core.Scope, a PluginsApp, r PluginRow, name string, asking
 		done := func() { asking.Set("") }
 		return core.View{Role: core.RoleGroup, Label: locales.SettingsPluginsUninstallTitle(cx, name), TestID: "settings-plugins-uninstall-ask-" + id,
 			Style: core.Style{Gap: 4, Margin: core.Edges{Top: 6}}, Children: []core.Node{
-				core.Text{Content: locales.SettingsPluginsUninstallTitle(cx, name), Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{Content: locales.SettingsPluginsUninstallTitle(cx, name), Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold, Color: core.ColorText}},
 				text(locales.SettingsPluginsUninstallMessage(cx), colors.Muted),
 				core.View{Style: core.Style{Direction: core.Row, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
-					ui.Button{Text: locales.SettingsPluginsUninstallConfirm(cx), Color: colors.Danger, Size: ui.SizeSmall, TestID: "settings-plugins-uninstall-confirm-" + id,
+					ui.Button{Text: locales.SettingsPluginsUninstallConfirm(cx), Variant: ui.ButtonDanger, Size: ui.SizeSmall, TestID: "settings-plugins-uninstall-confirm-" + id,
 						OnPress: live.Do(a, func() {
 							done()
 							a.UninstallPlugin(id)
@@ -383,14 +379,12 @@ func pluginDetail(cx *core.Scope, a PluginsApp, r PluginRow, name string, asking
 	}}
 	lines = append(lines, confirm)
 	return core.View{TestID: "settings-plugins-detail-" + id,
-		Style:     core.Style{FlexShrink: core.NoShrink, Gap: 3, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
-		StyleFunc: ui.Filled(k.Tile), Children: lines}
+		Style: core.Style{FlexShrink: core.NoShrink, Gap: 3, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10, Background: theme.ColorTile}, Children: lines}
 }
 
 // pluginSites is the checkboxes of a site pack's domains, under their heading, one for each, which allow it on its own: checked reports whether domain is ticked now, set ticks or unticks it, and each box's test ID is prefix followed by its domain. They are off while an install, a removal or a save runs.
 func pluginSites(cx *core.Scope, a PluginsApp, domains []string, prefix string, checked func(domain string) bool, set func(domain string, on bool)) core.Node {
-	colors := ui.ColorsOf(cx)
-	rows := []core.Node{core.Text{Content: locales.SettingsPluginsSitesAllowed(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)}}
+	rows := []core.Node{core.Text{Content: locales.SettingsPluginsSitesAllowed(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Color: core.ColorText}}}
 	for _, domain := range domains {
 		rows = append(rows, ui.Checkbox{Text: domain, Label: locales.SettingsPluginsSiteAllowLabel(cx, domain), TestID: prefix + domain,
 			Checked:  live.Func(a, func() bool { return checked(domain) }),
@@ -402,7 +396,6 @@ func pluginSites(cx *core.Scope, a PluginsApp, domains []string, prefix string, 
 
 // pluginBudget is a task pack's daily budget of tokens, which the user sets, with what it spent today beside it; both read the pack's row as it is now.
 func pluginBudget(cx *core.Scope, a PluginsApp, id, name string) core.Node {
-	colors := ui.ColorsOf(cx)
 	row := live.Func(a, func() PluginRow {
 		for _, r := range a.PluginRows() {
 			if r.Pack.ID == id {
@@ -417,10 +410,10 @@ func pluginBudget(cx *core.Scope, a PluginsApp, id, name string) core.Node {
 		OnChange: live.On(a, func(v float64) { a.SetPluginBudget(id, int(v)) }),
 		Style:    core.Style{Width: core.Pt(110)}}
 	return core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, Margin: core.Edges{Top: 4}}, Children: []core.Node{
-		core.Text{Content: locales.SettingsPluginsTaskBudget(cx), Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: locales.SettingsPluginsTaskBudget(cx), Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorText}},
 		input,
 		core.Text{TestID: "settings-plugins-spent-" + id, ContentFunc: func() string { return locales.SettingsPluginsTaskSpent(cx, row().Spent) },
-			Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
+			Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted}},
 	}}
 }
 
@@ -491,7 +484,6 @@ func (d PluginInstallDialog) Render(cx *core.Scope) core.Node {
 
 // pluginInstallDialog is the dialog of the confirmation in.
 func pluginInstallDialog(cx *core.Scope, a PluginsApp, in PluginInstall, cancel func()) core.Node {
-	colors := ui.ColorsOf(cx)
 	onOpen := func(open bool, _ base.Reason) {
 		if !open {
 			cancel()
@@ -505,11 +497,11 @@ func pluginInstallDialog(cx *core.Scope, a PluginsApp, in PluginInstall, cancel 
 	p := in.Pack
 	name := pluginName(cx, p)
 	facts := func(s string) core.Node {
-		return core.Text{Content: s, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{Content: s, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}}
 	}
 	var children []core.Node
 	if in.Detail != "" {
-		children = append(children, core.Text{Content: in.Detail, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)})
+		children = append(children, core.Text{Content: in.Detail, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}})
 	}
 	switch {
 	case in.Script != nil:
@@ -534,7 +526,7 @@ func pluginInstallDialog(cx *core.Scope, a PluginsApp, in PluginInstall, cancel 
 		version = locales.SettingsPluginsVersion(cx, p.Version)
 	}
 	if p.Kind == plugins.KindTask {
-		children = append(children, core.Text{Content: locales.SettingsPluginsTaskInstallNote(cx, in.Budget), Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)})
+		children = append(children, core.Text{Content: locales.SettingsPluginsTaskInstallNote(cx, in.Budget), Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorText}})
 	}
 	children = append(children, facts(version), facts(locales.SettingsPluginsLicense(cx, p.License)), facts(locales.SettingsPluginsIdentity(cx, p.ID, shortHash(p.Hash))))
 	if in.Replaces != "" {

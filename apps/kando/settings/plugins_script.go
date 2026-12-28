@@ -153,7 +153,7 @@ func pluginScriptDetailIn(cx *core.Scope, a PluginsApp, r PluginRow) []core.Node
 	id := r.Pack.ID
 	note := func(text func() string, color func() core.Color, testID string) core.Node {
 		return core.Show{When: func() bool { return text() != "" }, Then: func(*core.Scope) core.Node {
-			return core.Text{ContentFunc: text, TestID: testID, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(color)}
+			return core.Text{ContentFunc: text, TestID: testID, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: func() core.Style { return core.Style{Color: color()} }}
 		}}
 	}
 	row := func() PluginScript { s, _ := pluginScriptRow(a, id); return s }
@@ -176,14 +176,14 @@ func pluginScriptDetailIn(cx *core.Scope, a PluginsApp, r PluginRow) []core.Node
 				rows = append(rows, pluginPermRow(cx, a, id, p))
 				// What the network's rules cannot narrow is said right under them.
 				if p.ID == PluginNetworkPerm && r.Script.Unscoped != "" {
-					rows = append(rows, core.Text{Content: locales.SettingsPluginsUnscoped(cx, r.Script.Unscoped), TestID: "settings-plugins-unscoped-" + id, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Warn)})
+					rows = append(rows, core.Text{Content: locales.SettingsPluginsUnscoped(cx, r.Script.Unscoped), TestID: "settings-plugins-unscoped-" + id, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorWarning}})
 				}
 			}
 		}
 		if len(rows) == 0 {
 			continue
 		}
-		nodes = append(nodes, core.Text{Content: pluginPermGroupTitle(cx, group), TestID: "settings-plugins-group-" + id + "-" + strconv.Itoa(int(group)), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 6}}, StyleFunc: ui.Colored(colors.Text)})
+		nodes = append(nodes, core.Text{Content: pluginPermGroupTitle(cx, group), TestID: "settings-plugins-group-" + id + "-" + strconv.Itoa(int(group)), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 6}, Color: core.ColorText}})
 		nodes = append(nodes, rows...)
 	}
 	nodes = append(nodes,
@@ -194,27 +194,27 @@ func pluginScriptDetailIn(cx *core.Scope, a PluginsApp, r PluginRow) []core.Node
 			return ""
 		}), colors.Danger, "settings-plugins-risky-"+id),
 		note(live.Func(a, func() string { return row().Conflicts }), colors.Warn, "settings-plugins-conflicts-"+id),
-		core.Text{Content: locales.SettingsPluginsResidual(cx), TestID: "settings-plugins-residual-" + id, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{Content: locales.SettingsPluginsResidual(cx), TestID: "settings-plugins-residual-" + id, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}},
 	)
 	if len(r.Script.Adds) > 0 {
-		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsAdds(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 6}}, StyleFunc: ui.Colored(colors.Text)})
+		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsAdds(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 6}, Color: core.ColorText}})
 		for _, add := range r.Script.Adds {
-			nodes = append(nodes, core.Text{Content: "· " + add, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)})
+			nodes = append(nodes, core.Text{Content: "· " + add, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorText}})
 		}
 	}
 	if len(r.Script.Credentials) > 0 {
-		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsCredentials(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 6}}, StyleFunc: ui.Colored(colors.Text)})
+		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsCredentials(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 6}, Color: core.ColorText}})
 		for _, c := range r.Script.Credentials {
 			nodes = append(nodes, pluginCredentialRow(cx, a, id, c)...)
 		}
 		if r.Script.SharedKeys {
-			nodes = append(nodes, core.Text{Content: locales.SettingsPluginsSharedKeys(cx), TestID: "settings-plugins-shared-keys-" + id, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Warn)})
+			nodes = append(nodes, core.Text{Content: locales.SettingsPluginsSharedKeys(cx), TestID: "settings-plugins-shared-keys-" + id, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorWarning}})
 		}
 	}
 	// A secret setting a plugin was installed with has no field: no host call ever used one, and Kando only keeps its key to remove it with the plugin (plugins.Setting.LegacySecret).
 	drawn := slices.DeleteFunc(slices.Clone(r.Pack.Settings), plugins.Setting.LegacySecret)
 	if len(drawn) > 0 {
-		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsSettings(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 6}}, StyleFunc: ui.Colored(colors.Text)})
+		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsSettings(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 6}, Color: core.ColorText}})
 		for _, s := range drawn {
 			nodes = append(nodes, pluginSettingRow(cx, a, id, s))
 		}
@@ -240,8 +240,7 @@ func pluginPermGroupTitle(cx *core.Scope, group plugins.PermGroup) string {
 
 // pluginPermRow is the line of the permission p of the plugin id: what it lets the plugin do, 可选 for one it can do without, and the switch that grants it, which reads whether it is granted now; a permission that needs no grant has none.
 func pluginPermRow(cx *core.Scope, a PluginsApp, id string, p PluginPerm) core.Node {
-	colors := ui.ColorsOf(cx)
-	texts := []core.Node{core.Text{Content: p.Text, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)}}
+	texts := []core.Node{core.Text{Content: p.Text, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1), Color: core.ColorText}}}
 	if p.Optional {
 		texts = append(texts, form.Badge(locales.SettingsPluginsOptional(cx)))
 	}
@@ -260,7 +259,6 @@ func pluginPermRow(cx *core.Scope, a PluginsApp, id string, p PluginPerm) core.N
 
 // pluginSettingRow is the field of the plugin id's declared setting s: a switch, a menu of its choices, a field for a number or a text.
 func pluginSettingRow(cx *core.Scope, a PluginsApp, id string, s plugins.Setting) core.Node {
-	colors := ui.ColorsOf(cx)
 	lang := i18n.Language(cx)
 	title := s.Title.In(lang)
 	testID := "settings-plugins-setting-" + id + "-" + s.Key
@@ -295,24 +293,23 @@ func pluginSettingRow(cx *core.Scope, a PluginsApp, id string, s plugins.Setting
 			OnChange: live.On(a, func(text string) { a.SetPluginValue(id, s.Key, text) })}
 	}
 	return core.View{Role: core.RoleGroup, Label: title, Style: core.Style{Direction: core.Row, Gap: 10, MinHeight: core.Pt(32), AlignItems: core.AlignCenter}, Children: []core.Node{
-		core.Text{Content: title, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: title, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 		field,
 	}}
 }
 
 // pluginCredentialRow is the field of the plugin id's credential c, which Kando keeps in the system's secure store, with the hosts it is only sent to written over it, and the warning of hosts that are not the service's, if any.
 func pluginCredentialRow(cx *core.Scope, a PluginsApp, id string, c PluginCredential) []core.Node {
-	colors := ui.ColorsOf(cx)
 	testID := "settings-plugins-credential-" + id + "-" + strings.TrimPrefix(c.Key, "credential.")
 	out := []core.Node{
 		core.View{Role: core.RoleGroup, Label: c.Title, Style: core.Style{Direction: core.Row, Gap: 10, MinHeight: core.Pt(32), AlignItems: core.AlignCenter}, Children: []core.Node{
-			core.Text{Content: c.Title, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{Content: c.Title, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 			pluginSecretField(cx, a, id, c.Key, c.Title, testID),
 		}},
-		core.Text{Content: locales.SettingsPluginsCredentialHosts(cx, c.Hosts), TestID: testID + "-hosts", Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{Content: locales.SettingsPluginsCredentialHosts(cx, c.Hosts), TestID: testID + "-hosts", Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}},
 	}
 	if c.Warning != "" {
-		out = append(out, core.Text{Content: c.Warning, TestID: testID + "-warning", Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Danger)})
+		out = append(out, core.Text{Content: c.Warning, TestID: testID + "-warning", Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorDanger}})
 	}
 	return out
 }
@@ -344,7 +341,7 @@ func pluginSecretField(cx *core.Scope, a PluginsApp, id, key, title, testID stri
 func pluginScriptInstall(cx *core.Scope, s PluginScript) []core.Node {
 	colors := ui.ColorsOf(cx)
 	line := func(text string, color func() core.Color) core.Node {
-		return core.Text{Content: text, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(color)}
+		return core.Text{Content: text, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: func() core.Style { return core.Style{Color: color()} }}
 	}
 	var source string
 	switch s.Source {
@@ -367,7 +364,7 @@ func pluginScriptInstall(cx *core.Scope, s PluginScript) []core.Node {
 			}
 			lines = append(lines, line("· "+p.Text, colors.Text))
 			if p.ID == PluginNetworkPerm && s.Unscoped != "" {
-				lines = append(lines, core.Text{Content: locales.SettingsPluginsUnscoped(cx, s.Unscoped), TestID: "plugins-install-unscoped", Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Warn)})
+				lines = append(lines, core.Text{Content: locales.SettingsPluginsUnscoped(cx, s.Unscoped), TestID: "plugins-install-unscoped", Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorWarning}})
 			}
 		}
 		if len(lines) == 0 {
@@ -377,28 +374,28 @@ func pluginScriptInstall(cx *core.Scope, s PluginScript) []core.Node {
 		if optional {
 			heading = locales.SettingsPluginsWantsOptional(cx)
 		}
-		nodes = append(nodes, core.Text{Content: heading, Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 4}}, StyleFunc: ui.Colored(colors.Text)})
+		nodes = append(nodes, core.Text{Content: heading, Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 4}, Color: core.ColorText}})
 		nodes = append(nodes, lines...)
 	}
 	if len(s.Adds) > 0 {
-		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsAdds(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 4}}, StyleFunc: ui.Colored(colors.Text)})
+		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsAdds(cx), Role: core.RoleHeader, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Margin: core.Edges{Top: 4}, Color: core.ColorText}})
 		for _, add := range s.Adds {
 			nodes = append(nodes, line("· "+add, colors.Text))
 		}
 	}
 	for _, c := range s.Credentials {
-		nodes = append(nodes, core.Text{Content: c.Title + " · " + locales.SettingsPluginsCredentialHosts(cx, c.Hosts), TestID: "plugins-install-credential-" + strings.TrimPrefix(c.Key, "credential."), Style: core.Style{FontSize: 12, LineHeight: 17, Margin: core.Edges{Top: 4}}, StyleFunc: ui.Colored(colors.Text)})
+		nodes = append(nodes, core.Text{Content: c.Title + " · " + locales.SettingsPluginsCredentialHosts(cx, c.Hosts), TestID: "plugins-install-credential-" + strings.TrimPrefix(c.Key, "credential."), Style: core.Style{FontSize: 12, LineHeight: 17, Margin: core.Edges{Top: 4}, Color: core.ColorText}})
 		if c.Warning != "" {
 			nodes = append(nodes, line(c.Warning, colors.Danger))
 		}
 	}
 	if s.SharedKeys {
-		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsSharedKeys(cx), TestID: "plugins-install-shared-keys", Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Warn)})
+		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsSharedKeys(cx), TestID: "plugins-install-shared-keys", Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorWarning}})
 	}
 	if s.Risky {
-		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsRisky(cx), TestID: "plugins-install-risky", Style: core.Style{FontSize: 12, LineHeight: 17, Margin: core.Edges{Top: 4}}, StyleFunc: ui.Colored(colors.Danger)})
+		nodes = append(nodes, core.Text{Content: locales.SettingsPluginsRisky(cx), TestID: "plugins-install-risky", Style: core.Style{FontSize: 12, LineHeight: 17, Margin: core.Edges{Top: 4}, Color: core.ColorDanger}})
 	}
-	nodes = append(nodes, core.Text{Content: locales.SettingsPluginsResidual(cx), TestID: "plugins-install-residual", Style: core.Style{FontSize: 12, LineHeight: 17, Margin: core.Edges{Top: 4}}, StyleFunc: ui.Colored(colors.Muted)})
+	nodes = append(nodes, core.Text{Content: locales.SettingsPluginsResidual(cx), TestID: "plugins-install-residual", Style: core.Style{FontSize: 12, LineHeight: 17, Margin: core.Edges{Top: 4}, Color: core.ColorTextMuted}})
 	nodes = append(nodes, line(locales.SettingsPluginsScriptStaysOff(cx), colors.Muted))
 	return nodes
 }

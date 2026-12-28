@@ -140,7 +140,6 @@ type locationDialog struct{ a App }
 func (d locationDialog) Render(cx *core.Scope) core.Node {
 	a := d.a
 	return core.Show{When: live.Func(a, a.LocationEditing), Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		kind := live.Memo(cx, a, func() string { return a.LocationDraft().Kind })
 		status := core.NewMemo(cx, live.Func(a, func() Status { return a.LocationStatus("") }))
 		problem := live.Func(a, a.LocationProblem)
@@ -175,7 +174,7 @@ func (d locationDialog) Render(cx *core.Scope) core.Node {
 					test,
 					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
 						core.Show{When: func() bool { return problem() != "" }, Then: func(*core.Scope) core.Node {
-							return core.Text{TestID: "location-dialog-problem", ContentFunc: problem, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Danger)}
+							return core.Text{TestID: "location-dialog-problem", ContentFunc: problem, Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorDanger}}
 						}},
 						core.Show{When: func() bool { return problem() == "" }, Then: func(cx *core.Scope) core.Node {
 							return statusLine(cx, "location-dialog-status", status.Get, core.Edges{})
@@ -291,9 +290,8 @@ func hostKeyRow(cx *core.Scope, a App) core.Node {
 		}
 		return locales.AccountLocationHostKeyNone(cx)
 	}
-	colors := ui.ColorsOf(cx)
 	shown := core.Text{TestID: "location-hostkey", ContentFunc: value, Selectable: core.SelectableOn, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle,
-		Style: core.Style{FontFamily: ui.Mono, FontSize: 11, Width: core.Pt(300)}, StyleFunc: ui.Colored(colors.Muted)}
+		Style: core.Style{FontFamily: ui.Mono, FontSize: 11, Width: core.Pt(300), Color: core.ColorTextMuted}}
 	return row(func() string { return locales.AccountLocationHostKey(cx) }, hint, shown)
 }
 
@@ -310,7 +308,6 @@ func (d locationAlert) Render(cx *core.Scope) core.Node {
 	return core.Show{When: func() bool { return kind.Get() != AlertNone }, Then: func(cx *core.Scope) core.Node {
 		// Each question has its own actions, so the alert is built again for another question; the words follow the language and the location asked about through their bindings.
 		return core.Dynamic(func(cx *core.Scope) core.Node {
-			colors := ui.ColorsOf(cx)
 			cancel := ui.AlertAction{TextFunc: func() string { return locales.AccountLocationCancel(cx) }, Variant: ui.ButtonSecondary, Role: core.AlertCancel, Default: true, OnPress: no, TestID: "location-alert-cancel"}
 			// Escape runs Cancel, the action of role core.AlertCancel.
 			dialog := ui.AlertDialog{Open: func() bool { return true }}
@@ -325,7 +322,7 @@ func (d locationAlert) Render(cx *core.Scope) core.Node {
 					}
 					return locales.AccountLocationRemoveMessage(cx)
 				}
-				dialog.Actions = []ui.AlertAction{cancel, {TextFunc: func() string { return locales.AccountLocationRemoveButton(cx) }, Color: colors.Danger, Role: core.AlertDestructive, OnPress: yes, TestID: "location-alert-remove"}}
+				dialog.Actions = []ui.AlertAction{cancel, {TextFunc: func() string { return locales.AccountLocationRemoveButton(cx) }, Variant: ui.ButtonDanger, Role: core.AlertDestructive, OnPress: yes, TestID: "location-alert-remove"}}
 			default:
 				hostKeyQuestion(cx, &dialog, kind.Get(), alert.Get, cancel, yes, "location")
 			}
@@ -373,7 +370,6 @@ func hostKeyQuestion(cx *core.Scope, dialog *ui.AlertDialog, kind AlertKind, ale
 		dialog.Actions = []ui.AlertAction{cancel, {TextFunc: func() string { return locales.AccountLocationTrust(cx) }, OnPress: yes, TestID: test + "-alert-trust"}}
 		return
 	}
-	colors := ui.ColorsOf(cx)
 	dialog.TestID = test + "-key-changed"
 	dialog.TitleFunc = func() string {
 		if alert().Certificate {
@@ -393,5 +389,5 @@ func hostKeyQuestion(cx *core.Scope, dialog *ui.AlertDialog, kind AlertKind, ale
 		}
 		return locales.AccountLocationReplaceKey(cx)
 	}
-	dialog.Actions = []ui.AlertAction{cancel, {TextFunc: replace, Color: colors.Danger, Role: core.AlertDestructive, OnPress: yes, TestID: test + "-alert-replace"}}
+	dialog.Actions = []ui.AlertAction{cancel, {TextFunc: replace, Variant: ui.ButtonDanger, Role: core.AlertDestructive, OnPress: yes, TestID: test + "-alert-replace"}}
 }

@@ -93,7 +93,7 @@ func (s *screen) explainTab(cx *ns.Scope) ns.Node {
 		ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 8}, Children: []ns.Node{
 			base.Button{TestID: "film-explain-back", LabelFunc: back, OnPress: live.On(a, func(ns.PressEvent) { a.CloseExplain() }),
 				Style: ns.Style{Direction: ns.Row, Gap: 4, Height: ns.Pt(24), Padding: ns.Symmetric(0, 8), AlignItems: ns.AlignCenter, CornerRadius: 8,
-					Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
+					Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(-2)},
 				Children: []ns.Node{ns.Text{ContentFunc: func() string { return "‹ " + locales.FilmSubtitles(cx) }, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 12, LineHeight: 16, Color: onGlass}}}},
 			ns.View{Style: ns.Style{FlexGrow: 1}},
 			ns.Text{TestID: "film-explain-at", ContentFunc: func() string { return cueClockTenths(e().At) }, Style: ns.Style{FontSize: 11, LineHeight: 15, Color: muted, FontVariant: ns.FontTabularNums}},
@@ -196,7 +196,7 @@ func (s *screen) explainFoot(cx *ns.Scope, e func() Explanation) ns.Node {
 	}
 	save := base.Button{TestID: "film-explain-save", LabelFunc: label, Selected: saved, OnPress: live.On(a, func(ns.PressEvent) { a.SaveExplained() }),
 		Tooltip: tip(cx, label),
-		Style:   ns.Style{Height: ns.Pt(30), CornerRadius: 10, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, FocusVisible: ui.FocusRing(cx, 2)},
+		Style:   ns.Style{Height: ns.Pt(30), CornerRadius: 10, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, FocusVisible: ui.FocusRing(2)},
 		StyleFunc: func() ns.Style {
 			if saved() {
 				return ns.Style{Background: ns.RGBA(0xFFFFFF, 0.14)}
@@ -213,6 +213,6 @@ func (s *screen) explainFoot(cx *ns.Scope, e func() Explanation) ns.Node {
 func explainPill(cx *ns.Scope, id string, label func() string, press func()) ns.Node {
 	return base.Button{TestID: id, LabelFunc: label, OnPress: func(ns.PressEvent) { press() },
 		Style: ns.Style{AlignSelf: ns.AlignStart, Height: ns.Pt(26), Padding: ns.Symmetric(0, 12), AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, CornerRadius: 13,
-			Background: ns.RGBA(0xFFFFFF, 0.14), Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.22)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Background: ns.RGBA(0xFFFFFF, 0.14), Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.22)}, FocusVisible: ui.FocusRing(-2)},
 		Children: []ns.Node{ns.Text{ContentFunc: label, MaxLines: 1, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 12, LineHeight: 16, Color: onGlass}}}}
 }

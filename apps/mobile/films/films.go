@@ -232,7 +232,7 @@ func addPill(cx *core.Scope, label func() string, press func()) core.Node {
 		StyleFunc: func() core.Style {
 			return core.Style{Background: colors.Accent(), Color: colors.OnAccent(), Shadows: []core.BoxShadow{{Offset: core.Point{Y: 4}, Blur: 12, Color: ui.Alpha(colors.Accent(), 0.3)}}}
 		},
-		Children: []core.Node{ui.Icon(look.Plus, 14, ui.Inherited), core.Text{ContentFunc: label, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}}}}
+		Children: []core.Node{core.Icon{SVG: look.Plus(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}}, core.Text{ContentFunc: label, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}}}}
 }
 
 // hasLibrary reports whether lib is among the unlocked libraries the merged list has.
@@ -282,7 +282,7 @@ func (v *view) search(cx *core.Scope) core.Node {
 				return core.Style{Background: colors.Inset(), BorderColor: ui.Alpha(colors.Text(), 0), PlaceholderColor: colors.Muted()}
 			}},
 		core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(11), Top: core.Pt(0), Bottom: core.Pt(0), JustifyContent: core.JustifyCenter, PointerEvents: core.PointerEventsNone},
-			Children: []core.Node{ui.Icon(lucide.Search, 15, colors.Muted)}},
+			Children: []core.Node{core.Icon{SVG: lucide.Search(), Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), Color: core.ColorTextMuted}}}},
 	}}
 }
 
@@ -294,8 +294,8 @@ func unpaired(cx *core.Scope, pair func()) core.Node {
 		Children: []core.Node{
 			look.LaptopFront(74),
 			core.Text{ContentFunc: func() string { return locales.FilmsUnpairedTitle(cx) }, Role: core.RoleHeader,
-				Style: core.Style{FontSize: 18, LineHeight: 24, FontWeight: look.Heavy, TextAlign: core.TextAlignCenter, Margin: core.Edges{Top: 6}}, StyleFunc: ui.Colored(colors.Text)},
-			core.Text{ContentFunc: func() string { return locales.FilmsUnpairedBody(cx) }, Style: core.Style{FontSize: 14, LineHeight: 20, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)},
+				Style: core.Style{FontSize: 18, LineHeight: 24, FontWeight: look.Heavy, TextAlign: core.TextAlignCenter, Margin: core.Edges{Top: 6}, Color: core.ColorText}},
+			core.Text{ContentFunc: func() string { return locales.FilmsUnpairedBody(cx) }, Style: core.Style{FontSize: 14, LineHeight: 20, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}},
 			base.Button{TestID: "films-pair", LabelFunc: func() string { return locales.FilmsPair(cx) }, OnPress: func(core.PressEvent) { pair() },
 				Style: core.Style{Height: core.Pt(44), Padding: core.Symmetric(0, 22), CornerRadius: 22, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Margin: core.Edges{Top: 6},
 					Active: &core.Style{Opacity: core.Alpha(0.7)}},

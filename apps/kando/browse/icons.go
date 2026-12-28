@@ -8,7 +8,7 @@ import "github.com/nsgo-dev/nsgo/core"
 
 func icon(src string) *core.SVG { return core.MustParseSVG([]byte(src)) }
 
-// svg wraps an icon as the getter NSGo's controls take (ui.Icon, ui.IconButton.Icon).
+// svg wraps an icon as the getter NSGo's controls take (ui.IconButton.Icon).
 func svg(icon *core.SVG) func() *core.SVG { return func() *core.SVG { return icon } }
 
 var (

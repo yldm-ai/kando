@@ -4,7 +4,7 @@ import "github.com/nsgo-dev/nsgo/core"
 
 func icon(src string) *core.SVG { return core.MustParseSVG([]byte(src)) }
 
-// svg is icon as the accessor NSGo's components take (ui.Icon).
+// svg is icon as the accessor NSGo's components take (ui.Button.Icon).
 func svg(icon *core.SVG) func() *core.SVG { return func() *core.SVG { return icon } }
 
 // iconClose is the sheet's close button's ×, as the prototype's × of 15 draws it in the 16 the button gives its icon: arms 7 across, a stroke of 1.2.

@@ -16,7 +16,7 @@ import (
 	"kando/apps/kando/plugins/script"
 	"kando/apps/kando/plugins/script/signature"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // TestPluginOfficialAddresses checks that the revocation list's name the release publishes is the one Kando fetches.
@@ -29,7 +29,7 @@ func TestPluginOfficialAddresses(t *testing.T) {
 // key is a throwaway key.
 func key(t *testing.T) ed25519.PrivateKey {
 	t.Helper()
-	k, err := pkg.GenerateKey()
+	k, err := nsgopkg.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,11 +39,11 @@ func key(t *testing.T) ed25519.PrivateKey {
 // TestPluginOfficialWrap checks the .kandoplugin Wrap makes: the manifest naming the package by its SHA-256 and the package, nothing else, the same bytes each time; a package of another plugin or version is refused.
 func TestPluginOfficialWrap(t *testing.T) {
 	root := key(t)
-	cert, err := pkg.Certify(root, root.Public().(ed25519.PublicKey), []string{"ai.yldm.kando.plugin.kando.*"}, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
+	cert, err := nsgopkg.Certify(root, root.Public().(ed25519.PublicKey), []string{"ai.yldm.kando.plugin.kando.*"}, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := pkg.Build(pkg.Contents{App: pkg.App{ID: "ai.yldm.kando.plugin.kando.demo", Name: "Demo", Version: "1.2.0", Build: 3}, Source: "1"}, root, cert)
+	data, err := nsgopkg.Build(nsgopkg.Contents{App: nsgopkg.App{ID: "ai.yldm.kando.plugin.kando.demo", Name: "Demo", Version: "1.2.0", Build: 3}, Source: "1"}, root, cert)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestPluginOfficialWrap(t *testing.T) {
 	if err := json.Unmarshal(files["kando-plugin.json"], &m); err != nil {
 		t.Fatal(err)
 	}
-	info, _ := pkg.Inspect(data)
+	info, _ := nsgopkg.Inspect(data)
 	if m.ID != "kando.demo" || m.Script["package"] != "demo.nsgopkg" || m.Script["sha256"] != info.SHA256 {
 		t.Errorf("the manifest %+v, the package's sha256 %s", m, info.SHA256)
 	}
@@ -104,10 +104,10 @@ func TestPluginOfficialWrap(t *testing.T) {
 	}
 }
 
-// TestPluginOfficialWrapSignedManifest checks a package that signed its manifest (pkg.Contents.Extra): Wrap takes it when what it signed is the manifest's and every Kando the manifest says it runs on takes it, and refuses it for a manifest that says more than it signed or that runs on a Kando older than signature.ManifestEntrySince.
+// TestPluginOfficialWrapSignedManifest checks a package that signed its manifest (nsgopkg.Contents.Extra): Wrap takes it when what it signed is the manifest's and every Kando the manifest says it runs on takes it, and refuses it for a manifest that says more than it signed or that runs on a Kando older than signature.ManifestEntrySince.
 func TestPluginOfficialWrapSignedManifest(t *testing.T) {
 	root := key(t)
-	cert, err := pkg.Certify(root, root.Public().(ed25519.PublicKey), []string{"ai.yldm.kando.plugin.kando.*"}, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
+	cert, err := nsgopkg.Certify(root, root.Public().(ed25519.PublicKey), []string{"ai.yldm.kando.plugin.kando.*"}, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestPluginOfficialWrapSignedManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := pkg.Build(pkg.Contents{App: pkg.App{ID: "ai.yldm.kando.plugin.kando.demo", Name: "Demo", Version: "1.2.0", Build: 3}, Source: "1", Capabilities: pkg.Capabilities{Host: []string{"kando.toast"}}, Extra: entry}, root, cert)
+	data, err := nsgopkg.Build(nsgopkg.Contents{App: nsgopkg.App{ID: "ai.yldm.kando.plugin.kando.demo", Name: "Demo", Version: "1.2.0", Build: 3}, Source: "1", Capabilities: nsgopkg.Capabilities{Host: []string{"kando.toast"}}, Extra: entry}, root, cert)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestPluginOfficialWrapSignedManifest(t *testing.T) {
 // revoke is a revocation list root signs, number sequence, expiring in days.
 func revoke(t *testing.T, root ed25519.PrivateKey, sequence uint64, days int, keys ...string) []byte {
 	t.Helper()
-	list, err := pkg.Revoke(root, sequence, time.Now().AddDate(0, 0, days), keys, nil)
+	list, err := nsgopkg.Revoke(root, sequence, time.Now().AddDate(0, 0, days), keys, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

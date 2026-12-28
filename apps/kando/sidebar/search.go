@@ -69,7 +69,7 @@ func searchField(cx *core.Scope, a App, field *core.Ref) core.Node {
 		}}
 	}}
 	glass := core.View{PointerEvents: core.PointerEventsNone, Style: core.Style{Position: core.Absolute, Top: core.Pt(7), Left: core.Pt(9)},
-		Children: []core.Node{ui.Icon(lucide.Search, 14, colors.Muted)}}
+		Children: []core.Node{core.Icon{SVG: lucide.Search(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: core.ColorTextMuted}}}}
 	return core.View{Style: rowStyle, Children: []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{input, glass, clearButton, escape}},
 	}}

@@ -18,7 +18,7 @@ func label(text func() string, top core.Points) core.Node {
 		LabelFunc:          text,
 		Style:              core.Style{FlexShrink: core.NoShrink, Padding: core.Edges{Top: top, Right: 12, Left: 12}},
 		Children: []core.Node{core.Func(func(cx *core.Scope) core.Node {
-			return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 16, FontWeight: ui.Bold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+			return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 16, FontWeight: ui.Bold, Color: core.ColorTextMuted}}
 		})},
 	}
 }
@@ -64,11 +64,10 @@ func row(title, subtitle func() string, trailing core.Node) core.Node {
 // titles is a row's title over its subtitle, taking the room the row leaves.
 func titles(title, subtitle func() string) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
-			core.Text{ContentFunc: title, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: title, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}},
 			core.Show{When: func() bool { return subtitle() != "" }, Then: func(*core.Scope) core.Node {
-				return core.Text{ContentFunc: subtitle, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{ContentFunc: subtitle, Style: core.Style{FontSize: 11, LineHeight: 16, Color: core.ColorTextMuted}}
 			}},
 		}}
 	})
@@ -77,8 +76,7 @@ func titles(title, subtitle func() string) core.Node {
 // note is a footnote under a card: 11 points in the secondary color, 12 in from the card's edges, with bottom points below it before what follows.
 func note(text func() string, bottom core.Points) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.NoShrink, Padding: core.Edges{Right: 12, Bottom: bottom, Left: 12}},
-			StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.NoShrink, Padding: core.Edges{Right: 12, Bottom: bottom, Left: 12}, Color: core.ColorTextMuted}}
 	})
 }
 

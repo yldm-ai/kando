@@ -62,7 +62,6 @@ type phone struct{ s screen }
 // Render implements core.Node.
 func (p phone) Render(cx *core.Scope) core.Node {
 	a := p.s.a
-	colors := ui.ColorsOf(cx)
 	toggle := form.SwitchRow{Title: locales.SettingsPhoneSwitch(cx), Subtitle: locales.SettingsPhoneSwitchHint(cx), TestID: "settings-phone-sync",
 		On:       live.Func(a, func() bool { return a.PhoneSync().On }),
 		OnChange: live.On(a, a.SetPhoneSync)}
@@ -73,7 +72,7 @@ func (p phone) Render(cx *core.Scope) core.Node {
 	}
 	failed := core.Show{When: live.Func(a, func() bool { return a.PhoneSync().Err != "" }), Then: func(cx *core.Scope) core.Node {
 		return core.Text{ContentFunc: live.Func(a, func() string { return locales.SettingsPhoneStartFailed(cx, a.PhoneSync().Err) }), Selectable: core.SelectableOn,
-			Style: core.Style{FontSize: 11, Padding: core.Edges{Top: 4, Right: 12, Left: 12}}, StyleFunc: ui.Colored(colors.Danger)}
+			Style: core.Style{FontSize: 11, Padding: core.Edges{Top: 4, Right: 12, Left: 12}, Color: core.ColorDanger}}
 	}}
 	running := core.Show{When: live.Func(a, func() bool { return a.PhoneSync().Running }), Then: func(cx *core.Scope) core.Node {
 		// The phones paired come first, each with what it may do and what revoking it does; pairing another follows, then what comes of the links they send, how they reach the computer away from its network, and what they sync (phone_devices.go, phone_relay.go, phone_learning.go).
@@ -113,7 +112,6 @@ const (
 // Render implements core.Node.
 func (p pairing) Render(cx *core.Scope) core.Node {
 	a := p.a
-	colors := ui.ColorsOf(cx)
 	k := theme.Of(cx)
 	state := core.NewMemo(cx, live.Func(a, func() pairingState {
 		switch st := a.PhoneSync(); {
@@ -159,17 +157,17 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 		return core.View{TestID: "settings-phone-no-qr", StyleFunc: func() core.Style {
 			return core.Style{Width: core.Pt(side()), Height: core.Pt(side()), FlexShrink: core.NoShrink, CornerRadius: 12, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 16),
 				Background: k.Tile()}
-		}, Children: []core.Node{core.Text{Content: text, Style: core.Style{FontSize: 12, LineHeight: 17, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)}}}
+		}, Children: []core.Node{core.Text{Content: text, Style: core.Style{FontSize: 12, LineHeight: 17, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}}}}
 	})
 	field := func(title func() string, value func() string, id string, size core.Points) core.Node {
 		return core.View{Style: core.Style{Gap: 2, FlexShrink: core.NoShrink}, Children: []core.Node{
-			core.Text{ContentFunc: title, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
-			core.Text{ContentFunc: value, TestID: id, Selectable: core.SelectableOn, Style: core.Style{FontFamily: "monospace", FontSize: size, LineHeight: size + 5}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: title, Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}},
+			core.Text{ContentFunc: value, TestID: id, Selectable: core.SelectableOn, Style: core.Style{FontFamily: "monospace", FontSize: size, LineHeight: size + 5, Color: core.ColorText}},
 		}}
 	}
 	addrs := live.Func(a, func() []string { return a.PhoneSync().Addrs })
 	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 12}, Children: []core.Node{
-		core.Text{Content: locales.SettingsPhonePairHint(cx), Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: locales.SettingsPhonePairHint(cx), Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}},
 		pairAway(cx, a),
 		field(func() string { return locales.SettingsPhoneAddress(cx, len(addrs())) }, func() string { return strings.Join(addrs(), "\n") }, "settings-phone-address", 13),
 		field(func() string { return locales.SettingsPhoneCode(cx) }, live.Func(a, func() string {
@@ -187,14 +185,13 @@ func (p pairing) Render(cx *core.Scope) core.Node {
 
 // pairAway is what the pairing card says of a phone on another network. The QR code pairs on the local network unless asked: with the storage relay off, a line says how to pair from elsewhere; with it on, a link shows the QR code that carries the code's pairing mailbox, and once shown, a line says what it does and the link goes back.
 func pairAway(cx *core.Scope, a App) core.Node {
-	colors := ui.ColorsOf(cx)
 	line := core.Show{When: live.Func(a, func() bool { st := a.PhoneSync(); return !st.Mailbox || st.PairAway }), Then: func(cx *core.Scope) core.Node {
 		return core.Text{TestID: "settings-phone-pair-away", ContentFunc: live.Func(a, func() string {
 			if a.PhoneSync().PairAway {
 				return locales.SettingsPhonePairAway(cx)
 			}
 			return locales.SettingsPhonePairLANOnly(cx)
-		}), Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)}
+		}), Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}}
 	}}
 	link := core.Show{When: live.Func(a, func() bool { return a.PhoneSync().Mailbox }), Then: func(cx *core.Scope) core.Node {
 		// A ghost button whose text lines up with the lines above it: its inset is pulled back out to the left.
@@ -213,10 +210,9 @@ func pairAway(cx *core.Scope, a App) core.Node {
 
 // phoneError is a line in the danger color under a card, which shows while err reports why something failed, in the words say gives it.
 func phoneError(cx *core.Scope, err func() string, say func(cx *core.Scope, err string) string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.Show{When: func() bool { return err() != "" }, Then: func(cx *core.Scope) core.Node {
 		return core.Text{ContentFunc: func() string { return say(cx, err()) }, Selectable: core.SelectableOn,
-			Style: core.Style{FontSize: 11, Padding: core.Edges{Top: 4, Right: 12, Left: 12}}, StyleFunc: ui.Colored(colors.Danger)}
+			Style: core.Style{FontSize: 11, Padding: core.Edges{Top: 4, Right: 12, Left: 12}, Color: core.ColorDanger}}
 	}}
 }
 

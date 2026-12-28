@@ -189,7 +189,7 @@ func barButton(cx *core.Scope, label func() string, key, id string, press func()
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 		OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{Height: core.Pt(28), Padding: core.Symmetric(0, 10), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, CornerRadius: 10,
-			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(-2)},
 		Children: []core.Node{core.Text{ContentFunc: label, PointerEvents: core.PointerEventsNone, Style: core.Style{FontSize: 12, LineHeight: 16, Color: onGlass}}}}
 }
 
@@ -199,6 +199,6 @@ func barGlyph(cx *core.Scope, glyph string, label func() string, key, id string,
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 		OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{Width: core.Pt(28), Height: core.Pt(28), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, CornerRadius: 10,
-			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(-2)},
 		Children: []core.Node{core.Text{Content: glyph, Role: core.RoleNone, PointerEvents: core.PointerEventsNone, Style: core.Style{FontSize: 15, LineHeight: 18, Color: onGlass}}}}
 }

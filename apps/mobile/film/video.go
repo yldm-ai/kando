@@ -43,10 +43,10 @@ func VideoPrompt(cx *core.Scope, s *session.Session, desktop string, f sync.Film
 		return videoAsk
 	})
 	text := func(say func() string, style core.Style, color func() core.Color, id string) core.Node {
-		return core.Text{TestID: id, ContentFunc: say, LiveRegion: core.LiveRegionPolite, Style: style.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(color)}
+		return core.Text{TestID: id, ContentFunc: say, LiveRegion: core.LiveRegionPolite, Style: style.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: func() core.Style { return core.Style{Color: color()} }}
 	}
 	return core.View{TestID: testID, Style: core.Style{AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 10, Padding: core.All(20)}, Children: []core.Node{
-		ui.IconOf(lucide.Captions, 30, colors.Muted),
+		core.Icon{SVG: lucide.Captions(), Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), Color: core.ColorTextMuted}},
 		text(func() string { return locales.FilmSubtitlesOnly(cx) }, look.Title, colors.Text, testID+"-title"),
 		text(func() string {
 			switch {

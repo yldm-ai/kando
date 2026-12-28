@@ -168,14 +168,14 @@ func (s Shell) sidebar(cx *core.Scope) core.Node {
 		rows = append(rows, base.Tab{TestID: "sidebar-" + tab.TestID, LabelFunc: tab.Text, Selected: on, OnPress: func(core.PressEvent) { s.OnChange(i) },
 			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, MinHeight: core.Pt(44), Padding: core.Symmetric(0, 12), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous},
 			StyleFunc: func() core.Style {
-				st := core.Style{Color: colors.Text(), Active: &core.Style{Background: colors.Pressed()}, FocusVisible: ui.FocusRing(cx, -2)}
+				st := core.Style{Color: colors.Text(), Active: &core.Style{Background: colors.Pressed()}, FocusVisible: ui.FocusRing(-2)}
 				if on() {
 					st.Background, st.Color = colors.Accent(), colors.OnAccent()
 				}
 				return st
 			},
 			Children: append([]core.Node{
-				ui.IconOf(tab.Icon, 22, ink),
+				core.Icon{SVGFunc: tab.Icon, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22)}, StyleFunc: func() core.Style { return core.Style{Color: ink()} }},
 				core.Text{ContentFunc: tab.Text, MaxLines: 1, Style: look.Body.Merge(core.Style{FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1), FlexGrow: 1})},
 			}, tab.badge("sidebar-badge-"+tab.TestID, 22, on, core.Style{})...)})
 	}
@@ -196,9 +196,9 @@ func (s Shell) sidebar(cx *core.Scope) core.Node {
 func (s Shell) header(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
 	name := func() string { return locales.AppName(cx) }
-	texts := []core.Node{core.Text{ContentFunc: name, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)}}
+	texts := []core.Node{core.Text{ContentFunc: name, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: look.Heavy, Color: core.ColorText}}}
 	if s.Library != nil {
-		texts = append(texts, core.Text{TestID: "sidebar-library", ContentFunc: s.Library, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)})
+		texts = append(texts, core.Text{TestID: "sidebar-library", ContentFunc: s.Library, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})})
 	}
 	children := []core.Node{
 		core.Image{Source: brand.Icon(), ResizeMode: core.Cover, ElementsHidden: true, Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 9, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink}},
@@ -208,11 +208,11 @@ func (s Shell) header(cx *core.Scope) core.Node {
 	if s.OnLibrary == nil {
 		return core.View{TestID: "sidebar-header", Style: st, Children: children}
 	}
-	children = append(children, ui.Icon(lucide.ChevronDown, 10, colors.Muted))
+	children = append(children, core.Icon{SVG: lucide.ChevronDown(), Style: core.Style{Width: core.Pt(10), Height: core.Pt(10), Color: core.ColorTextMuted}})
 	label := func() string { return locales.FilmsLibrary(cx, s.Library()) }
 	return base.Button{TestID: "sidebar-header", LabelFunc: label, OnPress: func(core.PressEvent) { s.OnLibrary() }, Style: st,
 		StyleFunc: func() core.Style {
-			return core.Style{Active: &core.Style{Background: colors.Pressed()}, FocusVisible: ui.FocusRing(cx, -2)}
+			return core.Style{Active: &core.Style{Background: colors.Pressed()}, FocusVisible: ui.FocusRing(-2)}
 		},
 		Children: children}
 }
@@ -237,7 +237,7 @@ func barStyle(cx *core.Scope) func() core.Style {
 func tabStyle(cx *core.Scope) func() core.Style {
 	colors := ui.ColorsOf(cx)
 	return func() core.Style {
-		return core.Style{Color: theme.TabInactive, Active: &core.Style{Opacity: core.Alpha(0.6)}, Selected: &core.Style{Color: colors.Accent()}, FocusVisible: ui.FocusRing(cx, -2)}
+		return core.Style{Color: theme.TabInactive, Active: &core.Style{Opacity: core.Alpha(0.6)}, Selected: &core.Style{Color: colors.Accent()}, FocusVisible: ui.FocusRing(-2)}
 	}
 }
 
@@ -251,7 +251,7 @@ func (s Shell) bar(cx *core.Scope) core.Node {
 				MinHeight: core.Pt(54), CornerRadius: 10},
 			StyleFunc: tabStyle(cx),
 			Children: []core.Node{
-				core.View{Children: append([]core.Node{ui.IconOf(tab.Icon, 25, ui.Inherited)},
+				core.View{Children: append([]core.Node{core.Icon{SVGFunc: tab.Icon, Style: core.Style{Width: core.Pt(25), Height: core.Pt(25)}}},
 					tab.badge("bar-badge-"+tab.TestID, 18, nil, core.Style{Position: core.Absolute, Top: core.Pt(-3), Left: core.Pt(19)})...)},
 				core.Text{ContentFunc: tab.Text, MaxLines: 1, Style: core.Style{FontSize: 10, LineHeight: 12, FontWeight: core.FontWeightSemibold}},
 			}})
@@ -283,7 +283,7 @@ func (s Shell) wideBar(cx *core.Scope) core.Node {
 				MinHeight: core.Pt(60), CornerRadius: 10},
 			StyleFunc: tabStyle(cx),
 			Children: append([]core.Node{
-				ui.IconOf(tab.Icon, 24, ui.Inherited),
+				core.Icon{SVGFunc: tab.Icon, Style: core.Style{Width: core.Pt(24), Height: core.Pt(24)}},
 				core.Text{ContentFunc: tab.Text, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1)}},
 			}, tab.badge("bar-badge-"+tab.TestID, 20, nil, core.Style{})...)})
 	}

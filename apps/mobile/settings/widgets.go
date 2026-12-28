@@ -28,7 +28,6 @@ var flame = core.RGB(0xFF9500)
 
 // WidgetsPage says how to add the app's widgets, over what each shows now: the streak, the film to go on with, the two together, and the Lock Screen's ring, from what the widgets are given (widgets.Read).
 func WidgetsPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	ref := &core.Ref{}
 	snap := core.NewMemo(cx, func() widgets.Snapshot { return widgets.Read(s, s.Now()) })
 	film := core.NewMemo(cx, func() widgets.Film { return snap.Get().Film })
@@ -47,7 +46,7 @@ func WidgetsPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				core.View{Style: core.Style{Gap: 16}, Children: []core.Node{
 					core.Text{TestID: "settings-widgets-how", ContentFunc: func() string { return locales.SettingsWidgetsHow(cx, locales.AppName(cx)) },
-						Style: look.Caption.Merge(core.Style{Padding: core.Edges{Right: 16, Left: 16}}), StyleFunc: ui.Colored(colors.Muted)},
+						Style: look.Caption.Merge(core.Style{Padding: core.Edges{Right: 16, Left: 16}, Color: core.ColorTextMuted})},
 					// The widgets sit on a picture of a Home Screen's wallpaper, as they show on one.
 					core.View{TestID: "settings-widgets-wallpaper", Style: core.Style{AlignItems: core.AlignCenter, Gap: 16, Padding: core.Symmetric(22, 18), CornerRadius: 22, BorderCurve: core.BorderCurveContinuous,
 						Gradients: []core.Gradient{wallpaper()}}, Children: []core.Node{
@@ -86,27 +85,26 @@ func posterSource(w widgets.Shown) core.ImageSource {
 
 // streakPreview is the study widget: the streak under its flame, and what is due, with a tap to review while something is.
 func streakPreview(cx *core.Scope, w func() widgets.Shown) core.Node {
-	colors := ui.ColorsOf(cx)
 	today := func() widgets.Day { return w().Days[0] }
 	label := func() string {
 		return locales.WidgetStreak(cx) + " " + strconv.Itoa(today().Streak) + " " + locales.WidgetDays(cx, today().Streak) + ", " + locales.WidgetDue(cx, today().Due)
 	}
 	return tile(cx, "settings-widget-streak", widgetSize, label,
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4}, Children: []core.Node{
-			ui.IconOf(lucide.Flame, 14, func() core.Color { return flame }),
+			core.Icon{SVG: lucide.Flame(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: func() core.Style { return core.Style{Color: flame} }},
 			core.Text{ContentFunc: func() string { return locales.WidgetStreak(cx) }, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FontWeight: core.FontWeightBold, Color: theme.Streak}},
 		}},
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignEnd, Gap: 3}, Children: []core.Node{
 			core.Text{TestID: "settings-widget-streak-days", ContentFunc: func() string { return strconv.Itoa(today().Streak) }, MaxLines: 1,
-				Style: core.Style{FontSize: 40, LineHeight: 44, FontWeight: 900, FontVariant: core.FontTabularNums}, StyleFunc: ui.Colored(colors.Text)},
+				Style: core.Style{FontSize: 40, LineHeight: 44, FontWeight: 900, FontVariant: core.FontTabularNums, Color: core.ColorText}},
 			core.Text{ContentFunc: func() string { return locales.WidgetDays(cx, today().Streak) }, MaxLines: 1,
-				Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Padding: core.Edges{Bottom: 6}}, StyleFunc: ui.Colored(colors.Text)},
+				Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Padding: core.Edges{Bottom: 6}, Color: core.ColorText}},
 		}},
 		core.View{Style: core.Style{FlexGrow: 1}},
 		core.Text{TestID: "settings-widget-streak-due", ContentFunc: func() string { return locales.WidgetDue(cx, today().Due) }, MaxLines: 1,
-			Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightSemibold}), StyleFunc: ui.Colored(colors.Text)},
+			Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightSemibold, Color: core.ColorText})},
 		core.Show{When: func() bool { return today().Due > 0 }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "settings-widget-streak-tap", ContentFunc: func() string { return locales.WidgetTapToReview(cx) }, MaxLines: 1, Style: core.Style{FontSize: 11, LineHeight: 14}, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{TestID: "settings-widget-streak-tap", ContentFunc: func() string { return locales.WidgetTapToReview(cx) }, MaxLines: 1, Style: core.Style{FontSize: 11, LineHeight: 14, Color: core.ColorTextMuted}}
 		}},
 	)
 }
@@ -133,10 +131,10 @@ func filmPreview(cx *core.Scope, w func() widgets.Shown) core.Node {
 		// A film with no poster: its mark over the widget's background, the texts in the ink, as the widget draws it.
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{FlexGrow: 1, Gap: 4}, Children: []core.Node{
-				core.View{TestID: "settings-widget-film-mark", Children: []core.Node{ui.Icon(lucide.Film, 22, colors.Muted)}},
+				core.View{TestID: "settings-widget-film-mark", Children: []core.Node{core.Icon{SVG: lucide.Film(), Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), Color: core.ColorTextMuted}}}},
 				core.View{Style: core.Style{FlexGrow: 1}},
-				core.Text{ContentFunc: func() string { return locales.WidgetContinue(cx) }, MaxLines: 1, Style: core.Style{FontSize: 11, LineHeight: 14, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Muted)},
-				core.Text{TestID: "settings-widget-film-text", ContentFunc: text, MaxLines: 2, Style: core.Style{FontSize: 13, LineHeight: 17, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{ContentFunc: func() string { return locales.WidgetContinue(cx) }, MaxLines: 1, Style: core.Style{FontSize: 11, LineHeight: 14, FontWeight: core.FontWeightBold, Color: core.ColorTextMuted}},
+				core.Text{TestID: "settings-widget-film-text", ContentFunc: text, MaxLines: 2, Style: core.Style{FontSize: 13, LineHeight: 17, FontWeight: core.FontWeightBold, Color: core.ColorText}},
 				progress(func() float32 { return float32(w().Film.Percent()) / 100 }, theme.Accent),
 			}}
 		},
@@ -158,11 +156,11 @@ func filmPreview(cx *core.Scope, w func() widgets.Shown) core.Node {
 			},
 				Else: func(cx *core.Scope) core.Node {
 					return core.View{Style: core.Style{FlexGrow: 1, Gap: 4}, Children: []core.Node{
-						ui.Icon(lucide.SquarePlay, 22, colors.Accent),
+						core.Icon{SVG: lucide.SquarePlay(), Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), Color: core.ColorAccent}},
 						core.View{Style: core.Style{FlexGrow: 1}},
 						core.Text{TestID: "settings-widget-film-none", ContentFunc: func() string { return locales.WidgetNoFilm(cx) }, MaxLines: 2,
-							Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightBold}), StyleFunc: ui.Colored(colors.Text)},
-						core.Text{ContentFunc: func() string { return locales.WidgetNoFilmHint(cx) }, MaxLines: 2, Style: core.Style{FontSize: 11, LineHeight: 14}, StyleFunc: ui.Colored(colors.Muted)},
+							Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightBold, Color: core.ColorText})},
+						core.Text{ContentFunc: func() string { return locales.WidgetNoFilmHint(cx) }, MaxLines: 2, Style: core.Style{FontSize: 11, LineHeight: 14, Color: core.ColorTextMuted}},
 					}}
 				}}
 		}})
@@ -179,21 +177,21 @@ func widePreview(cx *core.Scope, w func() widgets.Shown) core.Node {
 					StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} },
 					Children: []core.Node{
 						core.Show{When: func() bool { return posterSource(w()).Empty() }, Then: func(cx *core.Scope) core.Node {
-							return core.View{TestID: "settings-widget-wide-mark", Children: []core.Node{ui.Icon(lucide.Film, 26, colors.Muted)}}
+							return core.View{TestID: "settings-widget-wide-mark", Children: []core.Node{core.Icon{SVG: lucide.Film(), Style: core.Style{Width: core.Pt(26), Height: core.Pt(26), Color: core.ColorTextMuted}}}}
 						}},
 						core.Image{SourceFunc: func() core.ImageSource { return posterSource(w()) }, ResizeMode: core.Cover, ElementsHidden: true,
 							Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}}}},
 				core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 					core.Text{TestID: "settings-widget-wide-continue", ContentFunc: func() string { return widgets.ContinueLabel(locales.For(cx), w().Film) }, MaxLines: 1,
-						Style: core.Style{FontSize: 11, LineHeight: 14, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Accent)},
-					core.Text{ContentFunc: func() string { return w().Film.Title }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
+						Style: core.Style{FontSize: 11, LineHeight: 14, FontWeight: core.FontWeightBold, Color: core.ColorAccent}},
+					core.Text{ContentFunc: func() string { return w().Film.Title }, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: look.Heavy, Color: core.ColorText}},
 					core.Show{When: func() bool { return w().Line != "" }, Then: func(cx *core.Scope) core.Node {
 						return core.Text{ContentFunc: func() string { return w().Line }, MaxLines: 2, Style: core.Style{FontSize: 12, LineHeight: 16, Padding: core.Edges{Top: 4}},
 							StyleFunc: func() core.Style { return core.Style{Color: ui.Alpha(colors.Text(), 0.8)} }}
 					}},
 					core.View{Style: core.Style{FlexGrow: 1}},
 					core.Text{TestID: "settings-widget-wide-foot", ContentFunc: func() string { return locales.WidgetFoot(cx, w().Days[0].Due, w().Days[0].Streak) }, MaxLines: 1,
-						Style: core.Style{FontSize: 11, LineHeight: 14}, StyleFunc: ui.Colored(colors.Muted)},
+						Style: core.Style{FontSize: 11, LineHeight: 14, Color: core.ColorTextMuted}},
 				}},
 			}})
 	}}

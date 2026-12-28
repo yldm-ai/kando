@@ -191,14 +191,14 @@ func Page(cx *core.Scope, s *session.Session, desktop, library string, f sync.Fi
 	}}
 	// Why a film its computer no longer serves cannot be downloaded, while the phone keeps nothing of it; once it keeps part of it, the offline group says so.
 	goneNote := core.Show{When: func() bool { _, ok := transfer(); return phase.Get() == gone && !ok }, Then: func(cx *core.Scope) core.Node {
-		return core.Text{TestID: "film-gone", ContentFunc: text(locales.FilmGone), LiveRegion: core.LiveRegionPolite, Style: look.Subhead, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: "film-gone", ContentFunc: text(locales.FilmGone), LiveRegion: core.LiveRegionPolite, Style: look.Subhead.Merge(core.Style{Color: core.ColorTextMuted})}
 	}}
 	// What the storage holds of a film whose video stays on the computer, and why it could not be read from there.
 	storageNote := core.Show{When: func() bool { return stored.Get() == linesStored && phase.Get() != whole && !noVideo() }, Then: func(cx *core.Scope) core.Node {
-		return core.Text{TestID: "film-lines-only", ContentFunc: func() string { d, _ := s.Desktop(desktop); return locales.FilmVideoAtHome(cx, d.Name) }, Style: look.Subhead, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: "film-lines-only", ContentFunc: func() string { d, _ := s.Desktop(desktop); return locales.FilmVideoAtHome(cx, d.Name) }, Style: look.Subhead.Merge(core.Style{Color: core.ColorTextMuted})}
 	}}
 	makingNote := core.Show{When: func() bool { return f.Making && phase.Get() != whole }, Then: func(cx *core.Scope) core.Node {
-		return core.Text{TestID: "film-making", ContentFunc: func() string { d, _ := s.Desktop(desktop); return locales.FilmMakingNote(cx, d.Name) }, Style: look.Subhead, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: "film-making", ContentFunc: func() string { d, _ := s.Desktop(desktop); return locales.FilmMakingNote(cx, d.Name) }, Style: look.Subhead.Merge(core.Style{Color: core.ColorTextMuted})}
 	}}
 	storageFailed := core.Show{When: func() bool { return streamErr.Get() != nil }, Then: func(cx *core.Scope) core.Node {
 		return core.Text{TestID: "film-storage-failed", ContentFunc: func() string {
@@ -207,7 +207,7 @@ func Page(cx *core.Scope, s *session.Session, desktop, library string, f sync.Fi
 				return locales.FilmStreamFailed(cx, d.Name)
 			}
 			return locales.FilmStorageFailed(cx)
-		}, LiveRegion: core.LiveRegionPolite, Style: look.Subhead, StyleFunc: ui.Colored(colors.Danger)}
+		}, LiveRegion: core.LiveRegionPolite, Style: look.Subhead.Merge(core.Style{Color: core.ColorDanger})}
 	}}
 	// offline is what the phone keeps of the film, a group under its own header: where its download stands, with its bar while it moves, over the row that cancels it, or once it is whole the row that deletes it from the phone with the room that frees, the saved lines of a film kept by them alone.
 	const (
@@ -300,7 +300,7 @@ func Page(cx *core.Scope, s *session.Session, desktop, library string, f sync.Fi
 				core.View{Style: core.Style{Padding: core.Edges{Top: 8, Right: 16, Bottom: 24, Left: 16}, PaddingEnv: core.EnvEdges{Right: core.EnvSafeArea, Left: core.EnvSafeArea},
 					Gap: 20, MaxWidth: core.Pt(560), Width: core.Pct(100), AlignSelf: core.AlignCenter}, Children: []core.Node{
 					art,
-					core.Text{TestID: "film-title", Content: f.Title, Role: core.RoleHeader, MaxLines: 3, Style: look.Heading, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{TestID: "film-title", Content: f.Title, Role: core.RoleHeader, MaxLines: 3, Style: look.Heading.Merge(core.Style{Color: core.ColorText})},
 					prompt,
 					goneNote,
 					storageNote,

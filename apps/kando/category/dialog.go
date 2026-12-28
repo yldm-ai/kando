@@ -44,7 +44,6 @@ type nameBody struct{ a App }
 // Render implements core.Node.
 func (n nameBody) Render(cx *core.Scope) core.Node {
 	a := n.a
-	colors := ui.ColorsOf(cx)
 	renaming := a.CategoryNaming().ID != ""
 	// Only an open dialog submits: Enter and its button after it closed do nothing.
 	submit := live.Do(a, func() {
@@ -79,10 +78,10 @@ func (n nameBody) Render(cx *core.Scope) core.Node {
 		title, button = locales.CategoryRenameTitle, locales.CategoryRenameSave
 	}
 	head := core.View{Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, Children: []core.Node{
-		core.Text{ContentFunc: func() string { return title(cx) }, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{ContentFunc: func() string { return title(cx) }, Style: ui.TypeTitle.Merge(core.Style{Color: core.ColorText})},
 	}}
 	note := core.Show{When: func() bool { return problem() != "" }, Then: func(cx *core.Scope) core.Node {
-		return core.Text{TestID: "category-name-problem", ContentFunc: problem, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Danger)}
+		return core.Text{TestID: "category-name-problem", ContentFunc: problem, Style: core.Style{FontSize: 12, Color: core.ColorDanger}}
 	}}
 	footer := core.View{Style: core.Style{Direction: core.Row, Gap: 8, JustifyContent: core.JustifyEnd}, Children: []core.Node{
 		textButton(locales.CategoryCancel, ui.Button{Variant: ui.ButtonSecondary, TestID: "category-name-cancel", OnPress: live.Do(a, a.CloseCategoryName)}),
@@ -97,7 +96,6 @@ type deleteDialog struct{ a App }
 // Render implements core.Node.
 func (d deleteDialog) Render(cx *core.Scope) core.Node {
 	a := d.a
-	colors := ui.ColorsOf(cx)
 	open := live.Func(a, func() bool {
 		_, ok := a.CategoryDeleting()
 		return ok
@@ -129,7 +127,7 @@ func (d deleteDialog) Render(cx *core.Scope) core.Node {
 			},
 			Footer: []core.Node{
 				textButton(locales.CategoryCancel, ui.Button{Variant: ui.ButtonSecondary, TestID: "category-delete-cancel", OnPress: cancel}),
-				textButton(locales.CategoryDeleteButton, ui.Button{Color: colors.Danger, TestID: "category-delete-confirm", OnPress: remove}),
+				textButton(locales.CategoryDeleteButton, ui.Button{Variant: ui.ButtonDanger, TestID: "category-delete-confirm", OnPress: remove}),
 			},
 		}
 	}}

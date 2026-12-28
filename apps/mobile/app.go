@@ -86,7 +86,6 @@ type route struct {
 // App is the app with the session cfg configures: the tabs of the Library, Learn and Settings, each a stack of the pages it opens, under a stack of what covers them, pairing, the introduction and the page that says a computer no longer takes the phone; the film playing over the tabs, or minimized in a bar over them; the introduction in the tabs' place until the user has been through it.
 func App(cx *core.Scope, cfg session.Config) core.Node {
 	theme.Apply(cx)
-	colors := ui.ColorsOf(cx)
 	s := session.New(cx, cfg)
 	// The app's look is the one the user chose in Settings, or the system's.
 	cx.Effect(func() {
@@ -414,7 +413,7 @@ func App(cx *core.Scope, cfg session.Config) core.Node {
 				outer.Pop(1)
 			})
 		case introductionPage:
-			return base.NavPage{TestID: "introduction", HeaderHidden: true, StyleFunc: ui.Filled(colors.Background), Children: []core.Node{
+			return base.NavPage{TestID: "introduction", HeaderHidden: true, Style: core.Style{Background: core.ColorBackground}, Children: []core.Node{
 				onboarding.Page(cx, s, func() { outer.Pop(1) }),
 			}}
 		case reviewPage:
@@ -425,7 +424,7 @@ func App(cx *core.Scope, cfg session.Config) core.Node {
 				outer.Pop(1)
 			})
 		}
-		return base.NavPage{TestID: "root", HeaderHidden: true, StyleFunc: ui.Filled(colors.Background), StatusBarFunc: layer.StatusBar, Children: []core.Node{
+		return base.NavPage{TestID: "root", HeaderHidden: true, Style: core.Style{Background: core.ColorBackground}, StatusBarFunc: layer.StatusBar, Children: []core.Node{
 			// Under the player, the tabs are out of assistive technology's reach.
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, AccessibilityElementsHidden: layer.Full, Children: []core.Node{root}},
 			add.Sheet(cx, s, addText, adding.Get, func() { adding.Set(false) }, openJobs),

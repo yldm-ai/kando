@@ -36,14 +36,14 @@ func rule() core.Node {
 // sectionLabel is the 12 point label over a group of the step's body.
 func sectionLabel(text func() string) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 12, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 12, FontWeight: core.FontWeightSemibold, Color: core.ColorTextMuted}}
 	})
 }
 
 // note is the 11 point gray line under a group.
 func note(text func() string) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(theme.Of(cx).Placeholder)}
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 16, Color: theme.ColorPlaceholder}}
 	})
 }
 
@@ -51,7 +51,7 @@ func note(text func() string) core.Node {
 func rowText(name func() string, sub func() (string, core.Color)) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
-			core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
+			core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, Color: core.ColorText}},
 			core.Text{ContentFunc: func() string { s, _ := sub(); return s }, Style: core.Style{FontSize: 11},
 				StyleFunc: func() core.Style { _, c := sub(); return core.Style{Color: c} }},
 		}}
@@ -143,7 +143,7 @@ type tile struct {
 // Render implements core.Node.
 func (t tile) Render(cx *core.Scope) core.Node {
 	a, code := t.a, t.code
-	colors, k := ui.ColorsOf(cx), theme.Of(cx)
+	k := theme.Of(cx)
 	own := autonyms[code]
 	look := func() core.Style {
 		if t.on() {
@@ -155,19 +155,19 @@ func (t tile) Render(cx *core.Scope) core.Node {
 		TestID: "onboarding-tile-" + code, Role: core.RoleCheckbox, Label: own, Checked: t.on,
 		OnPress: live.On(a, func(core.PressEvent) { a.OnboardingToggle(code) }),
 		Style: core.Style{Height: core.Pt(52), Padding: core.Symmetric(0, 12), Gap: 1, CornerRadius: 10, JustifyContent: core.JustifyCenter, AlignItems: core.AlignStart,
-			FocusVisible: ui.FocusRing(cx, 2)},
+			FocusVisible: ui.FocusRing(2)},
 		StyleFunc: look,
 		Children: []core.Node{
 			// Its own name is in its own language, so 日本語 and 中文 are drawn with their own glyph forms.
-			core.Text{Content: own, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: core.FontWeightSemibold, Language: code}, StyleFunc: ui.Colored(colors.Text)},
-			core.Text{ContentFunc: func() string { return languageName(cx, code) }, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11}, StyleFunc: ui.Colored(k.Placeholder)},
+			core.Text{Content: own, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: core.FontWeightSemibold, Language: code, Color: core.ColorText}},
+			core.Text{ContentFunc: func() string { return languageName(cx, code) }, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, Color: theme.ColorPlaceholder}},
 			// The empty ring is drawn in the shade, which checkOff takes as its current color.
 			core.Icon{SVGFunc: func() *core.SVG {
 				if t.on() {
 					return checkOn
 				}
 				return checkOff
-			}, Style: core.Style{Position: core.Absolute, Top: core.Pt(9), Right: core.Pt(9), Width: core.Pt(16), Height: core.Pt(16)}, StyleFunc: ui.Colored(func() core.Color { return k.Shade(1) })},
+			}, Style: core.Style{Position: core.Absolute, Top: core.Pt(9), Right: core.Pt(9), Width: core.Pt(16), Height: core.Pt(16)}, StyleFunc: func() core.Style { return core.Style{Color: k.Shade(1)} }},
 		},
 	}
 }
@@ -178,7 +178,6 @@ type modelsStep struct{ a App }
 // Render implements core.Node.
 func (s modelsStep) Render(cx *core.Scope) core.Node {
 	a := s.a
-	colors := ui.ColorsOf(cx)
 	models := core.NewMemoFunc(cx, live.Func(a, func() []Model { return a.OnboardingModels(cx) }), slices.Equal[[]Model])
 	busy := live.Memo(cx, a, a.OnboardingDownloading)
 	ai := live.Memo(cx, a, func() AI { return a.OnboardingAI(cx) })
@@ -189,7 +188,7 @@ func (s modelsStep) Render(cx *core.Scope) core.Node {
 		toolsCard{a},
 		card(
 			core.View{Style: core.Style{Direction: core.Row, Height: core.Pt(38), Padding: core.Symmetric(0, 14), AlignItems: core.AlignCenter}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return modelsHead(cx, models.Get()) }, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: func() string { return modelsHead(cx, models.Get()) }, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted}},
 			}},
 			modelRows,
 		),
@@ -215,7 +214,7 @@ func (t toolsCard) Render(cx *core.Scope) core.Node {
 	return core.View{Style: core.Style{Gap: 16, AlignItems: core.AlignStretch}, Children: []core.Node{
 		card(
 			core.View{Style: core.Style{Direction: core.Row, Height: core.Pt(38), Padding: core.Symmetric(0, 14), Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { head, _, _ := toolsHead(cx, tools.Get()); return head }, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)},
+				core.Text{ContentFunc: func() string { head, _, _ := toolsHead(cx, tools.Get()); return head }, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted}},
 				core.Show{When: ready, Then: func(cx *core.Scope) core.Node {
 					return core.View{Role: core.RoleImage, Accessible: true, LabelFunc: func() string { head, _, _ := toolsHead(cx, tools.Get()); return head },
 						Children: []core.Node{mark(readyMark)}}
@@ -444,7 +443,7 @@ func (s linkStep) Render(cx *core.Scope) core.Node {
 			return s
 		},
 		Children: []core.Node{
-			core.Icon{SVG: linkIcon, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(k.Placeholder)},
+			core.Icon{SVG: linkIcon, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), FlexShrink: core.NoShrink, Color: theme.ColorPlaceholder}},
 			input,
 		},
 	}

@@ -280,7 +280,6 @@ func column(children ...core.Node) core.Node {
 // header is the video: its site and what the link is, then its name, what the sheet read of it and the link.
 func header(cx *core.Scope, l Look, meta func() Meta) core.Node {
 	m := locales.For(cx)
-	colors := ui.ColorsOf(cx)
 	site := l.Site
 	if site == "" {
 		site = l.Host
@@ -296,7 +295,7 @@ func header(cx *core.Scope, l Look, meta func() Meta) core.Node {
 	return core.View{Style: core.Style{Gap: 4}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter}, Children: []core.Node{
 			tag,
-			core.Text{Content: kind, MaxLines: 1, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{Content: kind, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 		}},
 		core.Text{ContentFunc: func() string {
 			// A pasted link has no title until the sheet reads the video's page.
@@ -304,11 +303,11 @@ func header(cx *core.Scope, l Look, meta func() Meta) core.Node {
 				return t
 			}
 			return l.Name(m)
-		}, TestID: "addsheet-title", Role: core.RoleHeader, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)},
+		}, TestID: "addsheet-title", Role: core.RoleHeader, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Bold, Color: core.ColorText}},
 		core.Show{When: func() bool { return metaLine(cx, l, meta()) != "" }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{ContentFunc: func() string { return metaLine(cx, l, meta()) }, TestID: "addsheet-meta", MaxLines: 2, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{ContentFunc: func() string { return metaLine(cx, l, meta()) }, TestID: "addsheet-meta", MaxLines: 2, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})}
 		}},
-		core.Text{Content: l.Link, MaxLines: 1, Selectable: core.SelectableOn, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{Content: l.Link, MaxLines: 1, Selectable: core.SelectableOn, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 }
 
@@ -321,9 +320,9 @@ func note(cx *core.Scope, id, head, text string, danger bool) core.Node {
 	}
 	lines := []core.Node{}
 	if head != "" {
-		lines = append(lines, core.Text{Content: head, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)})
+		lines = append(lines, core.Text{Content: head, Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Bold, Color: core.ColorText}})
 	}
-	lines = append(lines, core.Text{Content: text, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)})
+	lines = append(lines, core.Text{Content: text, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorText}})
 	return core.View{TestID: id, Style: core.Style{Gap: 2, CornerRadius: 10, Padding: core.Symmetric(8, 12)},
 		StyleFunc: func() core.Style { return core.Style{Background: tint().Faded(0.12)} }, Children: lines}
 }

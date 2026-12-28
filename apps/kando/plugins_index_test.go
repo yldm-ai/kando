@@ -23,7 +23,7 @@ import (
 	"kando/apps/kando/plugins/index"
 	"kando/apps/kando/settings"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // pluginsIndexServer is a community index on an https server of the test's own: the signed index at /index.json, with an ETag it answers 304 to, and the pack files under /packs/. hits counts the requests for the index and full those answered with it.
@@ -51,7 +51,7 @@ func (s *pluginsIndexServer) holdAnswers(t *testing.T) func() {
 
 func newPluginsIndexServer(t *testing.T) *pluginsIndexServer {
 	t.Helper()
-	key, err := pkg.GenerateKey()
+	key, err := nsgopkg.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func newPluginsIndexServer(t *testing.T) *pluginsIndexServer {
 // point has the app read this index.
 func (s *pluginsIndexServer) point(a *app) {
 	a.plugins.index.url = s.URL + "/index.json"
-	a.plugins.index.key = pkg.EncodePublicKey(s.key.Public().(ed25519.PublicKey))
+	a.plugins.index.key = nsgopkg.EncodePublicKey(s.key.Public().(ed25519.PublicKey))
 	a.plugins.index.client = s.Client()
 }
 
@@ -352,7 +352,7 @@ func TestPluginIndexRefusesAnIndex(t *testing.T) {
 	tt = settingsOpenAt(a, tt, settings.SectionPlugins)
 	tt.Press("id:settings-plugins-browse")
 	waitUntil(t, tt, a, updates, pluginsIndexReady(a))
-	forged, err := pkg.GenerateKey()
+	forged, err := nsgopkg.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -447,7 +447,7 @@ func TestPluginIndexUnreadableCache(t *testing.T) {
 		a.plugins.index = newPluginsIndex()
 		srv.point(a)
 	})
-	other, err := pkg.GenerateKey()
+	other, err := nsgopkg.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}

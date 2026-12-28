@@ -28,7 +28,7 @@ type Head struct {
 // TabRootWith is TabRoot with h's leading view and layout: on iOS Leading is the system header's start (HeaderLeft); elsewhere it starts the row of buttons over the title, or with Inline the title's row is the leading view, the title, then the buttons at its end.
 func TabRootWith(cx *core.Scope, p base.NavPage, h Head) base.NavPage {
 	colors := ui.ColorsOf(cx)
-	p.StyleFunc = ui.Filled(colors.Background)
+	p.StyleFunc = func() core.Style { return core.Style{Background: core.ColorBackground} }
 	if cx.Env().OS() == core.OSIOS {
 		p.TitleFunc = h.Title
 		p.HeaderLargeTitle = true
@@ -46,8 +46,7 @@ func TabRootWith(cx *core.Scope, p base.NavPage, h Head) base.NavPage {
 	}
 	// TODO(nsgo#1842): Android's system header is now Material 3's top app bar, whose HeaderLargeTitle is a 152pt bar that collapses as the page scrolls (nsgo#485), but its large title is a TextView whose size alone is set (Header.java:85-86), in the platform's regular weight where the design's is 28pt medium (DisplayAndroid), with the buttons only in the bar's row over it, where Jobs has its plus level with its title (TabRootTitleRow) and a tablet's header is one row (Head.Inline); and a desktop's is ui.NavHeader's 44pt bar (navheader.go:50-64); so a tab's root page draws its title in its content; give an Android root page the system's large title once its type can be set https://github.com/nsgo-dev/nsgo/issues/1842
 	p.HeaderHidden = true
-	head := core.Text{ContentFunc: h.Title, Role: core.RoleHeader, MaxLines: 1, Style: PageTitle(cx).Merge(core.Style{Padding: core.Edges{Top: 2, Right: 16, Bottom: 4, Left: 16}}),
-		StyleFunc: ui.Colored(colors.Text)}
+	head := core.Text{ContentFunc: h.Title, Role: core.RoleHeader, MaxLines: 1, Style: PageTitle(cx).Merge(core.Style{Padding: core.Edges{Top: 2, Right: 16, Bottom: 4, Left: 16}, Color: core.ColorText})}
 	if h.Inline {
 		// One row: the leading view, the title, then the buttons at its end, the design's tablet header (padding 28 32 over the content's 32).
 		head.Style.Padding = core.Edges{}
@@ -88,11 +87,9 @@ func TabRootTitleRow(cx *core.Scope, p base.NavPage, title func() string, traili
 	if cx.Env().OS() == core.OSIOS || len(trailing) == 0 {
 		return TabRoot(cx, p, title, trailing, symbols)
 	}
-	colors := ui.ColorsOf(cx)
-	p.StyleFunc = ui.Filled(colors.Background)
+	p.StyleFunc = func() core.Style { return core.Style{Background: core.ColorBackground} }
 	p.HeaderHidden = true
-	head := core.Text{ContentFunc: title, Role: core.RoleHeader, MaxLines: 1, Style: PageTitle(cx).Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Padding: core.Edges{Top: 2, Bottom: 4, Left: 16}}),
-		StyleFunc: ui.Colored(colors.Text)}
+	head := core.Text{ContentFunc: title, Role: core.RoleHeader, MaxLines: 1, Style: PageTitle(cx).Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Padding: core.Edges{Top: 2, Bottom: 4, Left: 16}, Color: core.ColorText})}
 	// The title starts 56 down as on a page without buttons, and its buttons' 44-point targets end 10 from the edge, so a 34-point circle in one ends 15 from it.
 	row := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Padding: core.Edges{Top: 54, Right: 10}, PaddingEnv: core.EnvEdges{Top: core.EnvSafeArea, Right: core.EnvSafeArea, Left: core.EnvSafeArea}},
 		Children: append([]core.Node{head}, trailing...)}
@@ -190,7 +187,7 @@ func iosSubPage(cx *core.Scope, p base.NavPage, header ui.NavHeader) base.NavPag
 		p.IOS.HeaderRightSymbols = header.Symbols
 	}
 	p.Title, p.TitleFunc = "", nil
-	p.Header = core.Text{TestID: "nav-title", ContentFunc: title, Role: core.RoleHeader, MaxLines: 1, Style: Title, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}
+	p.Header = core.Text{TestID: "nav-title", ContentFunc: title, Role: core.RoleHeader, MaxLines: 1, Style: Title.Merge(core.Style{Color: core.ColorText})}
 	return p
 }
 

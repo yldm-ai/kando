@@ -9,12 +9,10 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
-	"github.com/nsgo-dev/nsgo/ui"
 )
 
 // ExportSheet exports the vocabulary, with the saved lines when asked, from every computer's libraries, as the computer's Export Vocabulary writes a library's (learning.Export): in the format picked, Anki's notes, a CSV table or plain text, each word with the line it is from and that line's translation as asked; the choices are kept for the next export. The file goes out through the share sheet. It shows over Learn while open reports true; closing calls close.
 func ExportSheet(cx *core.Scope, s *session.Session, open func() bool, close func()) core.Node {
-	colors := ui.ColorsOf(cx)
 	o := func() study.VocabOptions { return s.ExportOptions() }
 	set := func(change func(*study.VocabOptions)) {
 		v := s.ExportOptions()
@@ -38,14 +36,14 @@ func ExportSheet(cx *core.Scope, s *session.Session, open func() bool, close fun
 	for i, f := range formats {
 		// The format's name is in the design's heavier type, which look.Row's title does not take, so the row draws its texts below.
 		texts := core.View{Style: core.Style{Gap: 2}, Children: []core.Node{
-			core.Text{ContentFunc: f.name, MaxLines: 2, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(colors.Text)},
-			core.Text{ContentFunc: f.detail, MaxLines: 2, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: f.name, MaxLines: 2, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightSemibold, Color: core.ColorText}},
+			core.Text{ContentFunc: f.detail, MaxLines: 2, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 		}}
 		formatRows = append(formatRows, look.Row{TestID: "export-format-" + f.id, Index: func() int { return i },
 			Below:   texts,
 			Checked: func() bool { return o().Format == f.id },
 			Trailing: core.Show{When: func() bool { return o().Format == f.id }, Then: func(*core.Scope) core.Node {
-				return ui.Icon(lucide.Check, 18, colors.Accent)
+				return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(18), Height: core.Pt(18), Color: core.ColorAccent}}
 			}},
 			OnPress: func() { set(func(v *study.VocabOptions) { v.Format = f.id }) }})
 	}
@@ -71,7 +69,7 @@ func ExportSheet(cx *core.Scope, s *session.Session, open func() bool, close fun
 		})
 	}
 	note := func(id string, text func() string, style core.Style) core.Text {
-		return core.Text{TestID: id, ContentFunc: text, Style: style.Merge(core.Style{Padding: core.Edges{Right: 4, Left: 4}}), StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: id, ContentFunc: text, Style: style.Merge(core.Style{Padding: core.Edges{Right: 4, Left: 4}, Color: core.ColorTextMuted})}
 	}
 	share := core.View{Ref: anchor, Children: []core.Node{
 		look.Button{TestID: "export-share", Kind: look.Primary, Text: func() string { return locales.LearnExport(cx) },
@@ -81,7 +79,7 @@ func ExportSheet(cx *core.Scope, s *session.Session, open func() bool, close fun
 	}}
 	return look.Dialog{TestID: "export-page", Open: open, OnClose: close, TitleHidden: true, Title: func() string { return locales.ExportTitle(cx) }, Children: []core.Node{
 		core.View{Style: core.Style{Gap: 14}, Children: []core.Node{
-			ui.Tabular(note("export-count", func() string { w, l := counts(); return locales.ExportCount(cx, w, l) }, core.Style{FontSize: 13, LineHeight: 19})),
+			note("export-count", func() string { w, l := counts(); return locales.ExportCount(cx, w, l) }, core.Style{FontSize: 13, LineHeight: 19, FontVariant: core.FontTabularNums}),
 			look.Group{Children: []core.Node{
 				core.View{Role: core.RoleRadioGroup, LabelFunc: func() string { return locales.ExportFormat(cx) }, Children: formatRows},
 			}},

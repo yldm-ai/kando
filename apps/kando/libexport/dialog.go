@@ -58,7 +58,6 @@ type Dialog struct{ A App }
 func (d Dialog) Render(cx *ns.Scope) ns.Node {
 	a := d.A
 	return ns.Show{When: live.Func(a, a.LibexportOpen), Then: func(cx *ns.Scope) ns.Node {
-		colors := ui.ColorsOf(cx)
 		choice := live.Func(a, a.LibexportChoice)
 		set := func(change func(c *subexport.Choice)) {
 			live.Do(a, func() {
@@ -119,7 +118,7 @@ func (d Dialog) Render(cx *ns.Scope) ns.Node {
 						}
 						return locales.LibexportNoFolder(cx)
 					},
-					Style: ui.TypeCaption.Merge(ns.Style{FontFamily: ui.Mono, FlexShrink: ns.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
+					Style: ui.TypeCaption.Merge(ns.Style{FontFamily: ui.Mono, FlexShrink: ns.Shrink(1), Color: ns.ColorTextMuted})},
 				ui.Button{Text: locales.LibexportPick(cx), Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "libexport-pick", OnPress: live.Do(a, a.LibexportPickFolder)},
 			}}
 		}}
@@ -138,7 +137,7 @@ func (d Dialog) Render(cx *ns.Scope) ns.Node {
 				folder,
 			}}
 		}}
-		status := ns.Text{TestID: "libexport-status", Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted), ContentFunc: func() string {
+		status := ns.Text{TestID: "libexport-status", Style: ui.TypeCaption.Merge(ns.Style{Color: ns.ColorTextMuted}), ContentFunc: func() string {
 			if done() {
 				return ResultText(cx, live.Func(a, a.LibexportResult)())
 			}
@@ -150,7 +149,7 @@ func (d Dialog) Render(cx *ns.Scope) ns.Node {
 		old := ns.Show{When: func() bool { return done() && live.Func(a, a.LibexportOld)() > 0 }, Then: func(cx *ns.Scope) ns.Node {
 			return ns.View{Style: ns.Style{Gap: 8, AlignItems: ns.AlignStart}, Children: []ns.Node{
 				ns.Text{TestID: "libexport-old", Style: ui.TypeBody, ContentFunc: func() string { return locales.LibexportOld(cx, live.Func(a, a.LibexportOld)()) }},
-				ns.Text{ContentFunc: func() string { return locales.LibexportOldNote(cx) }, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+				ns.Text{ContentFunc: func() string { return locales.LibexportOldNote(cx) }, Style: ui.TypeCaption.Merge(ns.Style{Color: ns.ColorTextMuted})},
 				ui.Button{Text: locales.LibexportTrashOld(cx), Variant: ui.ButtonSecondary, TestID: "libexport-trash-old", OnPress: live.Do(a, a.LibexportTrashOld)},
 			}}
 		}}

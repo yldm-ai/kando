@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // The limits of a script plugin: the bytes its pack and its package may hold, its commands, settings and HTTP rules, a choice setting's choices and a text setting's characters.
@@ -152,8 +152,8 @@ func checkScript(m *Manifest, installed bool) error {
 	return nil
 }
 
-// checkCapabilities checks that c asks for no capability but host and network, its host names are permissions this version has, each once, and its network is HTTP rules alone, at most rulesMax, each limited to methods and to paths or path prefixes, which the signing tool's own check takes too (pkg.ParseCapabilities). A plugin that asks for nothing has none.
-func checkCapabilities(c *pkg.Capabilities) error {
+// checkCapabilities checks that c asks for no capability but host and network, its host names are permissions this version has, each once, and its network is HTTP rules alone, at most rulesMax, each limited to methods and to paths or path prefixes, which the signing tool's own check takes too (nsgopkg.ParseCapabilities). A plugin that asks for nothing has none.
+func checkCapabilities(c *nsgopkg.Capabilities) error {
 	if c == nil {
 		return nil
 	}
@@ -185,7 +185,7 @@ func checkCapabilities(c *pkg.Capabilities) error {
 	}
 	data, err := json.Marshal(c)
 	if err == nil {
-		_, _, err = pkg.ParseCapabilities(data, true)
+		_, _, err = nsgopkg.ParseCapabilities(data, true)
 	}
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrBadCapabilities, err)

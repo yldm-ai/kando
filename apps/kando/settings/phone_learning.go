@@ -167,8 +167,6 @@ func (c conflicts) Render(cx *core.Scope) core.Node {
 
 // conflictRow is conflict c: what was changed twice, of which film and where, the line it is of, and its two versions side by side, each with where and when it was made and 用这个.
 func conflictRow(cx *core.Scope, a App, c PhoneConflict) core.Node {
-	colors := ui.ColorsOf(cx)
-	k := theme.Of(cx)
 	where := []string{conflictField(cx, c.Field)}
 	if c.Film != "" {
 		where = append(where, locales.SettingsPhoneConflictFilm(cx, c.Film))
@@ -179,20 +177,20 @@ func conflictRow(cx *core.Scope, a App, c PhoneConflict) core.Node {
 	case c.At >= 0:
 		where = append(where, clock(c.At))
 	}
-	head := core.Text{Content: strings.Join(where, " · "), Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)}
+	head := core.Text{Content: strings.Join(where, " · "), Style: core.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Color: core.ColorText}}
 	children := []core.Node{head}
 	if c.Line != "" {
-		children = append(children, core.Text{Content: c.Line, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)})
+		children = append(children, core.Text{Content: c.Line, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}})
 	}
 	version := func(v PhoneVersion, keep PhoneKeep, testID string) core.Node {
 		device := v.Device
 		if device == "" {
 			device = locales.SettingsPhoneThisComputer(cx)
 		}
-		return core.View{Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: 6, Padding: core.Symmetric(9, 10), CornerRadius: 10}, StyleFunc: ui.Filled(k.Tile),
+		return core.View{Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: 6, Padding: core.Symmetric(9, 10), CornerRadius: 10, Background: theme.ColorTile},
 			Children: []core.Node{
-				core.Text{ContentFunc: live.Func(a, func() string { return device + " · " + ago(cx, v.At, a.PhoneNow()) }), Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
-				core.Text{Content: v.Text, Selectable: core.SelectableOn, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{ContentFunc: live.Func(a, func() string { return device + " · " + ago(cx, v.At, a.PhoneNow()) }), Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}},
+				core.Text{Content: v.Text, Selectable: core.SelectableOn, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}},
 				core.View{Style: core.Style{Direction: core.Row}, Children: []core.Node{
 					form.Button{Text: locales.SettingsPhoneConflictUse(cx), Label: locales.SettingsPhoneConflictUseLabel(cx, device), TestID: testID,
 						OnPress: live.Do(a, func() { a.ResolvePhoneConflict(c.ID, keep) })},
@@ -239,7 +237,6 @@ func (v activity) Render(cx *core.Scope) core.Node {
 		if len(items) == 0 {
 			return form.Row{Title: locales.SettingsPhoneNoActivity(cx), NoGroup: true, TestID: "settings-phone-no-activity"}
 		}
-		colors := ui.ColorsOf(cx)
 		var rows []core.Node
 		for i, item := range items {
 			if i > 0 {
@@ -251,9 +248,9 @@ func (v activity) Render(cx *core.Scope) core.Node {
 			}
 			rows = append(rows, core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(36), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 				Children: []core.Node{
-					core.Text{ContentFunc: live.Func(a, func() string { return ago(cx, item.At, a.PhoneNow()) }), MaxLines: 1, Style: core.Style{FontSize: 11, Width: core.Pt(72), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Muted)},
-					core.Text{Content: device, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, FontWeight: ui.Semibold, MaxWidth: core.Pt(140), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Text)},
-					core.Text{Content: activityText(cx, item), MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{ContentFunc: live.Func(a, func() string { return ago(cx, item.At, a.PhoneNow()) }), MaxLines: 1, Style: core.Style{FontSize: 11, Width: core.Pt(72), FlexShrink: core.NoShrink, Color: core.ColorTextMuted}},
+					core.Text{Content: device, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, FontWeight: ui.Semibold, MaxWidth: core.Pt(140), FlexShrink: core.NoShrink, Color: core.ColorText}},
+					core.Text{Content: activityText(cx, item), MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorText}},
 				}})
 		}
 		return core.Group(rows)

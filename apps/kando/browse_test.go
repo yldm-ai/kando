@@ -89,6 +89,17 @@ func browseScripts(tt *nsgotest.App) []string {
 	return out
 }
 
+// browseAgentQuestions is how often the page was asked for its user agent (browse.AgentQuestion).
+func browseAgentQuestions(tt *nsgotest.App) int {
+	n := 0
+	for _, s := range browseCommands(tt, nsgotest.WebInjectJavaScript) {
+		if strings.Contains(s, browse.AgentQuestion) {
+			n++
+		}
+	}
+	return n
+}
+
 // A download gets the cookies the pages' store holds for its video's whole site, HttpOnly ones included, with the pages' user agent, and none of another site's.
 func TestBrowseDownloadsGetThePagesCookies(t *testing.T) {
 	a, tt, updates := newTestApp(t, media.Tools{})
@@ -276,9 +287,10 @@ func TestBrowseOpensAWindowInTheSameView(t *testing.T) {
 	a, tt, _, _ := browseApp(t, &fakePipeline{})
 	browseOpen(t, a, tt, "https://example.com/")
 	web := tt.Find(browsePage)
-	// nsgotest names no kind for a page's new-window request, which shares a video's EventEnd (the web view and the video use the same bit).
 	open := func(req ns.WebWindowRequest) {
-		tt.Report(nsgotest.Event{Kind: nsgotest.EventEnd, ID: web.ID, Data: req})
+		ev := web.Web.OpenWindowEvent(req)
+		ev.ID = web.ID
+		tt.Report(ev)
 		tt.Settle()
 	}
 	open(ns.WebWindowRequest{URL: "https://example.com/ad"})
@@ -784,13 +796,13 @@ func TestBrowseKeepsTheUserAgent(t *testing.T) {
 	if a.browse.agent.get() != "" || a.browse.agentAsked {
 		t.Fatalf("took %q", a.browse.agent.get())
 	}
-	asked := len(browseCommands(tt, nsgotest.WebInjectJavaScript))
+	asked := browseAgentQuestions(tt)
 	browseOpen(t, a, tt, "https://example.com/a")
-	if got := a.browse.agent.get(); got != browseTestAgent || len(browseCommands(tt, nsgotest.WebInjectJavaScript)) != asked+1 {
+	if got := a.browse.agent.get(); got != browseTestAgent || browseAgentQuestions(tt) != asked+1 {
 		t.Fatalf("user agent %q", got)
 	}
 	browseOpen(t, a, tt, "https://example.com/b")
-	if len(browseCommands(tt, nsgotest.WebInjectJavaScript)) != asked+1 {
+	if browseAgentQuestions(tt) != asked+1 {
 		t.Fatal("the pages were asked for the user agent again")
 	}
 }

@@ -41,7 +41,9 @@ func LibrarySheet(cx *core.Scope, s *session.Session, library *core.Signal[catal
 	}
 	same := func(a, b catalog.Scope) bool { return a.Desktop == b.Desktop && a.ID == b.ID && a.Name == b.Name }
 	check := func(on func() bool) core.Node {
-		return core.Show{When: on, Then: func(cx *core.Scope) core.Node { return ui.Icon(lucide.Check, 16, colors.Accent) }}
+		return core.Show{When: on, Then: func(cx *core.Scope) core.Node {
+			return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: core.ColorAccent}}
+		}}
 	}
 	lockLib := func(lib catalog.Scope) {
 		s.LockLibrary(lib.Desktop, lib.ID, func(err error) {
@@ -80,7 +82,7 @@ func LibrarySheet(cx *core.Scope, s *session.Session, library *core.Signal[catal
 					}
 					trailing := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 						core.Show{When: func() bool { return l().Locked }, Then: func(cx *core.Scope) core.Node {
-							return ui.Icon(lucide.Lock, 15, colors.Muted)
+							return core.Icon{SVG: lucide.Lock(), Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), Color: core.ColorTextMuted}}
 						}},
 						core.Show{When: func() bool { return !l().Locked && l().HasPassword }, Then: func(cx *core.Scope) core.Node {
 							return ui.IconButton{TestID: "films-library-lock-" + l().ID,
@@ -152,7 +154,7 @@ func LibrarySheet(cx *core.Scope, s *session.Session, library *core.Signal[catal
 		},
 		Children: []core.Node{
 			core.Text{ContentFunc: func() string { return locales.FilmsUnlockNote(cx, unlocking.Get().Computer) },
-				Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Muted)},
+				Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorTextMuted}},
 			ui.Input{
 				TestID:          "films-unlock-password",
 				LabelFunc:       func() string { return locales.FilmsUnlockPassword(cx) },
@@ -173,7 +175,7 @@ func LibrarySheet(cx *core.Scope, s *session.Session, library *core.Signal[catal
 			},
 			core.Show{When: func() bool { return problem.Get() != "" }, Then: func(cx *core.Scope) core.Node {
 				return core.Text{TestID: "films-unlock-error", ContentFunc: problem.Get,
-					Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Danger)}
+					Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorDanger}}
 			}},
 		},
 	}
@@ -197,6 +199,6 @@ func unlockErrorText(cx *core.Scope, err error) string {
 func libraryTile(icon func() *core.SVG, fill, tint func() core.Color) core.Node {
 	return core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(32), CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
-		StyleFunc: ui.Filled(fill),
-		Children:  []core.Node{ui.IconOf(icon, 16, tint)}}
+		StyleFunc: func() core.Style { return core.Style{Background: fill()} },
+		Children:  []core.Node{core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16)}, StyleFunc: func() core.Style { return core.Style{Color: tint()} }}}}
 }

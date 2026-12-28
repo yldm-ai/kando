@@ -48,11 +48,11 @@ func (n SheetNav) buttons(cx *core.Scope) (cancel, confirm core.Node) {
 	off := func() bool { return (n.Disabled != nil && n.Disabled()) || (n.Busy != nil && n.Busy()) }
 	button := core.Style{MinHeight: core.Pt(44), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Direction: core.Row, Active: &core.Style{Opacity: core.Alpha(0.6)}}
 	cancel = base.Button{TestID: n.CancelID, LabelFunc: n.Cancel, OnPress: func(core.PressEvent) { n.OnCancel() }, Style: button,
-		StyleFunc: func() core.Style { return core.Style{Color: colors.Accent(), FocusVisible: ui.FocusRing(cx, -2)} },
+		StyleFunc: func() core.Style { return core.Style{Color: colors.Accent(), FocusVisible: ui.FocusRing(-2)} },
 		Children:  []core.Node{core.Text{ContentFunc: n.Cancel, MaxLines: 1, Style: navText}}}
 	confirm = base.Button{TestID: n.ConfirmID, LabelFunc: n.Confirm, OnPress: func(core.PressEvent) { n.OnConfirm() }, Disabled: off, Style: button,
 		StyleFunc: func() core.Style {
-			st := core.Style{Color: colors.Accent(), FocusVisible: ui.FocusRing(cx, -2)}
+			st := core.Style{Color: colors.Accent(), FocusVisible: ui.FocusRing(-2)}
 			if n.Disabled != nil && n.Disabled() {
 				st.Color = theme.NavDisabled
 			}
@@ -68,13 +68,11 @@ func (n SheetNav) buttons(cx *core.Scope) (cancel, confirm core.Node) {
 
 // bar is the nav's row titled title, as a tablet's centred dialog draws it.
 func (n SheetNav) bar(cx *core.Scope, title func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	cancel, confirm := n.buttons(cx)
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween, MinHeight: core.Pt(44)}, Children: []core.Node{
 		// The title is centered across the whole bar, whatever the buttons' widths, under them.
 		core.Text{ContentFunc: title, Role: core.RoleHeader, MaxLines: 1, PointerEvents: core.PointerEventsNone,
-			Style:     navText.Merge(core.Style{FontWeight: core.FontWeightBold, TextAlign: core.TextAlignCenter, Position: core.Absolute, Left: core.Pt(80), Right: core.Pt(80)}),
-			StyleFunc: ui.Colored(colors.Text)},
+			Style: navText.Merge(core.Style{FontWeight: core.FontWeightBold, TextAlign: core.TextAlignCenter, Position: core.Absolute, Left: core.Pt(80), Right: core.Pt(80), Color: core.ColorText})},
 		cancel, confirm,
 	}}
 }
@@ -86,6 +84,8 @@ func grabber(st core.Style) core.Node {
 
 // Render implements core.Node.
 func (d Dialog) Render(cx *core.Scope) core.Node {
+	// TODO(nsgo): a sheet whose Open runs again on its way out stays up, as its motion belongs to the effect that reads Open. A memo wakes it only as the answer changes; hand Open over as it is once the motion outlives that effect.
+	d.Open = core.NewMemo(cx, d.Open).Get
 	change := func(open bool, _ base.Reason) {
 		if !open {
 			d.OnClose()
@@ -104,13 +104,19 @@ func (d Dialog) Render(cx *core.Scope) core.Node {
 	// The title is the design's 17-point heavy one, ui.Dialog's own being TypeTitle (ui/dialog.go:64): the sheet draws it as its first child and is named by it through LabelFunc.
 	var head []core.Node
 	if !d.TitleHidden {
-		head = []core.Node{core.Text{ContentFunc: d.Title, Role: core.RoleHeader, Style: Title.Merge(core.Style{FontWeight: Heavy}), StyleFunc: ui.Colored(colors.Text)}}
+		head = []core.Node{core.Text{ContentFunc: d.Title, Role: core.RoleHeader, Style: Title.Merge(core.Style{FontWeight: Heavy, Color: core.ColorText})}}
 	}
 	if d.Header != nil {
 		head = []core.Node{d.Header}
 	}
 	footer := d.Footer
 	if !Tablet(cx) {
+		if ui.Touch(cx) {
+			// A phone's dialog is a sheet from the bottom, however wide the phone is on its side.
+			adapt := ui.AdaptOf(cx)
+			adapt.Compact = ui.CompactOn
+			ui.SetAdapt(cx, adapt)
+		}
 		dialog := ui.Dialog{TestID: d.TestID, Open: d.Open, LabelFunc: d.Title, OnOpenChange: change, OnConfirm: d.OnConfirm, Footer: footer,
 			StyleFunc: func() core.Style {
 				st := core.Style{Background: colors.Background()}

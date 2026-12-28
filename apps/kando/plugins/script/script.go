@@ -8,7 +8,7 @@ import (
 	"kando/apps/kando/plugins"
 	"kando/apps/kando/plugins/script/signature"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // The keys, the trust and the verification of a script plugin's signature are package signature's, which builds without the TSX runtime for the command line and the plugin directory's CI tool; they are re-exported here so the app keeps one name for each.
@@ -37,7 +37,7 @@ var (
 	ErrStopped = errors.New("the plugin was stopped")
 )
 
-// RevocationsURL is where the revocation list of the plugins' roots is published, beside the appcasts of Kando's latest release (nsgo.yaml's release, whose feed NSGo's updater reads): a file go tool nsgo revoke writes, which the app fetches once a day (docs/plugin-system.md 6.4). Until one is published the address answers 404, which is no list.
+// RevocationsURL is where the revocation list of the plugins' roots is published, beside the appcasts of Kando's latest release (nsgo.yaml's release, whose feed NSGo's updater reads): a file go tool nsgo-tsx revoke writes, which the app fetches once a day (docs/plugin-system.md 6.4). Until one is published the address answers 404, which is no list.
 const RevocationsURL = "https://github.com/yldm-tech/Kando/releases/latest/download/kando-plugin-revocations.json"
 
 // officialRoot is OfficialRoot decoded.
@@ -50,10 +50,12 @@ func DefaultRoots(dev ed25519.PublicKey) Roots { return signature.DefaultRoots(d
 func TrustDir(root string) string { return signature.TrustDir(root) }
 
 // OpenTrust opens the trust kept in the plugins folder root and trusts roots (signature.OpenTrust).
-func OpenTrust(root string, roots Roots) (*pkg.Trust, error) { return signature.OpenTrust(root, roots) }
+func OpenTrust(root string, roots Roots) (*nsgopkg.Trust, error) {
+	return signature.OpenTrust(root, roots)
+}
 
 // Verify verifies the package of the script plugin p (signature.Verify). Call it off the engine's goroutine: it hashes the package.
-func Verify(trust *pkg.Trust, roots Roots, p plugins.Pack) (Verified, error) {
+func Verify(trust *nsgopkg.Trust, roots Roots, p plugins.Pack) (Verified, error) {
 	return signature.Verify(trust, roots, p)
 }
 

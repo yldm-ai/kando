@@ -50,7 +50,7 @@ func panel(cx *core.Scope, p *play, w *words) core.Node {
 	}
 	none := func() int { return 0 }
 	bar := ui.Tabs[tab]{TestID: "player-tabs", LabelFunc: func() string { return locales.PlayerPanel(cx) }, Variant: ui.TabsUnderline, Value: selected.Get, OnChange: selected.Set,
-		IndicatorColor: ui.Fixed(theme.PlayerInk), IndicatorFit: ui.TabsIndicatorContent, IndicatorStyle: core.Style{Height: core.Pt(3), CornerRadius: 2},
+		IndicatorColor: func() core.Color { return theme.PlayerInk }, IndicatorFit: ui.TabsIndicatorContent, IndicatorStyle: core.Style{Height: core.Pt(3), CornerRadius: 2},
 		Style: core.Style{Gap: 20, Height: core.Pt(38)},
 		TabStyle: core.Style{Height: core.Pt(38), MinHeight: core.Pt(38), MaxHeight: core.Pt(38), Padding: core.Edges{Top: 10}, AlignItems: core.AlignStart,
 			FontSize: 14, LineHeight: 17, FontWeight: core.FontWeightMedium, Color: theme.PlayerInk.Faded(0.55),
@@ -362,7 +362,7 @@ func glossaryList(cx *core.Scope, p *play) core.Node {
 					core.Text{TestID: "player-term-source", ContentFunc: func() string { return t().Source }, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), Color: theme.PlayerInk}},
 					core.Text{TestID: "player-term-target", ContentFunc: func() string { return t().Target }, Style: core.Style{FontSize: 14, LineHeight: 19, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(0), Color: faint(0.7)}},
 					core.Show{When: func() bool { return t().Locked }, Then: func(cx *core.Scope) core.Node {
-						return core.View{TestID: "player-term-locked", Role: core.RoleImage, LabelFunc: func() string { return locales.PlayerTermLocked(cx) }, Children: []core.Node{ui.IconOf(lucide.Lock, 13, func() core.Color { return faint(0.55) })}}
+						return core.View{TestID: "player-term-locked", Role: core.RoleImage, LabelFunc: func() string { return locales.PlayerTermLocked(cx) }, Children: []core.Node{core.Icon{SVG: lucide.Lock(), Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: faint(0.55)} }}}}
 					}},
 				}}
 		})

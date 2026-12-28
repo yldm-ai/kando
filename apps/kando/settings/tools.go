@@ -105,7 +105,7 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 	end := core.Dynamic(func(cx *core.Scope) core.Node {
 		switch state.Get() {
 		case toolReady:
-			return form.Status(ui.Fixed(form.OK), colors.Muted, live.Func(a, func() string {
+			return form.Status(func() core.Color { return form.OK }, colors.Muted, live.Func(a, func() string {
 				if version := health().Version; version != "" {
 					return version
 				}
@@ -142,15 +142,14 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 		// Where Kando cannot download it, as on Windows, the program's own page of builds is where to get it.
 		return beside(form.Status(colors.Danger, colors.Muted, static(locales.SettingsGeneralNotInstalled(cx))), page())
 	})
-	k := theme.Of(cx)
-	tile := core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), FlexShrink: core.NoShrink, CornerRadius: 8, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}, StyleFunc: ui.Filled(k.Tile),
-		Children: []core.Node{core.Text{Content: r.mark, Role: core.RoleNone, Style: core.Style{FontFamily: "monospace", FontSize: 10, FontWeight: ui.Bold}, StyleFunc: ui.Colored(k.Strong)}}}
+	tile := core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), FlexShrink: core.NoShrink, CornerRadius: 8, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: theme.ColorTile},
+		Children: []core.Node{core.Text{Content: r.mark, Role: core.RoleNone, Style: core.Style{FontFamily: "monospace", FontSize: 10, FontWeight: ui.Bold, Color: theme.ColorStrong}}}}
 	detailStyle := core.Style{FontSize: 11}
 	// other is the computer's copy that works besides Kando's own; while there is one, which copy runs is chosen under the name, and the choice is built again only when that copy moves.
 	other := core.NewMemo(cx, live.Func(a, func() string { return health().Other }))
 	detail := core.Show{When: func() bool { return other.Get() == "" },
 		Then: func(cx *core.Scope) core.Node {
-			return core.Text{ContentFunc: func() string { return locales.SettingsGeneralToolDetail(cx, r.use, where()) }, Style: detailStyle, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{ContentFunc: func() string { return locales.SettingsGeneralToolDetail(cx, r.use, where()) }, Style: detailStyle.Merge(core.Style{Color: core.ColorTextMuted})}
 		},
 		Else: func(cx *core.Scope) core.Node {
 			choice := core.Dynamic(func(cx *core.Scope) core.Node {
@@ -170,16 +169,16 @@ func (r toolRow) Render(cx *core.Scope) core.Node {
 					Style:    core.Style{Width: core.Pt(220), FlexShrink: core.Shrink(1), Height: core.Pt(ui.SizeSmall.Height()), FontSize: 12}}
 			})
 			return core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter, MinWidth: core.Pt(0)}, Children: []core.Node{
-				core.Text{Content: r.use, Style: detailStyle, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{Content: r.use, Style: detailStyle.Merge(core.Style{Color: core.ColorTextMuted})},
 				choice,
 			}}
 		}}
 	why := core.Show{When: live.Func(a, func() bool { h := health(); return h.Path != "" && h.State == media.HealthBroken }), Then: func(cx *core.Scope) core.Node {
 		return core.Text{ContentFunc: live.Func(a, func() string { return toolhealth.Why(locales.For(cx), health().Health) }), Selectable: core.SelectableOn,
-			Style: detailStyle, StyleFunc: ui.Colored(colors.Danger), TestID: "settings-tool-why-" + r.name}
+			Style: detailStyle.Merge(core.Style{Color: core.ColorDanger}), TestID: "settings-tool-why-" + r.name}
 	}}
 	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
-		core.Text{Content: r.name, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: r.name, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, Color: core.ColorText}},
 		detail,
 		why,
 	}}

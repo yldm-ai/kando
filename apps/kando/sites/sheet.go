@@ -107,14 +107,13 @@ func sameSites(x, y []catalog.Site) bool {
 
 // header is the title and what the list is.
 func header(cx *core.Scope, cat catalog.Catalog) core.Node {
-	colors := ui.ColorsOf(cx)
 	title := func() string { return locales.SitesTitle(cx) }
 	line := func(text func() string) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}}
 	}
 	return core.View{Style: core.Style{Gap: 2, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, LabelFunc: title, Children: []core.Node{
-			core.Text{ContentFunc: title, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: title, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Bold, Color: core.ColorText}},
 		}},
 		line(func() string { return locales.SitesIntro(cx, len(cat.Sites)) }),
 		line(func() string { return locales.SitesCaveat(cx) }),
@@ -160,7 +159,7 @@ func (s search) Render(cx *core.Scope) core.Node {
 		}}
 	}}
 	glass := core.View{PointerEvents: core.PointerEventsNone, Style: core.Style{Position: core.Absolute, Top: core.Pt(8), Left: core.Pt(10)},
-		Children: []core.Node{ui.Icon(lucide.Search, 14, colors.Muted)}}
+		Children: []core.Node{core.Icon{SVG: lucide.Search(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: core.ColorTextMuted}}}}
 	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1, MinWidth: core.Pt(0)}, Children: []core.Node{input, glass, clearButton, escape}},
 	}}
@@ -207,14 +206,13 @@ func Tile(cx *core.Scope, logos Logos, site func() catalog.Site, open func()) co
 		Style: core.Style{Direction: core.Row, Height: core.Pt(tileH), Gap: 10, AlignItems: core.AlignCenter, Padding: core.Symmetric(0, 10),
 			CornerRadius: 10},
 		StyleFunc: func() core.Style {
-			return core.Style{Background: colors.Surface(), Hover: &core.Style{Background: colors.Hover()}, Active: &core.Style{Background: colors.Pressed()}, FocusVisible: ui.FocusRing(cx, 2)}
+			return core.Style{Background: colors.Surface(), Hover: &core.Style{Background: colors.Hover()}, Active: &core.Style{Background: colors.Pressed()}, FocusVisible: ui.FocusRing(2)}
 		},
 		Children: []core.Node{
 			logo(cx, logos, site),
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
-				core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold},
-					StyleFunc: ui.Colored(colors.Text)},
-				core.Text{ContentFunc: domain, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, Color: core.ColorText}},
+				core.Text{ContentFunc: domain, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, Color: core.ColorTextMuted}},
 			}},
 		},
 	}
@@ -272,21 +270,19 @@ func plate(domain string) core.Color {
 
 // notFound says the search found no site, and that a site off the list may still work.
 func notFound(cx *core.Scope, query func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{
 		Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 6, Padding: core.All(24)},
 		Children: []core.Node{
 			core.Text{ContentFunc: func() string { return locales.SitesNotFound(cx, strings.TrimSpace(query())) },
-				Style: core.Style{FontSize: 14, FontWeight: ui.Bold, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Text)},
+				Style: core.Style{FontSize: 14, FontWeight: ui.Bold, TextAlign: core.TextAlignCenter, Color: core.ColorText}},
 			core.Text{ContentFunc: func() string { return locales.SitesNotFoundHint(cx) },
-				Style: core.Style{FontSize: 12, LineHeight: 18, TextAlign: core.TextAlignCenter, MaxWidth: core.Pt(420)}, StyleFunc: ui.Colored(colors.Muted)},
+				Style: core.Style{FontSize: 12, LineHeight: 18, TextAlign: core.TextAlignCenter, MaxWidth: core.Pt(420), Color: core.ColorTextMuted}},
 		},
 	}
 }
 
 // footer is where the list comes from, how many sites the search found, and 完成.
 func footer(cx *core.Scope, cat catalog.Catalog, found *core.Memo[[]catalog.Site], query func() string, done func()) core.Node {
-	colors := ui.ColorsOf(cx)
 	note := func() string {
 		source := locales.SitesSource(cx, cat.YTDLP)
 		if strings.TrimSpace(query()) != "" {
@@ -295,8 +291,7 @@ func footer(cx *core.Scope, cat catalog.Catalog, found *core.Memo[[]catalog.Site
 		return source
 	}
 	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
-		core.Text{ContentFunc: note, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
-			StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: note, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorTextMuted}},
 		// The button's words are set as it is built, so it is built again for another language.
 		core.Dynamic(func(cx *core.Scope) core.Node {
 			return ui.Button{Text: locales.SitesDone(cx), TestID: "sites-done", OnPress: done}

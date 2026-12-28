@@ -64,7 +64,7 @@ func (s *screen) candidateList(cx *core.Scope) core.Node {
 			OnPress:  live.On(a, func(core.PressEvent) { a.PickCandidate(i()) }),
 			StyleFunc: func() core.Style {
 				st := core.Style{Gap: 3, Padding: core.Symmetric(9, 12), CornerRadius: 12, Background: core.RGBA(0xFFFFFF, 0.05),
-					Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.1)}, FocusVisible: ui.FocusRing(cx, -2)}
+					Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.1)}, FocusVisible: ui.FocusRing(-2)}
 				if on() {
 					st.Background = core.RGBA(0xFFFFFF, 0.16)
 					st.Shadows = []core.BoxShadow{{Spread: 1.5, Color: onGlass, Inset: true}}

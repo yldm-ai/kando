@@ -22,7 +22,6 @@ type Screen struct {
 func (s Screen) Render(cx *core.Scope) core.Node {
 	look := core.NewMemo(cx, s.Look)
 	name := core.NewMemo(cx, func() string { return look.Get().Name })
-	colors := ui.ColorsOf(cx)
 	return core.Show{When: s.Shown, Then: func(cx *core.Scope) core.Node {
 		// The screen is built again for another library, which empties the field; the words follow the language through their bindings.
 		return core.Dynamic(func(cx *core.Scope) core.Node {
@@ -51,7 +50,7 @@ func (s Screen) Render(cx *core.Scope) core.Node {
 				nsdesktop.PopupMenu(cx, s.Others(), at, nil)
 			}
 			heading := core.Text{ContentFunc: screenTitle, Role: core.RoleHeader, TestID: "lock-screen-title", MaxLines: 2,
-				Style: ui.TypeTitle.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Text)}
+				Style: ui.TypeTitle.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorText})}
 			field := core.View{Style: core.Style{AlignSelf: core.AlignStretch}, Children: f.fields(unlock)}
 			unlockButton := ui.Button{TextFunc: func() string { return locales.LockUnlockButton(cx) }, TestID: "lock-screen-unlock", Disabled: func() bool { return look.Get().Busy || !f.filled() }, OnPress: unlock}
 			otherButton := core.View{Ref: place, Children: []core.Node{
@@ -66,11 +65,11 @@ func (s Screen) Render(cx *core.Scope) core.Node {
 				Open:                   func() bool { return true },
 				NoCloseOnEscape:        true,
 				NoCloseOnBackdropPress: true,
-				BackdropStyleFunc:      ui.Filled(colors.Background),
+				BackdropStyleFunc:      func() core.Style { return core.Style{Background: core.ColorBackground} },
 				PopupStyle:             core.Style{Width: core.Pt(300), AlignItems: core.AlignCenter, Gap: 14},
 				Before:                 []core.Node{band},
 				Children: []core.Node{
-					ui.Icon(lucide.LockKeyhole, 40, colors.Muted),
+					core.Icon{SVG: lucide.LockKeyhole(), Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), Color: core.ColorTextMuted}},
 					heading,
 					field,
 					problemLine(cx, look.Get),

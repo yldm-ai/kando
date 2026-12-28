@@ -282,6 +282,17 @@ jobs:
         with:
           go-version-file: source/go.work
           cache: false
+      # Installed apps read one manifest of every platform's installers, nsgo-update.yaml, of the latest release.
+      - name: Update manifest
+        working-directory: source
+        env:
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: |
+          .github/scripts/update-manifest.sh ../dist
+          cd ../dist
+          sed -i -E '/  nsgo-update-(macOS|Windows|Linux)\.yaml$/d' checksums.txt
+          sha256sum nsgo-update.yaml >>checksums.txt
       - name: Plugin revocation list
         working-directory: source
         env:

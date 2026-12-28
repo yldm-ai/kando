@@ -322,7 +322,7 @@ func deeplServer(t *testing.T) (client *http.Client, heard func() (requests, bod
 	return client, heard, setUsed
 }
 
-// deeplRelease is the official DeepL plugin as a release makes it, signed with key standing in for the official root: its folder packed (script.PackFolder, which nsgo publish does on the owner's computer) and wrapped into its .kandoplugin (official.Wrap), the file Kando installs.
+// deeplRelease is the official DeepL plugin as a release makes it, signed with key standing in for the official root: its folder packed (script.PackFolder, which nsgo-tsx publish does on the owner's computer) and wrapped into its .kandoplugin (official.Wrap), the file Kando installs.
 func deeplRelease(t *testing.T, key pluginsKey) string {
 	t.Helper()
 	priv, _, err := script.DevKey(key.secret)

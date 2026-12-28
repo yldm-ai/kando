@@ -101,14 +101,13 @@ type Sheet struct {
 // Render implements core.Node.
 func (s Sheet) Render(cx *core.Scope) core.Node {
 	a := s.App
-	colors := ui.ColorsOf(cx)
 	entries := core.NewMemoFunc(cx, live.Func(a, a.SavedEntries), slices.Equal[[]Entry]).Get
 	title := func() string { return locales.SavedTitle(cx) }
 	head := core.View{Style: core.Style{Gap: 2, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, LabelFunc: title, Children: []core.Node{
-			core.Text{ContentFunc: title, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: title, Style: ui.TypeTitle.Merge(core.Style{Color: core.ColorText})},
 		}},
-		core.Text{TestID: "saved-count", ContentFunc: func() string { return locales.SavedCount(cx, len(entries())) }, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{TestID: "saved-count", ContentFunc: func() string { return locales.SavedCount(cx, len(entries())) }, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 	list := core.Show{
 		When: func() bool { return len(entries()) > 0 },
@@ -133,7 +132,7 @@ func (s Sheet) Render(cx *core.Scope) core.Node {
 		},
 		Else: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{FlexGrow: 1, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.SavedEmpty(cx) }, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter, MaxWidth: core.Pt(320)}), StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: func() string { return locales.SavedEmpty(cx) }, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter, MaxWidth: core.Pt(320), Color: core.ColorTextMuted})},
 			}}
 		},
 	}
@@ -188,7 +187,6 @@ func (s Sheet) Render(cx *core.Scope) core.Node {
 
 // exportStatus says how the export of the saved lines goes, in the room left of the sheet's buttons: how many lines it has done while it runs, what it wrote, how many of the lines with their audio, and where Anki wants it once it is done, that it was stopped, or why it failed; nothing before the first.
 func exportStatus(cx *core.Scope, export func() Export) core.Node {
-	colors := ui.ColorsOf(cx)
 	text := func() string {
 		e := export()
 		switch {
@@ -226,7 +224,7 @@ func exportStatus(cx *core.Scope, export func() Export) core.Node {
 		return locales.SavedExported(cx, e.Lines)
 	}
 	return core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
-		core.Text{TestID: "saved-export-status", ContentFunc: text, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{TestID: "saved-export-status", ContentFunc: text, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 }
 
@@ -256,7 +254,7 @@ func exportPicker(cx *core.Scope, a App) core.Node {
 
 // entryRow is a saved line of the sheet: its film and time over its original, its translation and the learner's note, which a click plays from, the pencil that opens the note's field under the line, and the × that removes it. A line whose video is gone does not play and says so.
 func entryRow(cx *core.Scope, a App, entry func() Entry) core.Node {
-	colors, k := ui.ColorsOf(cx), theme.Of(cx)
+	k := theme.Of(cx)
 	id := core.Untracked(cx, entry).ID
 	editing := live.Func(a, func() bool { return a.NoteEditing() != "" && a.NoteEditing() == entry().ID })
 	where := func() string {
@@ -273,13 +271,13 @@ func entryRow(cx *core.Scope, a App, entry func() Entry) core.Node {
 		},
 		Disabled:  func() bool { return entry().Gone },
 		OnPress:   live.On(a, func(core.PressEvent) { a.OpenSaved(entry().ID) }),
-		Style:     core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2, Padding: core.Symmetric(8, 10), CornerRadius: 8, FocusVisible: ui.FocusRing(cx, -2)},
+		Style:     core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2, Padding: core.Symmetric(8, 10), CornerRadius: 8, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() core.Style { return core.Style{Hover: &core.Style{Background: k.Shade(0.05)}} },
 		Children: []core.Node{
-			core.Text{ContentFunc: where, MaxLines: 1, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
-			core.Text{ContentFunc: func() string { return entry().Original }, Style: core.Style{FontSize: 14, LineHeight: 19}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: where, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
+			core.Text{ContentFunc: func() string { return entry().Original }, Style: core.Style{FontSize: 14, LineHeight: 19, Color: core.ColorText}},
 			core.Show{When: func() bool { return entry().Translation != "" }, Then: func(*core.Scope) core.Node {
-				return core.Text{ContentFunc: func() string { return entry().Translation }, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{ContentFunc: func() string { return entry().Translation }, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})}
 			}},
 			core.Show{When: func() bool { return entry().Note != "" && !editing() }, Then: func(cx *core.Scope) core.Node {
 				k := theme.Of(cx)
@@ -287,7 +285,7 @@ func entryRow(cx *core.Scope, a App, entry func() Entry) core.Node {
 					Style:     core.Style{Margin: core.Edges{Top: 4}, Padding: core.Symmetric(6, 8), CornerRadius: 6, BorderWidth: 1},
 					StyleFunc: func() core.Style { return core.Style{Background: k.WarnFill(), BorderColor: k.WarnRing()} },
 					Children: []core.Node{
-						core.Text{ContentFunc: func() string { return entry().Note }, Style: ui.TypeBody, StyleFunc: ui.Colored(k.WarnText)},
+						core.Text{ContentFunc: func() string { return entry().Note }, Style: ui.TypeBody.Merge(core.Style{Color: theme.ColorWarnText})},
 					}}
 			}},
 		},

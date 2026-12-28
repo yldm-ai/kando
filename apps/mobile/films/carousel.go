@@ -14,7 +14,6 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
-	"github.com/nsgo-dev/nsgo/ui"
 )
 
 // continueMax is how many films the carousel offers to go on with.
@@ -122,7 +121,7 @@ func (v *view) card(cx *core.Scope, e func() catalog.Entry) core.Node {
 				Children: []core.Node{
 					// A film with no poster shows a film's mark on the card's grey, which the scrim, there to set the line apart from a picture, leaves alone.
 					core.Show{When: blank, Then: func(cx *core.Scope) core.Node {
-						return core.View{TestID: "films-continue-mark-" + id, Children: []core.Node{ui.Icon(lucide.Film, 36, white(0.3))}}
+						return core.View{TestID: "films-continue-mark-" + id, Children: []core.Node{core.Icon{SVG: lucide.Film(), Style: core.Style{Width: core.Pt(36), Height: core.Pt(36)}, StyleFunc: func() core.Style { return core.Style{Color: white(0.3)()} }}}}
 					}},
 					core.Image{SourceFunc: picture, ResizeMode: core.Cover, ElementsHidden: true, OnError: failed,
 						Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}},
@@ -135,7 +134,7 @@ func (v *view) card(cx *core.Scope, e func() catalog.Entry) core.Node {
 						return core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(12), Top: core.Pt(12), Direction: core.Row, AlignItems: core.AlignCenter, Gap: 5,
 							Height: core.Pt(24), Padding: core.Symmetric(0, 10), CornerRadius: 12, Background: core.RGBA(0x000000, 0.5), BackdropFilters: []core.Filter{core.Blur(10)}, MaxWidth: core.Pct(90)},
 							Children: []core.Node{
-								ui.Icon(lucide.Laptop, 13, white(1)),
+								core.Icon{SVG: lucide.Laptop(), Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: white(1)()} }},
 								core.Text{ContentFunc: func() string { return locales.FilmsLeftHere(cx, e().Position.Device) }, MaxLines: 1,
 									Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightBold, Color: core.RGB(0xFFFFFF), FlexShrink: core.Shrink(1)}},
 							}}

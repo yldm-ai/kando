@@ -277,7 +277,7 @@ func field(cx *core.Scope, a App, view *core.Memo[View], send func(fill func(*Ev
 			CaretColor: selected, SelectionColor: selected.Faded(0.4)},
 	}
 	return core.View{Style: core.Style{Direction: core.Row, Padding: core.Symmetric(14, 18), Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
-		core.View{Style: core.Style{FlexShrink: core.NoShrink, Opacity: core.Alpha(0.7)}, Children: []core.Node{ui.Icon(svg(iconSearch), 16, func() core.Color { return ink })}},
+		core.View{Style: core.Style{FlexShrink: core.NoShrink, Opacity: core.Alpha(0.7)}, Children: []core.Node{core.Icon{SVG: iconSearch, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16)}, StyleFunc: func() core.Style { return core.Style{Color: ink} }}}},
 		input,
 		core.Text{Content: "Esc", Style: core.Style{FontSize: 11, Opacity: core.Alpha(0.5), FlexShrink: core.NoShrink}},
 	}}

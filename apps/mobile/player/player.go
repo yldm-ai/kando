@@ -491,11 +491,9 @@ var fill = core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0)
 // topBar is the button that minimizes the player, the film's title in the middle, and the button of the playback settings.
 // The design's chapter line over the title is left out: the phone has no chapters of a film (sync.Film has none).
 func topBar(cx *core.Scope, title string, minimize, settings func()) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Padding: core.Edges{Top: 10, Right: 6, Bottom: 6, Left: 6}, MinHeight: core.Pt(60)}, Children: []core.Node{
 		ui.IconButton{TestID: "player-minimize", Icon: lucide.ChevronDown, LabelFunc: func() string { return locales.PlayerMinimize(cx) }, Variant: ui.IconButtonGhost, Size: 44, IconSize: 26, OnPress: minimize},
-		core.Text{Content: title, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, TextAlign: core.TextAlignCenter, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
-			StyleFunc: ui.Colored(colors.Text)},
+		core.Text{Content: title, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, TextAlign: core.TextAlignCenter, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorText}},
 		ui.IconButton{TestID: "player-more", Icon: lucide.Ellipsis, LabelFunc: func() string { return locales.PlayerSettings(cx) }, Variant: ui.IconButtonGhost, Size: 44, IconSize: 26, OnPress: settings},
 	}}
 }
@@ -509,7 +507,7 @@ func roundButton(id string, icon func() *core.SVG, size, glyph core.Points, labe
 		Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: size / 2, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			BackdropFilters: []core.Filter{core.Blur(10)}, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 		StyleFunc: func() core.Style { return core.Style{Background: fill()} },
-		Children:  []core.Node{ui.IconOf(icon, glyph, func() core.Color { return theme.PlayerInk })}}
+		Children:  []core.Node{core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(glyph), Height: core.Pt(glyph), Color: theme.PlayerInk}}}}
 }
 
 // landscapeTop is a phone on its side's row over the picture: the button that minimizes the player and the film's title at the left; at the right the subtitle mode, a tap on which goes on to the next, the button that slides the list of lines in, or up on an upright full screen (narrow), the button that leaves full screen while it is on (inFull, leave, named by leaveLabel), and the playback settings. On an upright full screen the subtitle mode sits under the title, which keeps the row's width.
@@ -587,7 +585,7 @@ func pausedMark(cx *core.Scope, p *play, wide func() bool) core.Node {
 					}
 					return core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: size / 2}
 				},
-				Children: []core.Node{core.View{Style: core.Style{Padding: core.Edges{Left: 3}}, Children: []core.Node{ui.IconOf(playGlyph, 26, func() core.Color { return theme.PlayerInk })}}},
+				Children: []core.Node{core.View{Style: core.Style{Padding: core.Edges{Left: 3}}, Children: []core.Node{core.Icon{SVGFunc: playGlyph, Style: core.Style{Width: core.Pt(26), Height: core.Pt(26), Color: theme.PlayerInk}}}}},
 			}}}
 	}}
 }
@@ -597,7 +595,7 @@ func soundPoster(cx *core.Scope, s *session.Session, key string, sound bool, p *
 	return core.Show{When: func() bool { return sound && p.hasVideo() }, Then: func(cx *core.Scope) core.Node {
 		return core.View{TestID: "player-sound", PointerEvents: core.PointerEventsNone, Style: fill.Merge(core.Style{Background: theme.PlayerBG, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}),
 			Children: []core.Node{
-				ui.IconOf(lucide.AudioLines, 36, func() core.Color { return theme.PlayerInk.Faded(0.35) }),
+				core.Icon{SVG: lucide.AudioLines(), Style: core.Style{Width: core.Pt(36), Height: core.Pt(36), Color: theme.PlayerInk.Faded(0.35)}},
 				core.Image{TestID: "player-sound-poster", ResizeMode: core.Contain, Style: fill, SourceFunc: func() core.ImageSource {
 					k, _ := s.Film(key)
 					return look.LocalPoster(s, k)

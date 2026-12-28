@@ -155,8 +155,9 @@ func TestPageShowsTheWebView(t *testing.T) {
 		t.Fatalf("navigations %+v", a.navs)
 	}
 	app.Report(nsgotest.Event{Kind: nsgotest.EventError, ID: web.ID, Text: "A server with the specified hostname could not be found.", Navigation: &core.WebNavigation{URL: "https://nowhere.example/"}})
-	// nsgotest names no kind for a page's new-window request, which shares a video's EventEnd (the web view and the video use the same bit).
-	app.Report(nsgotest.Event{Kind: nsgotest.EventEnd, ID: web.ID, Data: core.WebWindowRequest{URL: "https://example.com/popup", UserInitiated: true}})
+	popup := web.Web.OpenWindowEvent(core.WebWindowRequest{URL: "https://example.com/popup", UserInitiated: true})
+	popup.ID = web.ID
+	app.Report(popup)
 	app.PostMessage("id:browse-page", "kando-hello")
 	// A page the user went on to, of another site, reaches the app too, with its origin, and the app checks what it asks.
 	app.PostMessageFrom("id:browse-page", "https://www.youtube.com/watch?v=jNQXAC9IVRw", true, "kando-ask:[]")

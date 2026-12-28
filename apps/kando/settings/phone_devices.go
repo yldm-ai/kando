@@ -46,7 +46,6 @@ func (d devices) Render(cx *core.Scope) core.Node {
 
 // deviceRow is the row of paired phone id: a dot, green while it is online, its name over its platform and whether it is online or when it was last seen, its 只读 switch and 撤销…, and under it, while asking names it, what revoking it does with 撤销这台设备 and 取消.
 func deviceRow(cx *core.Scope, a App, id string, asking *core.Signal[string]) core.Node {
-	colors := ui.ColorsOf(cx)
 	k := theme.Of(cx)
 	device := func() PhoneDevice {
 		for _, dev := range a.PhoneSync().Devices {
@@ -72,7 +71,7 @@ func deviceRow(cx *core.Scope, a App, id string, asking *core.Signal[string]) co
 		return locales.SettingsPhoneDeviceSeen(cx, dev.Platform, dev.LastSeen)
 	})}
 	readOnly := core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
-		core.Text{Content: locales.SettingsPhoneReadOnly(cx), Role: core.RoleNone, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{Content: locales.SettingsPhoneReadOnly(cx), Role: core.RoleNone, Style: core.Style{FontSize: 12, Color: core.ColorTextMuted}},
 		ui.Switch{Label: locales.SettingsPhoneReadOnlyLabel(cx, name), Size: ui.SizeSmall, TestID: "settings-phone-read-only-" + id,
 			Checked:  live.Func(a, func() bool { return device().ReadOnly }),
 			OnChange: live.On(a, func(on bool) { a.SetPhoneReadOnly(id, on) })},
@@ -97,9 +96,8 @@ func deviceRow(cx *core.Scope, a App, id string, asking *core.Signal[string]) co
 // revokeConfirm is what revoking phone id, named name, does, under its row: its key stops working at once, the jobs it sent go on, what it saved for offline stays on it, pairing it again takes a new code, and while the storage relay is on, its messages there are deleted but the links it holds last until they lapse; with 撤销这台设备, which revokes it, and 取消, which closes it (done).
 func revokeConfirm(cx *core.Scope, a App, id, name string, done func()) core.Node {
 	colors := ui.ColorsOf(cx)
-	k := theme.Of(cx)
 	text := func(s string, size core.Points, color func() core.Color) core.Node {
-		return core.Text{Content: s, Style: core.Style{FontSize: size, LineHeight: size + 5}, StyleFunc: ui.Colored(color)}
+		return core.Text{Content: s, Style: core.Style{FontSize: size, LineHeight: size + 5}, StyleFunc: func() core.Style { return core.Style{Color: color()} }}
 	}
 	consequences := []string{locales.SettingsPhoneRevokeKey(cx), locales.SettingsPhoneRevokeJobs(cx), locales.SettingsPhoneRevokeOffline(cx), locales.SettingsPhoneRevokePairAgain(cx)}
 	// The relay's links the phone holds outlive its key until they lapse, which only a new key of the storage cuts short (packages/sync/relay.go, Revocation).
@@ -109,21 +107,20 @@ func revokeConfirm(cx *core.Scope, a App, id, name string, done func()) core.Nod
 	var points []core.Node
 	for _, p := range consequences {
 		// The sentence takes what the row has left and wraps in it: without shrinking, a long one ran past the box's right edge.
-		sentence := core.Text{Content: p, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
+		sentence := core.Text{Content: p, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorText}}
 		points = append(points, core.View{Style: core.Style{Direction: core.Row, Gap: 6}, Children: []core.Node{text("•", 12, colors.Muted), sentence}})
 	}
 	buttons := core.View{Style: core.Style{Direction: core.Row, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
-		ui.Button{Text: locales.SettingsPhoneRevokeConfirm(cx), Color: colors.Danger, Size: ui.SizeSmall, TestID: "settings-phone-revoke-confirm-" + id,
+		ui.Button{Text: locales.SettingsPhoneRevokeConfirm(cx), Variant: ui.ButtonDanger, Size: ui.SizeSmall, TestID: "settings-phone-revoke-confirm-" + id,
 			OnPress: live.Do(a, func() {
 				done()
 				a.RevokePhone(id)
 			})},
 		ui.Button{Text: locales.SettingsPhoneRevokeCancel(cx), Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "settings-phone-revoke-cancel-" + id, OnPress: done},
 	}}
-	children := []core.Node{core.Text{Content: locales.SettingsPhoneRevokeTitle(cx, name), Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)}}
+	children := []core.Node{core.Text{Content: locales.SettingsPhoneRevokeTitle(cx, name), Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold, Color: core.ColorText}}}
 	children = append(children, points...)
 	children = append(children, buttons)
 	return core.View{Role: core.RoleGroup, Label: locales.SettingsPhoneRevokeTitle(cx, name), TestID: "settings-phone-revoke-ask-" + id,
-		Style:     core.Style{FlexShrink: core.NoShrink, Gap: 4, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
-		StyleFunc: ui.Filled(k.Tile), Children: children}
+		Style: core.Style{FlexShrink: core.NoShrink, Gap: 4, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10, Background: theme.ColorTile}, Children: children}
 }

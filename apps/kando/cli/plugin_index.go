@@ -11,7 +11,7 @@ import (
 	"kando/apps/kando/plugins/publish"
 	"kando/apps/kando/plugins/script/signature"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // IndexKeyEnv is the environment variable `kando plugin index` reads the index key's secret from (publish.IndexKeyEnv).
@@ -79,6 +79,6 @@ func pluginIndex(e *env, folder, base, out string) error {
 	if err := table(e.stdout, rows); err != nil {
 		return err
 	}
-	fmt.Fprintf(e.stderr, "Wrote %s: %d packs, signed by key %s.\n", printable(out), len(idx.Entries), pkg.KeyID(key.Public().(ed25519.PublicKey)))
+	fmt.Fprintf(e.stderr, "Wrote %s: %d packs, signed by key %s.\n", printable(out), len(idx.Entries), nsgopkg.KeyID(key.Public().(ed25519.PublicKey)))
 	return nil
 }

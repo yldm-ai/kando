@@ -28,9 +28,9 @@ import (
 	"kando/packages/study"
 	psync "kando/packages/sync"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 	ns "github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
 )
 
 // pluginContribFields are the fields of the test plugin acme.wiki: a lookup source, a subtitle format, an export target and an annotator, the AI service, the sound of a line and a DeepL credential.
@@ -560,7 +560,7 @@ func TestPluginRevocationsFetched(t *testing.T) {
 	}
 	priv, _, _ := script.DevKey(key.secret)
 	p := a.pluginsScriptPacks()[0]
-	revoked, err := pkg.Revoke(priv, 1, time.Now().Add(time.Hour), nil, []string{p.Script.SHA256})
+	revoked, err := nsgopkg.Revoke(priv, 1, time.Now().Add(time.Hour), nil, []string{p.Script.SHA256})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -581,11 +581,11 @@ func TestPluginRevocationsFetched(t *testing.T) {
 // TestPluginStaleRevocationsPause checks pluginsStale: an expired list pauses a plugin of another publisher that reaches the network, never Kando's own, nor one of this computer alone.
 func TestPluginStaleRevocationsPause(t *testing.T) {
 	a := &app{}
-	online := plugins.Pack{Manifest: plugins.Manifest{ID: "acme.anki", Kind: plugins.KindScript, Capabilities: &pkg.Capabilities{Network: &pkg.Network{HTTP: []pkg.HTTPRule{{Host: "x.example.com", Methods: []string{"POST"}, Paths: []string{"/"}}}}}}, Source: plugins.SourceVerified}
+	online := plugins.Pack{Manifest: plugins.Manifest{ID: "acme.anki", Kind: plugins.KindScript, Capabilities: &nsgopkg.Capabilities{Network: &nsgopkg.Network{HTTP: []nsgopkg.HTTPRule{{Host: "x.example.com", Methods: []string{"POST"}, Paths: []string{"/"}}}}}}, Source: plugins.SourceVerified}
 	local := plugins.Pack{Manifest: plugins.Manifest{ID: "acme.local", Kind: plugins.KindScript}, Source: plugins.SourceVerified}
 	official := online
 	official.ID, official.Source = "kando.anki", plugins.SourceOfficial
-	expired := &pkg.Package{ExpiredRevocations: []string{"root"}}
+	expired := &nsgopkg.Package{ExpiredRevocations: []string{"root"}}
 	a.plugins.script.verified = map[string]script.Verified{"acme.anki": {Package: expired}, "acme.local": {Package: expired}, "kando.anki": {Package: expired}}
 	if !a.pluginsStale(online) || a.pluginsStale(local) || a.pluginsStale(official) {
 		t.Errorf("stale: network %t, local %t, official %t", a.pluginsStale(online), a.pluginsStale(local), a.pluginsStale(official))

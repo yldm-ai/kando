@@ -85,11 +85,22 @@ func Kando() *core.Theme {
 	return t
 }
 
-// Apply gives cx and everything it builds Kando's theme; the app's root calls it.
-func Apply(cx *core.Scope) { cx.SetTheme(Kando()) }
+// Apply gives cx and everything it builds Kando's theme and, on a device that takes touches, controls of a touch target's size; the app's root calls it.
+func Apply(cx *core.Scope) {
+	cx.SetTheme(Kando())
+	ui.SetAdapt(cx, ui.Adapt{Touch: ui.TouchAuto})
+}
 
 // Dark shows cx and everything it builds in the dark palette, whatever the system's appearance: the player calls it at its root.
 func Dark(cx *core.Scope) { cx.SetSubtreeAppearance(core.AppearanceDark) }
+
+// The roles a view wears whatever its state, as theme colors for a core.Style, which follow the appearance on their own as core.ColorText does.
+var (
+	ColorBar      = core.ThemeColor(roleBar)
+	ColorNoteText = core.ThemeColor(roleNoteText)
+	ColorSubtext  = core.ThemeColor(roleSubtext)
+	ColorWarnBody = core.ThemeColor(roleWarnBody)
+)
 
 // Colors are the roles the design adds to NSGo's (ui.ColorsOf), in the appearance cx shows; read them in a binding.
 type Colors struct{ cx *core.Scope }

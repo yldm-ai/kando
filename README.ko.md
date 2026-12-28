@@ -67,7 +67,7 @@ curl -fsSL https://github.com/yldm-tech/Kando/releases/latest/download/install.s
 
 Windows에서는 PowerShell에서 `irm https://github.com/yldm-tech/Kando/releases/latest/download/install.ps1 | iex`를 실행하면 설치 프로그램을 조용히 실행합니다. 스크립트를 다시 실행하면 설치된 버전 위에 최신 버전을 덮어 설치합니다.
 
-릴리스의 나머지 파일은 설치용이 아닙니다. `checksums.txt`는 모든 파일의 SHA-256 목록이고, 각 파일 옆의 `.sha256`은 설치 스크립트가 그 파일을 확인할 때 쓰며, `appcast-*.xml`은 설치된 Kando가 업데이트를 확인할 때 읽는 피드입니다([업데이트](#updates) 참고).
+릴리스의 나머지 파일은 설치용이 아닙니다. `checksums.txt`는 모든 파일의 SHA-256 목록이고, 각 파일 옆의 `.sha256`은 설치 스크립트가 그 파일을 확인할 때 쓰며, `nsgo-update.yaml`(1.13.1 이하 버전은 `appcast-*.xml`)은 설치된 Kando가 업데이트를 확인할 때 읽는 파일입니다([업데이트](#updates) 참고).
 
 0.5.1 이후 릴리스의 macOS 디스크 이미지는 YLDM의 Developer ID로 서명되고 Apple의 공증을 받았으므로 macOS가 경고 없이 Kando를 엽니다.
 
@@ -75,11 +75,11 @@ Windows에서는 PowerShell에서 `irm https://github.com/yldm-tech/Kando/releas
 
 ### 업데이트
 
-Kando는 GitHub에 있는 서명된 릴리스로 스스로 업데이트합니다. macOS와 Windows에서는 Kando에 포함된 업데이터(macOS는 Sparkle, Windows는 WinSparkle)가 백그라운드에서 대략 하루에 한 번 확인합니다. 새 버전이 나오면 그 창에 새 버전의 릴리스 노트([CHANGELOG.md](apps/kando/CHANGELOG.md)에 있는 그 버전의 절)가 표시되고, 업데이트 설치, 나중에 알림, 이 버전 건너뛰기 중에서 고를 수 있으며, 업데이트 설치는 새 버전을 내려받아 서명을 확인한 뒤 설치하고 Kando를 다시 시작합니다. macOS에서는 이 창에 앞으로의 업데이트를 자동으로 내려받아 설치하게 하는 Sparkle의 체크박스도 있습니다.
+Kando는 GitHub에 있는 서명된 릴리스로 스스로 업데이트합니다. Kando를 실행할 때와 Kando로 돌아올 때 하루에 한 번까지 확인합니다. 새 버전이 나오면 릴리스 노트([CHANGELOG.md](apps/kando/CHANGELOG.md)에 있는 그 버전의 절)를 보여 주며 물어봅니다. 업데이트를 누르면 새 버전을 내려받아 릴리스의 서명된 파일 목록과 대조해 확인한 뒤 설치하고 Kando를 다시 시작하며, 나중에를 누르면 다음으로 미룹니다.
 
 바로 확인하려면 macOS에서는 메뉴 막대의 Kando › 업데이트 확인…을 선택합니다. 메뉴 막대가 없는 Linux와 Windows에서는 명령 팔레트(Ctrl+K)에서 업데이트 확인…을 선택합니다. 설정 › 일반의 버전 옆에도 업데이트 확인… 버튼이 있습니다.
 
-Linux에서는 Kando를 실행할 때와 Kando로 돌아올 때 같은 피드를 하루에 한 번까지 확인합니다. 새 버전이 나오면 물어보며, `.deb`로 설치했다면 업데이트를 누를 때 새 패키지를 내려받아 서명을 확인하고, 암호를 입력하면 `dpkg`로 설치합니다. Arch 패키지와 AppImage는 그 자리에서 업데이트되지 않습니다. 업데이트를 누르면 해당 릴리스 페이지가 열리므로, 처음 설치한 방법대로 새 버전을 설치하거나 설치 스크립트를 다시 실행하세요.
+Linux에서는 암호를 입력하면 업데이트가 `.deb`를 `dpkg`로, Arch 패키지를 `pacman`으로 설치하고, AppImage는 스스로를 교체합니다. 그 자리에서 업데이트할 수 없는 사본은 대신 릴리스 페이지를 열므로, 처음 설치한 방법대로 새 버전을 설치하거나 설치 스크립트를 다시 실행하세요.
 
 ### 소스에서 빌드
 

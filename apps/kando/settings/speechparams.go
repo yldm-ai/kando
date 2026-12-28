@@ -31,20 +31,19 @@ func speechParams(cx *core.Scope, a App) core.Node {
 		Style: core.Style{Height: core.Pt(64)}}
 	command := core.Text{TestID: "settings-speech-command", Selectable: core.SelectableOn,
 		ContentFunc: live.Func(a, func() string { return CommandLine(a.SpeechCommand()) }),
-		Style:       core.Style{FontSize: 11, LineHeight: 16, FontFamily: "monospace"}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+		Style:       core.Style{FontSize: 11, LineHeight: 16, FontFamily: "monospace", Color: core.ColorTextMuted}}
 	pad := func(children ...core.Node) core.Node {
 		return core.View{Style: core.Style{Padding: core.Edges{Top: 10, Right: 14, Bottom: 12, Left: 14}, Gap: 6, AlignItems: core.AlignStretch}, Children: children}
 	}
-	colors := ui.ColorsOf(cx)
 	caption := func(text string) core.Node {
-		return core.Text{Content: text, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)}
+		return core.Text{Content: text, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}}
 	}
 	return core.Group([]core.Node{
 		form.Label(locales.SettingsSpeechParams(cx), 14),
 		form.Card(
 			form.Row{Title: locales.SettingsSpeechThreads(cx), Subtitle: locales.SettingsSpeechThreadsHint(cx), NoGroup: true, Trailing: []core.Node{threads}},
 			form.Separator(true),
-			pad(caption(locales.SettingsSpeechHints(cx)), hints, core.Text{Content: locales.SettingsSpeechHintsNote(cx), Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)}),
+			pad(caption(locales.SettingsSpeechHints(cx)), hints, core.Text{Content: locales.SettingsSpeechHintsNote(cx), Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}}),
 			form.Separator(true),
 			pad(caption(locales.SettingsSpeechCommand(cx)), command),
 		),

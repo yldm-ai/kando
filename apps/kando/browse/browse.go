@@ -7,7 +7,6 @@ import (
 	"kando/apps/kando/sites/catalog"
 
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/ui"
 )
 
 // State is what the toolbar and the page show of the browser.
@@ -112,7 +111,6 @@ type View struct {
 // Render implements core.Node.
 func (v View) Render(cx *core.Scope) core.Node {
 	a := v.App
-	colors := ui.ColorsOf(cx)
 	state := live.Memo(cx, a, a.BrowseState)
 	// The web view is made once a page is first asked for and stays while the browser does, hidden behind the start after home, so back finds the pages before it, its script changing included (page).
 	body := core.View{
@@ -123,9 +121,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 		},
 	}
 	return core.View{
-		TestID:    "browse",
-		Style:     core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), MinHeight: core.Pt(0), AlignItems: core.AlignStretch},
-		StyleFunc: ui.Filled(colors.Background),
-		Children:  []core.Node{toolbar{a}, notice{a}, body, clearDialog{a}},
+		TestID:   "browse",
+		Style:    core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), MinHeight: core.Pt(0), AlignItems: core.AlignStretch, Background: core.ColorBackground},
+		Children: []core.Node{toolbar{a}, notice{a}, body, clearDialog{a}},
 	}
 }

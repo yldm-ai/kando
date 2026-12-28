@@ -29,10 +29,9 @@ func (p Page) Render(cx *core.Scope) core.Node {
 }
 
 func page(cx *core.Scope, a App) core.Node {
-	colors := ui.ColorsOf(cx)
 	none := live.Memo(cx, a, func() bool { return len(a.MediaBrowseSources()) == 0 })
 	title := core.Text{TestID: "media-sources-title", Role: core.RoleHeader, Content: locales.MediaSourceSidebar(cx), MaxLines: 1,
-		Style: core.Style{FontSize: 20, LineHeight: 26, FontWeight: ui.Bold, FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Text)}
+		Style: core.Style{FontSize: 20, LineHeight: 26, FontWeight: ui.Bold, FlexShrink: core.NoShrink, Color: core.ColorText}}
 	return core.View{TestID: "media-sources-page", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Gap: 14, AlignItems: core.AlignStretch}, Children: []core.Node{
 		title,
 		core.Show{When: none, Then: func(cx *core.Scope) core.Node { return empty(cx, a) }, Else: func(cx *core.Scope) core.Node {
@@ -44,17 +43,15 @@ func page(cx *core.Scope, a App) core.Node {
 
 // empty is the page while no source was added: the server's icon, what a source is for, and the button that adds one, in the middle of the page.
 func empty(cx *core.Scope, a App) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{FlexGrow: 1, Gap: 14, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Edges{Bottom: 60}}, Children: []core.Node{
-		ui.Icon(lucide.Server, 40, colors.Faint),
-		core.Text{TestID: "media-sources-none", Content: locales.MediaSourceNone(cx), Style: core.Style{FontSize: 13, LineHeight: 19, MaxWidth: core.Pt(360), TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Icon{SVG: lucide.Server(), Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), Color: ui.ColorFaint}},
+		core.Text{TestID: "media-sources-none", Content: locales.MediaSourceNone(cx), Style: core.Style{FontSize: 13, LineHeight: 19, MaxWidth: core.Pt(360), TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}},
 		ui.Button{TestID: "media-sources-add", Text: locales.MediaSourceAddSource(cx), OnPress: live.Do(a, a.AddMediaBrowseSource)},
 	}}
 }
 
 // folder is the page under its title: 全选, the path to the folder shown and the filter of its rows, with 导入 N 个视频 at its end (导入所选 with folders chosen, which lists their videos first), what the last import did, and the folder's rows, or that it is being listed, empty, or could not be listed and why.
 func folder(cx *core.Scope, a App) core.Node {
-	colors := ui.ColorsOf(cx)
 	chosen := live.Func(a, a.MediaBrowseChosen)
 	// The path is plain strings, so it is built again for another folder.
 	crumbs := core.NewMemoFunc(cx, live.Func(a, a.MediaBrowseCrumbs), slices.Equal[[]string])
@@ -109,7 +106,7 @@ func folder(cx *core.Scope, a App) core.Node {
 	bar := core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink, MinHeight: core.Pt(32)}, Children: []core.Node{all, path, filter, importButton}}
 	note := live.Func(a, a.MediaBrowseNote)
 	noteLine := core.Show{When: func() bool { return note() != "" }, Then: func(*core.Scope) core.Node {
-		return core.Text{TestID: "media-sources-note", ContentFunc: note, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: "media-sources-note", ContentFunc: note, Style: core.Style{FontSize: 12, LineHeight: 17, FlexShrink: core.NoShrink, Color: core.ColorTextMuted}}
 	}}
 	loading := live.Func(a, a.MediaBrowseLoading)
 	failed := live.Func(a, a.MediaBrowseErr)
@@ -121,7 +118,7 @@ func folder(cx *core.Scope, a App) core.Node {
 			return core.Show{When: func() bool { return len(entries.Get()) == 0 }, Then: func(cx *core.Scope) core.Node {
 				return core.Show{When: func() bool { return listed() > 0 }, Then: func(cx *core.Scope) core.Node {
 					return core.Text{TestID: "media-sources-no-match", ContentFunc: func() string { return locales.MediaSourceNoMatch(cx, query()) },
-						Style: core.Style{FontSize: 13, LineHeight: 18, Padding: core.Symmetric(10, 4)}, StyleFunc: ui.Colored(colors.Muted)}
+						Style: core.Style{FontSize: 13, LineHeight: 18, Padding: core.Symmetric(10, 4), Color: core.ColorTextMuted}}
 				}, Else: func(cx *core.Scope) core.Node { return said(cx, "media-sources-empty", locales.MediaSourceEmpty(cx)) }}
 			}, Else: func(cx *core.Scope) core.Node { return rows(cx, a, entries.Get) }}
 		}}
@@ -132,14 +129,13 @@ func folder(cx *core.Scope, a App) core.Node {
 
 // said is a line the folder shows in place of its rows.
 func said(cx *core.Scope, test, text string) core.Node {
-	return core.Text{TestID: test, Content: text, Style: core.Style{FontSize: 13, LineHeight: 18, Padding: core.Symmetric(10, 4)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+	return core.Text{TestID: test, Content: text, Style: core.Style{FontSize: 13, LineHeight: 18, Padding: core.Symmetric(10, 4), Color: core.ColorTextMuted}}
 }
 
 // failure is why the folder could not be listed, with 重试 and 编辑来源….
 func failure(cx *core.Scope, a App, why func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Gap: 10, AlignItems: core.AlignStart, Padding: core.Symmetric(10, 4)}, Children: []core.Node{
-		core.Text{TestID: "media-sources-error", ContentFunc: why, Selectable: core.SelectableOn, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Danger)},
+		core.Text{TestID: "media-sources-error", ContentFunc: why, Selectable: core.SelectableOn, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorDanger}},
 		core.View{Style: core.Style{Direction: core.Row, Gap: 8}, Children: []core.Node{
 			ui.Button{TestID: "media-sources-retry", Text: locales.MediaSourceRetry(cx), Variant: ui.ButtonSecondary, Size: ui.SizeSmall, OnPress: live.Do(a, a.RetryMediaBrowse)},
 			ui.Button{TestID: "media-sources-edit", Text: locales.MediaSourceEditSource(cx), Variant: ui.ButtonSecondary, Size: ui.SizeSmall, OnPress: live.Do(a, a.EditMediaBrowseSource)},
@@ -191,7 +187,7 @@ func row(cx *core.Scope, a App, e func() Entry) core.Node {
 		return lucide.Film()
 	}
 	name := core.Text{ContentFunc: func() string { return e().Name }, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle,
-		Style: core.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
+		Style: core.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorText}}
 	// A folder, and a video not imported yet, is chosen with its check box, whose label is its name; a press on the rest of a folder's row opens it.
 	lead := core.Show{When: func() bool { return !e().Choosable }, Then: func(*core.Scope) core.Node {
 		return core.View{Style: core.Style{Width: core.Pt(18), FlexShrink: core.NoShrink}}
@@ -207,8 +203,7 @@ func row(cx *core.Scope, a App, e func() Entry) core.Node {
 		}}
 	}
 	detail := func(text func() string, width core.Points) core.Node {
-		return core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 17, Width: core.Pt(width), FlexShrink: core.NoShrink, TextAlign: core.TextAlignRight},
-			StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 17, Width: core.Pt(width), FlexShrink: core.NoShrink, TextAlign: core.TextAlignRight, Color: core.ColorTextMuted}}
 	}
 	return core.View{
 		TestID: "media-sources-entry-" + path,
@@ -240,7 +235,7 @@ func row(cx *core.Scope, a App, e func() Entry) core.Node {
 		},
 		Children: []core.Node{
 			lead,
-			ui.Icon(icon, 16, k.Glyph),
+			core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: theme.ColorGlyph}},
 			name,
 			tag("media-sources-subtitles-", func() bool { return e().Subtitles }, locales.MediaSourceHasSubtitles(cx)),
 			tag("media-sources-in-library-", func() bool { return e().InLibrary }, locales.MediaSourceInLibrary(cx)),
@@ -296,7 +291,6 @@ func (d ImportDialog) Render(cx *core.Scope) core.Node {
 	a := d.App
 	in := core.NewMemo(cx, live.Func(a, a.MediaBrowseImport))
 	cancel := live.Do(a, a.CancelMediaBrowseImport)
-	colors := ui.ColorsOf(cx)
 	return core.Show{When: func() bool { return in.Get().Open }, Then: func(cx *core.Scope) core.Node {
 		// Its words are read as it is built, so it is built again when the interface's language changes.
 		return core.Dynamic(func(cx *core.Scope) core.Node {
@@ -307,7 +301,7 @@ func (d ImportDialog) Render(cx *core.Scope) core.Node {
 				ui.Radio{Text: locales.MediaSourceImportCopy(cx), TestID: "media-sources-import-copy", Checked: func() bool { return !in.Get().Link }, OnChange: func(bool) { choose(false) }},
 				ui.Radio{Text: locales.MediaSourceImportLink(cx), TestID: "media-sources-import-link", Checked: func() bool { return in.Get().Link }, OnChange: func(bool) { choose(true) }},
 			}}
-			note := core.Text{TestID: "media-sources-import-note", Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted),
+			note := core.Text{TestID: "media-sources-import-note", Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted},
 				ContentFunc: func() string {
 					if x := in.Get(); x.Link {
 						return locales.MediaSourceImportLinkNote(cx, x.Source)

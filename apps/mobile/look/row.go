@@ -112,7 +112,7 @@ func (r Row) Render(cx *core.Scope) core.Node {
 	}
 	children = append(children, core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: texts})
 	if r.Value != nil {
-		children = append(children, core.Text{ContentFunc: r.Value, MaxLines: 1, Style: Subhead.Merge(r.ValueStyle), StyleFunc: ui.Colored(colors.Muted)})
+		children = append(children, core.Text{ContentFunc: r.Value, MaxLines: 1, Style: Subhead.Merge(r.ValueStyle).Merge(core.Style{Color: core.ColorTextMuted})})
 	}
 	if r.Trailing != nil {
 		children = append(children, r.Trailing)

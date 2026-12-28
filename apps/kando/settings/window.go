@@ -368,8 +368,7 @@ func (s screen) layout(cx *core.Scope, account, plugins, marks, styles, sources,
 		})
 	})
 	saveErr := core.Show{When: live.Func(a, func() bool { return a.SaveErr() != "" }), Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
-		return core.Text{ContentFunc: live.Func(a, a.SaveErr), Style: core.Style{FontSize: 11, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Danger)}
+		return core.Text{ContentFunc: live.Func(a, a.SaveErr), Style: core.Style{FontSize: 11, Padding: core.Symmetric(0, 12), Color: core.ColorDanger}}
 	}}
 	content := core.View{Style: core.Style{Width: core.Pct(100), Padding: core.Edges{Top: 14, Right: 28, Bottom: 28, Left: 28}, Gap: 6, AlignItems: core.AlignStretch},
 		Children: []core.Node{page, saveErr}}
@@ -405,7 +404,7 @@ type header struct {
 func (h header) Render(cx *core.Scope) core.Node {
 	title := core.Text{TestID: "settings-title", Role: core.RoleHeader, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
 		ContentFunc: func() string { return Title(cx, h.section()) },
-		Style:       core.Style{FontSize: 15, LineHeight: 18, FontWeight: ui.Bold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}
+		Style:       core.Style{FontSize: 15, LineHeight: 18, FontWeight: ui.Bold, Color: core.ColorText}}
 	title.Style.FlexGrow, title.Style.FlexShrink = 1, core.Shrink(1)
 	bar := core.View{Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
 		Style: core.Style{Direction: core.Row, Height: core.Pt(50), AlignItems: core.AlignCenter, Gap: 12},
@@ -417,7 +416,7 @@ func (h header) Render(cx *core.Scope) core.Node {
 			return core.Style{Padding: core.Edges{Left: 28, Right: end + nsdesktop.TitleBar(cx).Right}}
 		},
 		Children: []core.Node{title, h.close}}
-	line := core.View{Style: core.Style{Height: core.Pt(1), FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(form.Line(cx))}
+	line := core.View{Style: core.Style{Height: core.Pt(1), FlexShrink: core.NoShrink}, StyleFunc: func() core.Style { return core.Style{Background: form.Line(cx)()} }}
 	return core.View{Style: core.Style{FlexShrink: core.NoShrink, AlignItems: core.AlignStretch}, Children: []core.Node{bar, line}}
 }
 
@@ -457,7 +456,7 @@ func (r rail) Render(cx *core.Scope) core.Node {
 		}),
 	}
 	none := core.Show{When: func() bool { return found.Get() == "" }, Then: func(cx *core.Scope) core.Node {
-		return core.Text{Content: locales.SettingsSearchNone(cx), Style: core.Style{FontSize: 12, Padding: core.Symmetric(10, 8)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+		return core.Text{Content: locales.SettingsSearchNone(cx), Style: core.Style{FontSize: 12, Padding: core.Symmetric(10, 8), Color: core.ColorTextMuted}}
 	}}
 	// The traffic lights sit in the band at the top, which moves the window; past them, where the title bar says they end.
 	top := core.View{Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn}, StyleFunc: func() core.Style {
@@ -475,9 +474,8 @@ func (r rail) Render(cx *core.Scope) core.Node {
 
 // categoryContent is a category of the rail: its colored tile and its title, as the prototype's settings sidebar draws it, and for 插件 how many installed packs the plugin directory lists newer, while some are (App.PluginIndexUpdates). ui.Sidebar marks the chosen one.
 func categoryContent(cx *core.Scope, a App, sec section) core.Node {
-	colors := ui.ColorsOf(cx)
 	tile := core.SVGView{SVG: sec.icon, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), FlexShrink: core.NoShrink}}
-	label := ui.Text(sec.title(cx), 13, ui.Regular, colors.Text)
+	label := core.Text{ContentFunc: func() string { return sec.title(cx) }, Style: core.Style{FontSize: 13, FontWeight: ui.Regular, Color: core.ColorText}}
 	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, core.Shrink(1)
 	if sec.id != SectionPlugins {
 		return core.Group([]core.Node{tile, label})
@@ -531,7 +529,7 @@ func (s search) Render(cx *core.Scope) core.Node {
 		}}
 	}}
 	glass := core.View{PointerEvents: core.PointerEventsNone, Style: core.Style{Position: core.Absolute, Top: core.Pt(7), Left: core.Pt(9)},
-		Children: []core.Node{ui.Icon(lucide.Search, 14, colors.Muted)}}
+		Children: []core.Node{core.Icon{SVG: lucide.Search(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: core.ColorTextMuted}}}}
 	return core.View{Style: core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Bottom: 8}}, Children: []core.Node{input, glass, clearButton, escape}}
 }
 

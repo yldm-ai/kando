@@ -52,10 +52,10 @@ func languagesStep(cx *core.Scope, s *session.Session) core.Node {
 				return core.Style{Background: colors.Background(), BorderColor: core.Transparent}
 			},
 			Children: []core.Node{
-				core.Text{Content: l.Name, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{Content: l.Name, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.ColorText}},
 				// The language the app shows is named once: its name in itself is its name.
 				core.Show{When: func() bool { return name(cx) != l.Name }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{ContentFunc: func() string { return name(cx) }, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{ContentFunc: func() string { return name(cx) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})}
 				}},
 			}})
 	}
@@ -67,11 +67,10 @@ func languagesStep(cx *core.Scope, s *session.Session) core.Node {
 		core.View{TestID: "onboarding-target", Role: core.RoleButton, LabelFunc: func() string { return locales.OnboardingTarget(cx) }, AccessibilityValue: func() core.AccessibilityValue { return core.AccessibilityValue{Text: langs.TargetName(s.Target())} },
 			OnPress: func(core.PressEvent) { picking.Set(true) },
 			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Height: core.Pt(50), Padding: core.Symmetric(0, 16), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous,
-				Active: &core.Style{Opacity: core.Alpha(0.7)}},
-			StyleFunc: ui.Filled(colors.Background),
+				Active: &core.Style{Opacity: core.Alpha(0.7)}, Background: core.ColorBackground},
 			Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.OnboardingTarget(cx) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Text)},
-				core.Text{ContentFunc: func() string { return langs.TargetName(s.Target()) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FontWeight: core.FontWeightBold}), StyleFunc: ui.Colored(colors.Accent)},
+				core.Text{ContentFunc: func() string { return locales.OnboardingTarget(cx) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText})},
+				core.Text{ContentFunc: func() string { return langs.TargetName(s.Target()) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FontWeight: core.FontWeightBold, Color: core.ColorAccent})},
 			}},
 		targetSheet(cx, s, picking),
 	}}
@@ -79,14 +78,13 @@ func languagesStep(cx *core.Scope, s *session.Session) core.Node {
 
 // targetSheet is the list of the languages subtitles can be translated into, the one they are translated into checked, while open; picking one keeps it and closes the list. There are too many to step through by pressing the row, as the design's prototype does.
 func targetSheet(cx *core.Scope, s *session.Session, open *core.Signal[bool]) core.Node {
-	colors := ui.ColorsOf(cx)
 	var rows []core.Node
 	for i, l := range langs.Targets {
 		rows = append(rows, look.Row{TestID: "onboarding-target-" + l.Code, Index: func() int { return i },
 			Title:   func() string { return l.Name },
 			Checked: func() bool { return s.Target() == l.Code },
 			Trailing: core.Show{When: func() bool { return s.Target() == l.Code }, Then: func(*core.Scope) core.Node {
-				return ui.Icon(lucide.Check, 20, colors.Accent)
+				return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: core.ColorAccent}}
 			}},
 			OnPress: func() {
 				s.SetTarget(l.Code)

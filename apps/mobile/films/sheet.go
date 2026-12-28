@@ -139,7 +139,6 @@ func (v *view) options(cx *core.Scope, e catalog.Entry) {
 
 // optionsNode is the sheet of a film's options (options): its poster, title, source and length over a card of the options, those that take something away in danger's red. An option pressed closes the sheet, then does what it says.
 func (v *view) optionsNode(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	entry := func() catalog.Entry { return v.sheet.Get().entry }
 	close := func() { v.sheet.Update(func(o optionsSheet) optionsSheet { o.open = false; return o }) }
 	meta := func() string {
@@ -151,14 +150,13 @@ func (v *view) optionsNode(cx *core.Scope) core.Node {
 		return strings.Join(parts, " · ")
 	}
 	header := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12}, Children: []core.Node{
-		core.View{Style: core.Style{Width: core.Pt(96), AspectRatio: 16.0 / 9, CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink},
-			StyleFunc: ui.Filled(colors.Inset),
+		core.View{Style: core.Style{Width: core.Pt(96), AspectRatio: 16.0 / 9, CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink, Background: ui.ColorInset},
 			Children: []core.Node{core.Image{SourceFunc: poster(cx, v.s, entry), ResizeMode: core.Cover, ElementsHidden: true,
 				Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}}}},
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 			core.Text{TestID: "films-options-title", ContentFunc: func() string { return entry().Film.Title }, Role: core.RoleHeader, MaxLines: 2,
-				Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
-			core.Text{ContentFunc: meta, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+				Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold, Color: core.ColorText}},
+			core.Text{ContentFunc: meta, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 		}},
 	}}
 	return look.Dialog{TestID: "films-options-sheet", Open: func() bool { return v.sheet.Get().open }, OnClose: close, Title: func() string { return entry().Film.Title }, Header: header,

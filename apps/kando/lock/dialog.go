@@ -221,11 +221,10 @@ func passwordField(value *core.Signal[string], id string, label func() string, f
 
 // problemLine says why the last try did not go through, or nothing.
 func problemLine(cx *core.Scope, look func() Look) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.Show{
 		When: func() bool { return look().Problem != NoProblem },
 		Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "lock-problem", Role: core.RoleAlert, ContentFunc: func() string { return problemText(cx, look()) }, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Danger)}
+			return core.Text{TestID: "lock-problem", Role: core.RoleAlert, ContentFunc: func() string { return problemText(cx, look()) }, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorDanger})}
 		},
 	}
 }
@@ -250,7 +249,6 @@ func problemText(cx *core.Scope, l Look) string {
 
 // copyingLine says how far moving the library's files into or out of its encrypted image has gone, while it runs.
 func copyingLine(cx *core.Scope, look func() Look) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.Show{
 		When: func() bool { return look().Copying },
 		Then: func(cx *core.Scope) core.Node {
@@ -260,7 +258,7 @@ func copyingLine(cx *core.Scope, look func() Look) core.Node {
 					return locales.LockDecrypting(cx, l.Percent)
 				}
 				return locales.LockEncrypting(cx, l.Percent)
-			}, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)}
+			}, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})}
 		},
 	}
 }

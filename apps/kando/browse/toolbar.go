@@ -114,7 +114,7 @@ func (f address) Render(cx *core.Scope) core.Node {
 			return s
 		},
 		Children: []core.Node{
-			core.View{Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{ui.Icon(svg(iconGlobe), 15, colors.Muted)}},
+			core.View{Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{core.Icon{SVG: iconGlobe, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), Color: core.ColorTextMuted}}}},
 			input,
 		},
 	}
@@ -174,7 +174,7 @@ func (d downloadPill) Render(cx *core.Scope) core.Node {
 			Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Disabled: &core.Style{Opacity: core.Alpha(0.4)}},
 		StyleFunc: func() core.Style {
 			p := cx.Palette()
-			return core.Style{Background: p.Accent, Hover: &core.Style{Background: p.AccentHover}, Active: &core.Style{Background: p.AccentPressed}, FocusVisible: ui.FocusRing(cx, 2)}
+			return core.Style{Background: p.Accent, Hover: &core.Style{Background: p.AccentHover}, Active: &core.Style{Background: p.AccentPressed}, FocusVisible: ui.FocusRing(2)}
 		},
 		Children: []core.Node{core.Text{
 			ContentFunc: label,

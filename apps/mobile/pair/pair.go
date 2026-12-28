@@ -85,7 +85,6 @@ type Flow struct {
 
 // New is the pairing flow under cx, which a pairing under way ends with; done runs once the phone is paired, with the computer it paired with, and top is the room the fingerprint keeps clear of above it, which does not scroll. intro lays the flow out for the introduction's white page: its main button in the tall shape (look.Button's Tall), and its cards in the page grey rather than the fill a card on the grey page has.
 func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func() core.Points, intro bool) Flow {
-	colors := ui.ColorsOf(cx)
 	tall, fill := intro, CardFill(cx, intro)
 	address := core.NewSignal(cx, "")
 	code := core.NewSignal(cx, "")
@@ -276,7 +275,7 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 			Style: core.Style{Height: core.Pt(50), FontSize: 17, CornerRadius: 12, Padding: core.Symmetric(0, 14)}}),
 		field(cx, func() string { return locales.PairCode(cx) }, codeInput(cx, code.Get, func(v string) { code.Set(v); problem.Set("") }, busy)),
 		core.Show{When: func() bool { return problem.Get() != "" }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "pair-problem", ContentFunc: problem.Get, LiveRegion: core.LiveRegionPolite, Style: look.Subhead, StyleFunc: ui.Colored(colors.Danger)}
+			return core.Text{TestID: "pair-problem", ContentFunc: problem.Get, LiveRegion: core.LiveRegionPolite, Style: look.Subhead.Merge(core.Style{Color: core.ColorDanger})}
 		}},
 		core.Show{When: func() bool { return localRefused.Get() && problem.Get() != "" }, Then: func(cx *core.Scope) core.Node {
 			return look.Button{Kind: look.Tinted, Icon: lucide.Settings, Text: func() string { return locales.PairOpenSettings(cx) }, TestID: "pair-settings",
@@ -289,11 +288,11 @@ func New(cx *core.Scope, s *session.Session, done func(store.Desktop), top func(
 		// The comparison does not scroll, so it keeps clear of iOS's header itself.
 		StyleFunc: func() core.Style { return core.Style{Padding: core.Edges{Top: top(), Right: 24, Left: 24}} },
 		Children: []core.Node{
-			ui.Icon(lucide.ShieldCheck, 40, colors.Accent),
-			core.Text{ContentFunc: func() string { return locales.PairCompareTitle(cx) }, Role: core.RoleHeader, Style: look.Heading.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Text)},
-			core.View{Style: core.Style{CornerRadius: 16, Padding: core.Symmetric(20, 24)}, StyleFunc: ui.Filled(fill), Children: []core.Node{
+			core.Icon{SVG: lucide.ShieldCheck(), Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), Color: core.ColorAccent}},
+			core.Text{ContentFunc: func() string { return locales.PairCompareTitle(cx) }, Role: core.RoleHeader, Style: look.Heading.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorText})},
+			core.View{Style: core.Style{CornerRadius: 16, Padding: core.Symmetric(20, 24)}, StyleFunc: func() core.Style { return core.Style{Background: fill()} }, Children: []core.Node{
 				core.Text{TestID: "pair-fingerprint", ContentFunc: func() string { return sync.ShortFingerprint(answer.Get().fingerprint) },
-					Style: core.Style{FontSize: 30, LineHeight: 38, FontFamily: ui.Mono, FontWeight: core.FontWeightSemibold, LetterSpacing: 2, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 30, LineHeight: 38, FontFamily: ui.Mono, FontWeight: core.FontWeightSemibold, LetterSpacing: 2, TextAlign: core.TextAlignCenter, Color: core.ColorText}},
 			}},
 		}}
 	actions := core.Show{When: comparingNow,
@@ -339,8 +338,8 @@ func Steps(cx *core.Scope, fill func() core.Color) core.Node {
 	for i, line := range lines {
 		text := look.Caption.Merge(core.Style{LineHeight: 21})
 		rows = append(rows, core.View{Style: core.Style{Direction: core.Row, Gap: 6}, Children: []core.Node{
-			core.Text{Content: strconv.Itoa(i+1) + ".", Style: text.Merge(core.Style{MinWidth: core.Pt(14), FontVariant: core.FontTabularNums}), StyleFunc: ui.Colored(ink)},
-			core.Text{ContentFunc: func() string { return line(cx) }, Style: text.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(ink)},
+			core.Text{Content: strconv.Itoa(i+1) + ".", Style: text.Merge(core.Style{MinWidth: core.Pt(14), FontVariant: core.FontTabularNums}), StyleFunc: func() core.Style { return core.Style{Color: ink()} }},
+			core.Text{ContentFunc: func() string { return line(cx) }, Style: text.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: func() core.Style { return core.Style{Color: ink()} }},
 		}})
 	}
 	steps := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), JustifyContent: core.JustifyCenter}, Children: rows}
@@ -350,11 +349,11 @@ func Steps(cx *core.Scope, fill func() core.Color) core.Node {
 		code := core.View{TestID: "pair-steps-qr", AccessibilityElementsHidden: func() bool { return true },
 			Style: core.Style{Width: core.Pt(96), Height: core.Pt(96), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, Background: core.RGB(0xFFFFFF),
 				AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
-			Children: []core.Node{ui.Icon(lucide.QrCode, 80, func() core.Color { return core.RGB(0x000000) })}}
+			Children: []core.Node{core.Icon{SVG: lucide.QrCode(), Style: core.Style{Width: core.Pt(80), Height: core.Pt(80), Color: core.RGB(0x000000)}}}}
 		children = []core.Node{code, steps}
 	}
 	return core.View{TestID: "pair-steps", Role: core.RoleGroup, LabelFunc: func() string { return locales.PairSteps(cx) },
-		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 16, Padding: core.All(14), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous}, StyleFunc: ui.Filled(fill), Children: children}
+		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 16, Padding: core.All(14), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous}, StyleFunc: func() core.Style { return core.Style{Background: fill()} }, Children: children}
 }
 
 // CanScan is whether the phone can read the computer's QR code: from the camera's live picture (Scope.ScanCode), or else from a photo of it.
@@ -364,7 +363,7 @@ func CanScan(cx *core.Scope) bool { return cx.Env().CanScanCode() || cx.Env().Ca
 func connecting(cx *core.Scope, fill func() core.Color, relaying func() bool) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.View{TestID: "pair-connecting", Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Padding: core.Symmetric(12, 14), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous},
-		StyleFunc: ui.Filled(fill),
+		StyleFunc: func() core.Style { return core.Style{Background: fill()} },
 		Children: []core.Node{
 			ui.Spinner{Size: 22, Tint: colors.Accent},
 			core.Text{ContentFunc: func() string {
@@ -372,15 +371,14 @@ func connecting(cx *core.Scope, fill func() core.Color, relaying func() bool) co
 					return locales.PairConnectingRelay(cx)
 				}
 				return locales.PairConnecting(cx)
-			}, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+			}, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 		}}
 }
 
 // field is a labeled control of the form.
 func field(cx *core.Scope, label func() string, control core.Node) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Gap: 8}, Children: []core.Node{
-		core.Text{ContentFunc: label, Style: look.Section.Merge(core.Style{Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: label, Style: look.Section.Merge(core.Style{Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})},
 		control,
 	}}
 }

@@ -135,7 +135,7 @@ func Poster(cx *core.Scope, source func() core.ImageSource, width core.Points, t
 		},
 		Children: []core.Node{
 			core.Show{When: blank, Then: func(cx *core.Scope) core.Node {
-				return core.View{TestID: mark, Children: []core.Node{ui.Icon(lucide.Film, max(width/4, 16), colors.Faint)}}
+				return core.View{TestID: mark, Children: []core.Node{core.Icon{SVG: lucide.Film(), Style: core.Style{Width: core.Pt(max(width/4, 16)), Height: core.Pt(max(width/4, 16)), Color: ui.ColorFaint}}}}
 			}},
 			core.Image{SourceFunc: source, ResizeMode: core.Cover, ElementsHidden: true, OnError: func(error) { broken.Set(core.Untracked(cx, source)) },
 				Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}},

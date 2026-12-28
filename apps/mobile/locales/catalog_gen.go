@@ -10,7 +10,10 @@ import (
 	"github.com/nsgo-dev/nsgo/i18n"
 	mobilelocales "github.com/nsgo-dev/nsgo/mobile/locales"
 	updaterlocales "github.com/nsgo-dev/nsgo/updater/locales"
+	"maps"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -160,6 +163,16 @@ func init() {
 			"emojiCategoryObjects":      "사물",
 			"emojiCategorySymbols":      "기호",
 			"emojiCategoryFlags":        "깃발",
+			"sheetGrabber":              "시트 크기",
+			"editCut":                   "오려두기",
+			"editCopy":                  "복사",
+			"editPaste":                 "붙여넣기",
+			"editSelectAll":             "모두 선택",
+			"splitViewShowSidebar":      "사이드바 보기",
+			"splitViewHideSidebar":      "사이드바 가리기",
+			"richEditorDetails":         "세부사항",
+			"richEditorMoveBlock":       "드래그하여 블록 이동",
+			"resizeHandle":              "크기 조절",
 		},
 		SortBy: func(column string) string {
 			return column + " 기준 정렬"
@@ -181,6 +194,41 @@ func init() {
 		},
 		FlowLabel: func(nodes int, edges int) string {
 			return "노드 " + i18n.FormatNumber("ko", float64(nodes)) + "개, 에지 " + i18n.FormatNumber("ko", float64(edges)) + "개"
+		},
+		CalendarWeekdayName: func(hc string, d time.Time) string {
+			msgs := Messages{hc: hc}
+			return i18n.FormatDate(msgs.dated("ko"), d, i18n.DateOptions{Skeleton: "EEEE"})
+		},
+		CalendarDay: func(hc string, d time.Time) string {
+			msgs := Messages{hc: hc}
+			return i18n.FormatDate(msgs.dated("ko"), d, i18n.DateOptions{Skeleton: "yMMMMEEEEd"})
+		},
+		RatingValue: func(value string, max_ int) string {
+			return "별 " + i18n.FormatNumber("ko", float64(max_)) + "개 중 " + value + "개"
+		},
+		ListResults: func(n int) string {
+			var b strings.Builder
+			switch {
+			case n == 0:
+				b.WriteString("결과 없음")
+			default:
+				switch i18n.Cardinal("ko", float64(n)) {
+				default:
+					b.WriteString("결과 ")
+					b.WriteString(i18n.FormatNumber("ko", float64(n)))
+					b.WriteString("개")
+				}
+			}
+			return b.String()
+		},
+		ResizeColumn: func(column string) string {
+			return column + " 크기 조절"
+		},
+		EditorFoldLine: func(line int) string {
+			return i18n.FormatNumber("ko", float64(line)) + "행 접기"
+		},
+		EditorUnfoldLine: func(line int) string {
+			return i18n.FormatNumber("ko", float64(line)) + "행 펼치기"
 		},
 	})
 	baselocales.Supply("zh-Hant", baselocales.Translation{
@@ -277,6 +325,8 @@ func init() {
 			"alertImportant": "중요",
 			"alertWarning":   "경고",
 			"alertCaution":   "주의",
+			"openLink":       "링크 열기",
+			"copyLink":       "링크 복사",
 		},
 	})
 	textviewlocales.Supply("zh-Hant", textviewlocales.Translation{
@@ -454,6 +504,34 @@ func init() {
 			"statePressed":                   "눌림",
 			"stateBusy":                      "처리 중",
 			"spokenSeparator":                ", ",
+			"ok":                             "확인",
+			"guidePickerCopy":                "앱 경로 복사",
+			"guidePickerCopied":              "복사됨",
+			"guidePickerFailed":              "복사 실패",
+			"guidePickerPaste":               "선택 창에서 ⇧⌘G를 누르고 붙여넣으세요.",
+			"permissionSystemAndAppProtectionOverride": "시스템 및 앱 보호 재정의",
+			"file":                 "파일",
+			"view":                 "보기",
+			"speech":               "말하기",
+			"roleTabPanel":         "탭 패널",
+			"roleTreeGrid":         "트리 격자",
+			"roleRowHeader":        "행 머리글",
+			"stateCurrent":         "현재 항목",
+			"stateCurrentPage":     "현재 페이지",
+			"stateCurrentStep":     "현재 단계",
+			"stateCurrentLocation": "현재 위치",
+			"stateCurrentDate":     "현재 날짜",
+			"stateCurrentTime":     "현재 시간",
+			"keyEnter":             "Enter",
+			"keyEscape":            "Esc",
+			"keyTab":               "Tab",
+			"keyBackspace":         "Backspace",
+			"keyDelete":            "Del",
+			"keyHome":              "Home",
+			"keyEnd":               "End",
+			"keyPageUp":            "PgUp",
+			"keyPageDown":          "PgDn",
+			"keySpace":             "스페이스",
 		},
 		AboutApp: func(app string) string {
 			return app + "에 관하여"
@@ -472,6 +550,30 @@ func init() {
 		},
 		StateLevel: func(level string) string {
 			return "수준 " + level
+		},
+		GuidePickerAccessibility: func(app string) string {
+			return "‘시스템 및 앱 보호 재정의’에서 +를 클릭하세요. ‘최근 요청됨’에서 " + app + "을(를) 선택하거나 ‘앱 선택…’을 클릭하세요."
+		},
+		GuidePickerAppManagement: func(app string) string {
+			return "‘앱 관리’에서 " + app + "을(를) 켜세요. 목록에 없으면 +를 클릭해 추가하세요."
+		},
+		GuidePickerBluetooth: func(app string) string {
+			return "‘Bluetooth’에서 " + app + "을(를) 켜세요. 목록에 없으면 +를 클릭해 추가하세요."
+		},
+		GuidePickerDeveloperTools: func(app string) string {
+			return "‘개발자 도구’에서 " + app + "을(를) 켜세요. 목록에 없으면 +를 클릭해 추가하세요."
+		},
+		GuidePickerFullDiskAccess: func(app string) string {
+			return "필요하면 ‘전체 디스크 접근 권한’을 여세요. " + app + "을(를) 선택하거나 +를 클릭해 추가하세요."
+		},
+		GuidePickerInputMonitoring: func(app string) string {
+			return "‘입력 모니터링’에서 " + app + "을(를) 켜세요. 목록에 없으면 +를 클릭해 추가하세요."
+		},
+		GuidePickerMediaLibrary: func(app string) string {
+			return "‘미디어 및 Apple Music’에서 " + app + "을(를) 켜세요. 목록에 없으면 +를 클릭해 추가하세요."
+		},
+		GuidePickerScreenRecording: func(app string) string {
+			return "화면을 기록하려면 위쪽 목록에서 " + app + "을(를) 켜세요. 위쪽 +로 추가할 수 있습니다."
 		},
 	})
 	desktoplocales.Supply("zh-Hant", desktoplocales.Translation{
@@ -583,10 +685,11 @@ func init() {
 	})
 	mobilelocales.Supply("ko", mobilelocales.Translation{
 		Texts: map[string]string{
-			"tabBadgeNew":   "새 항목 있음",
-			"shareTooLarge": "한 번에 공유하기에는 너무 많습니다. 항목 수를 줄이거나 더 작은 항목을 공유하세요.",
-			"shareDone":     "완료",
-			"shareCancel":   "취소",
+			"tabBadgeNew":    "새 항목 있음",
+			"shareTooLarge":  "한 번에 공유하기에는 너무 많습니다. 항목 수를 줄이거나 더 작은 항목을 공유하세요.",
+			"shareDone":      "완료",
+			"shareCancel":    "취소",
+			"headerBadgeNew": "새 항목",
 		},
 		ShareSaved: func(app string) string {
 			return "저장했습니다. " + app + "을(를) 열어 계속하세요."
@@ -713,24 +816,37 @@ func init() {
 type Messages struct {
 	lang, hc string
 	mark     bool
+	overlay  *i18n.Overlay
 }
 
 // In returns the messages in the catalog's language that suits locale
 // best, as zh-Hant suits zh-TW, else in the source language.
 func In(locale string) Messages { return Messages{lang: Catalog.Match(locale)} }
 
-// For returns the messages in the language the app shows under cx
-// (i18n.Language), their times as the user reads them; a binding that
-// says them follows both as they change.
-func For(cx *core.Scope) Messages {
-	msgs := In(i18n.Language(cx))
-	msgs.hc = cx.Env().LocaleSettings().HourCycle
+// In returns the messages in the catalog's language that suits locale
+// best, keeping msgs's surface overrides and hour cycle.
+func (msgs Messages) In(locale string) Messages {
+	msgs.lang = Catalog.MatchOverlay(msgs.overlay, locale)
 	return msgs
 }
 
+// For returns the messages in the language the app shows under cx
+// (i18n.Language), their times as the user reads them; a binding that
+// says them follows both as they change.
+//
+//go:noinline
+func For(cx *core.Scope) Messages {
+	overlay := Catalog.Overlay(cx)
+	return Messages{
+		lang:    Catalog.MatchFor(cx, i18n.Language(cx)),
+		hc:      cx.Env().LocaleSettings().HourCycle,
+		overlay: overlay,
+	}
+}
+
 // Parameters names the parameters of each message that has some, by
-// its method, for the TSX declarations of the messages
-// (tsx.RegisterMessages).
+// its method, for code that calls the messages by name, such as a
+// binding that declares them to another language.
 var Parameters = map[string][]string{
 	"AddAsComputer":                  {"name"},
 	"AddNoLinks":                     {"name"},
@@ -1232,7 +1348,9 @@ type Translation struct {
 	SourcePause                    func(name string) string
 }
 
-var supplied = map[string]Translation{}
+var supplyMu sync.Mutex
+
+var supplied atomic.Pointer[map[string]Translation]
 
 // The indexes of the messages without arguments in the tables.
 const (
@@ -2558,6600 +2676,3310 @@ var keyOfText = [numTexts]string{
 	"settingsAnalyticsDetail",
 }
 
-// textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts(""+
-	"Channel"+
-	"Send To"+
-	"Link to a video, channel or playlist"+
-	"Paste a YouTube, Bilibili or other link"+
-	"This isn't a link to a video on the web."+
-	"Paste"+
-	"Kando takes links to videos. Share the video's link instead."+
-	"Save"+
-	"720P"+
-	"Best quality"+
-	"Default"+
-	"Send"+
-	"Original Subtitles"+
-	"Use the uploader's subtitles"+
-	"Most accurate when human-made; translated directly"+
-	"Recognize on computer"+
-	"Add Video"+
-	"Kando"+
-	"Cancel"+
-	"OK"+
-	"Try Again"+
-	"Connection"+
-	"Same Wi-Fi · direct, live progress"+
-	"On the same network the phone talks to the computer directly; when apart, links and progress go through cloud storage and sync every few seconds to minutes."+
-	"Offline · links wait on this device"+
-	"Through cloud storage · every minute or two"+
-	"Use Context When Translating"+
-	"Lets the model see the previous lines, for smoother translations."+
-	"Make sure the computer is on and Phone Sync is on, then try again."+
-	"Downloading, transcription and translation all happen in Kando on your computer. The phone just sends links, plays and helps you learn — no models to download, no battery drain."+
-	"Offline"+
-	"Settings on the Computer"+
-	"Online"+
-	"This device can only view this computer's settings."+
-	"Send New Links To"+
-	"Translation Service"+
-	"Not Set Up"+
-	"The computer keeps its AI service and key. Change them in Kando on the computer."+
-	"Storage Status"+
-	"No Access to Bucket"+
-	"Full"+
-	"Key No Longer Valid"+
-	"Bucket Gone"+
-	"Videos and subtitles processed on the computer are uploaded to cloud storage, and the phone reads them from there when it's away from the computer's network."+
-	"OK"+
-	"Can't Connect"+
-	"Synced"+
-	"Update Kando on this computer to see and change its translation settings here."+
-	"Shown once this device reaches the computer."+
-	"Pair Again"+
-	"Unpair"+
-	"The films downloaded from it stay on this phone."+
-	"This line can't be played on this device."+
-	"Check"+
-	"Listen as many times as you like, then type what you hear"+
-	"What you heard"+
-	"Save this film to this device to hear its lines."+
-	"Type what you heard here"+
-	"Play the line"+
-	"Stop"+
-	"Dictate this line"+
-	"Anki"+
-	"Notes for Anki's File › Import: the word on the front, the rest on the back"+
-	"CSV spreadsheet"+
-	"One word per row; opens in spreadsheet apps and Notion"+
-	"Format"+
-	"Plain text (tab-separated)"+
-	"Imports into Quizlet and most flashcard apps"+
-	"Export word list"+
-	"Include saved lines"+
-	"Include original line"+
-	"Include translation"+
-	"Cancel Download"+
-	"Delete offline files from this device"+
-	"Delete saved lines from this device"+
-	"Remove from this device"+
-	"Delete"+
-	"Save for offline"+
-	"Saved on this device"+
-	"This film is no longer on the computer."+
-	"Info"+
-	"Languages"+
-	"Length"+
-	"Library"+
-	"Size"+
-	"Source"+
-	"There isn't enough space on this phone."+
-	"Offline"+
-	"Pause"+
-	"Play"+
-	"Read the Lines"+
-	"Couldn't read it from cloud storage. Try again in a moment."+
-	"Resume"+
-	"The download stopped. Resume it when the computer can be reached."+
-	"Pair with the computer again to download."+
-	"All films"+
-	"All libraries"+
-	"Continue watching"+
-	"No films ready yet"+
-	"Library"+
-	"Locked"+
-	"Password"+
-	"Cancel"+
-	"Unlock"+
-	"Wrong password. Try again."+
-	"Too many wrong passwords. Try again in a minute."+
-	"Could not unlock. Make sure the computer is reachable and try again."+
-	"Don’t have the desktop app yet?"+
-	"No films from this source yet"+
-	"Connect a Computer"+
-	"Watch from start"+
-	"Search results"+
-	"Save for offline"+
-	"Search films and lines"+
-	"Source"+
-	"All"+
-	"Bilibili"+
-	"Local files"+
-	"Other sites"+
-	"YouTube"+
-	"Streak"+
-	"watched today"+
-	"New words"+
-	"New films the computer processes can’t upload. Make room in cloud storage, or delete old films on the computer."+
-	"Cloud storage is full"+
-	"Re-enter the key on the computer in Settings › Account & Upload. Films already saved on this device still play."+
-	"Can’t read your storage: the access key is invalid"+
-	"Auto-download new videos"+
-	"Channel"+
-	"Collection"+
-	"Done"+
-	"No new videos. New ones wait here for you."+
-	"No new videos. New ones are added to Jobs automatically."+
-	"Playlist"+
-	"Uploader"+
-	"Add all to Jobs"+
-	"Subscriptions"+
-	"Add"+
-	"Add a subscription"+
-	"Library"+
-	"Downloading, transcription and translation all happen in Kando on your computer. Once connected, its library shows up here, and links you send from your phone go to it."+
-	"Not connected to a computer yet"+
-	"Unsubscribe"+
-	"Study Lines"+
-	"Save Lines to Phone"+
-	"Lines saved"+
-	"Subtitles only"+
-	"Being made"+
-	"Download Video"+
-	"Export subtitles"+
-	"Translate again"+
-	"Delete from library"+
-	"No jobs. Tap + to send a video's link."+
-	"Due"+
-	"All watched"+
-	"Cancel Job"+
-	"Cancel Job"+
-	"Canceled"+
-	"Connecting…"+
-	"Done"+
-	"The AI service on your computer isn't available right now"+
-	"This video is age-restricted"+
-	"This link isn't a video"+
-	"The computer can't read the browser's sign-in"+
-	"This video is copy-protected"+
-	"The site shows this video only after you sign in"+
-	"The site can't be reached"+
-	"The site asks you to sign in"+
-	"The sign-in on your computer expired"+
-	"This video is for members only"+
-	"The network dropped"+
-	"No speech was heard in this video"+
-	"Processing failed"+
-	"The site changed; the downloader on your computer needs an update"+
-	"This video is private"+
-	"The site is limiting downloads for now"+
-	"Uploader restricted this by region"+
-	"Kando on the computer needs setting up"+
-	"The translation failed"+
-	"Kando can't download from this site"+
-	"Failed"+
-	"Fixed on computer — retry"+
-	"Remove"+
-	"Idle"+
-	"Keep Job"+
-	"The computer couldn't read this link as a video."+
-	"Offline"+
-	"Computer offline. New links wait here and start when it's back."+
-	"Offline. Links you send wait in cloud storage and start once it's back."+
-	"Use another link"+
-	"Signed in again on computer — retry"+
-	"Waiting for computer"+
-	"Via storage"+
-	"Couldn't connect to cloud storage. Check the network."+
-	"Cloud storage didn't answer properly. The phone tries again shortly."+
-	"Kando on this computer is too old to take links. Update it."+
-	"Online"+
-	"Open"+
-	"Pause"+
-	"Paused"+
-	"Remove"+
-	"This may pass by itself. Try again in a moment."+
-	"Resume"+
-	"Processing"+
-	"Done"+
-	"Download"+
-	"Skipped"+
-	"Transcribe"+
-	"Translate"+
-	"Jobs"+
-	"Pair a computer to send it links"+
-	"Update on computer and retry"+
-	"Waiting"+
-	"Back to film"+
-	"Connect"+
-	"Tap a word in the subtitles while watching to add it here."+
-	"Export and share"+
-	"Couldn't export the vocabulary"+
-	"Export"+
-	"Fri"+
-	"Today's goal is done"+
-	"hours"+
-	"In this line"+
-	"Play this line in the film"+
-	"Mastered"+
-	"min"+
-	"Mon"+
-	"New words"+
-	"Connect a computer to study the words and lines you save while you watch there."+
-	"Can't reach your computer. Showing what this device kept; your reviews are sent later."+
-	"Time to review"+
-	"Remove"+
-	"In word list · remove"+
-	"Cards"+
-	"Dictation"+
-	"All caught up"+
-	"Review mode"+
-	"No words due today"+
-	"Tap words in the subtitles while watching to add them to your word list"+
-	"Start"+
-	"Sat"+
-	"Saved lines"+
-	"Streak"+
-	"Study time"+
-	"Sun"+
-	"Thu"+
-	"Learn"+
-	"Today"+
-	"Tue"+
-	"Word list"+
-	"Wed"+
-	"This week"+
-	"All devices"+
-	"Say the word"+
-	"Lines you save while you watch show here"+
-	"It leaves your saved lines on every device."+
-	"Remove this line?"+
-	"Kando uses the camera to read the QR code your computer shows, to pair with it."+
-	"Kando connects to Kando on your computer, and to the NAS and servers you add, over your local network to list and download your films."+
-	"Kando only reads from it, and keeps its password in your phone's secure store."+
-	"Add your NAS or cloud drive"+
-	"Back"+
-	"Continue"+
-	"每条河都始于高山上的一股细流。"+
-	"水往低处流，沿途裹挟起泥沙和石块。"+
-	"这些颗粒就像砂纸一样打磨着河床。"+
-	"数千年间，河道被切割得越来越深。"+
-	"陡峭的 V 形谷就是这样形成的。"+
-	"到了下游，地势变缓，河流也慢了下来。"+
-	"它不再向下切割，而是开始左右摆动。"+
-	"这些大幅度的弯道被称为河曲。"+
-	"Paste a link and Kando downloads the video, recognizes the speech and translates it line by line. Tap any word in the subtitles to look it up, and replay any line you didn’t catch."+
-	"Watch the original, with subtitles in your language."+
-	"German"+
-	"English"+
-	"Spanish"+
-	"French"+
-	"Japanese"+
-	"Korean"+
-	"Languages you don’t pick are still detected automatically; the first time just takes a bit longer."+
-	"Which languages do you watch?"+
-	"No desktop app yet? Download it from github.com/yldm-tech/Kando for macOS, Linux and Windows."+
-	"Kando on your computer does the downloading, recognition and translation; your phone is for watching and learning."+
-	"Connect your computer"+
-	"Skip"+
-	"Skip for Now"+
-	"Skip for Now"+
-	"Get Started"+
-	"Translate subtitles into"+
-	"You can add either one later in Settings."+
-	"Both"+
-	"Subtitled films from your computer, everything else straight from your NAS."+
-	"Kando on your computer"+
-	"Makes the subtitles your phone plays and studies, away from home too once it syncs through cloud storage."+
-	"NAS or cloud drive"+
-	"SMB, SFTP or WebDAV, such as Nextcloud. Plays straight from it, without subtitles: those need Kando on a computer."+
-	"Where are your films?"+
-	"Address"+
-	"192.168.1.20:47123"+
-	"Code"+
-	"Does your computer show these letters?"+
-	"Pair"+
-	"Connecting…"+
-	"Not on the computer's network. Pairing through cloud storage…"+
-	"Continue"+
-	"Enter the address as your computer shows it, such as 192.168.1.20:47123."+
-	"Can't open the camera. Allow Kando to use it in Settings, or enter the address and code."+
-	"That code has expired. Show a new one on your computer."+
-	"That code was used already. Show a new one on your computer."+
-	"Pairing didn't finish. Try again."+
-	"This computer's certificate isn't the one in the pairing link."+
-	"Open Settings › Phone Sync on your computer: it takes a code only while that page is open."+
-	"Couldn't find a QR code in that photo. Take it closer, with the whole code in view."+
-	"That QR code isn't a Kando pairing code."+
-	"Couldn't pair through cloud storage. Check that Kando is open on the computer and its cloud storage works, then try again with a new code."+
-	"Too many tries. Wait a minute, then try again."+
-	"That isn't the code your computer shows."+
-	"Open Settings"+
-	"Scan QR Code"+
-	"Reading the QR code…"+
-	"Enter the address and code it shows"+
-	"Scan the QR code it shows with this phone"+
-	"Open Kando on your computer"+
-	"Settings › Phone Sync"+
-	"How to pair"+
-	"Pair with a Computer"+
-	"Audio Only"+
-	"Video off; keeps playing when the phone is locked"+
-	"Hides the picture, to listen as you would to a podcast."+
-	"Open this film once while its computer is reachable to save its lines."+
-	"This video can't play on this phone."+
-	"Loop Line"+
-	"Close"+
-	"Subtitle Timing"+
-	"Earlier"+
-	"Later"+
-	"Lines ahead of the voice? Move them later; behind it, earlier. For this film only."+
-	"Explain"+
-	"Answering…"+
-	"Ask"+
-	"Ask About This Line"+
-	"Ask about this line…"+
-	"Breakdown"+
-	"Meaning"+
-	"More: Tone and Related Expressions"+
-	"From this line and the ones before it only"+
-	"Related Expressions"+
-	"Save Line to Notes"+
-	"In Notes · it will come up in review"+
-	"Explain This Line"+
-	"Tone"+
-	"About the Translation"+
-	"Export Subtitles"+
-	"Edited"+
-	"Shadowing"+
-	"Say it, then play"+
-	"Holds after each line so you can say it, then plays on when you play it."+
-	"Hidden line. Tap to show it."+
-	"Tap the blurred line to show it"+
-	"Tap a yellow word for its meaning"+
-	"Original Audio"+
-	"Computer"+
-	"Length"+
-	"Library"+
-	"Source"+
-	"Translation"+
-	"Playing a film"+
-	"Lines"+
-	"Loop"+
-	"Bilingual"+
-	"Hidden"+
-	"Original Only"+
-	"Both"+
-	"Hidden"+
-	"Original"+
-	"Translation"+
-	"Translation Only"+
-	"Next Line"+
-	"This film has no subtitles."+
-	"Note removed"+
-	"Write something first"+
-	"Like: “picks up” here isn't “lifts”"+
-	"Save"+
-	"Note saved"+
-	"Save a line from the card, or write a note above."+
-	"Subtitles on the Picture"+
-	"Upright, the lines show in the card under the picture."+
-	"Player Content"+
-	"The film in equal parts. Tap one to play from it."+
-	"Pause"+
-	"Picture in Picture"+
-	"Picture in Picture isn't available right now"+
-	"Play"+
-	"Position"+
-	"Previous Line"+
-	"Lines you watched, not summed up: this film's computer is no longer paired"+
-	"Start Over"+
-	"Previously"+
-	"Replay"+
-	"Replay Line"+
-	"Save"+
-	"Saved"+
-	"Line saved"+
-	"Playback Settings"+
-	"Sleep Timer"+
-	"End of Film"+
-	"End of Line"+
-	"Sleep timer: paused after the line"+
-	"Off"+
-	"Sleep timer: paused"+
-	"Stops after this film"+
-	"Stops after this line"+
-	"Playback Speed"+
-	"This film's computer is no longer paired with this phone."+
-	"Subtitles"+
-	"AI"+
-	"Pronunciation"+
-	"Words looked up in this film. Tap + to add one to your vocabulary."+
-	"Not yet · tomorrow"+
-	"Today’s review is done"+
-	"End review"+
-	"Think about what it means in this line, then tap to flip"+
-	"Think about what this line means, then tap to flip"+
-	"This line has no translation yet"+
-	"This word has no meaning yet"+
-	"Show the answer"+
-	"Review"+
-	"The films saved on this device stay, and still play offline."+
-	"Not Now"+
-	"Info"+
-	"Subtitles"+
-	"Notes"+
-	"Parts"+
-	"Line removed from saved"+
-	"In this line"+
-	"Explained by your computer's AI service"+
-	"Downloading films"+
-	"About"+
-	"Appearance"+
-	"Dark"+
-	"Light"+
-	"Automatic"+
-	"Processing Computer"+
-	"Offline · links wait on this device until it's back"+
-	"Online · downloads, transcription and translation happen here"+
-	"Computers"+
-	"Keep Both"+
-	"Meaning"+
-	"Note"+
-	"Line"+
-	"Another Device"+
-	"This Phone"+
-	"This Tablet"+
-	"Translation"+
-	"Use This"+
-	"Sync Conflicts"+
-	"Two devices changed the same thing. Keep one."+
-	"No Conflicts Left"+
-	"Everything matches on all devices."+
-	"When two devices change the same translated line or the same note, choose which to keep here. Words, saved lines and progress merge on their own."+
-	"Daily Goal"+
-	"Show Onboarding Again"+
-	"Language"+
-	"Automatic"+
-	"FSL-1.1 License"+
-	"Not connected"+
-	"Offline Films"+
-	"No films saved yet"+
-	"Saved on This Device"+
-	"Unfinished Downloads"+
-	"Offline Films Use"+
-	"Connect a Computer"+
-	"Connect Another Computer"+
-	"Review Reminder"+
-	"Keyboard Shortcuts"+
-	"These work while a hardware keyboard is connected."+
-	"These work while a hardware keyboard is connected. Hold ⌘ to see them on screen."+
-	"Hardware Keyboard"+
-	"Source Code"+
-	"Subtitle Style"+
-	"Subtitles"+
-	"Sync"+
-	"Translate Into"+
-	"Subtitles are translated into this language, by this device and by the computers it's connected to, which take your choice."+
-	"This Device"+
-	"This Phone"+
-	"This Tablet"+
-	"Aa"+
-	"A"+
-	"Settings"+
-	"Version"+
-	"Widgets"+
-	"Lock Screen"+
-	"Add a Video"+
-	"Explain This Line"+
-	"Go"+
-	"Playback"+
-	", "+
-	"Previous / Next Line"+
-	"Loop This Line"+
-	"Next Subtitle Mode"+
-	"Play / Pause"+
-	"Replay This Line"+
-	"Save This Line"+
-	"Search Films and Lines"+
-	"Space"+
-	"Switch Subtitles: Bilingual / Original / Translation / Hidden"+
-	"Bottom of Video"+
-	"Original Text Color"+
-	"Cyan"+
-	"Extra Large"+
-	"Large"+
-	"Word Marks"+
-	"Readings and underlines, as set on your computer"+
-	"Medium"+
-	"Pink"+
-	"Position"+
-	"Preview of the subtitles"+
-	"この川は百万年かけて谷を削りました。"+
-	"The river carved this valley over a million years."+
-	"Text Size"+
-	"XL"+
-	"L"+
-	"M"+
-	"S"+
-	"Small"+
-	"Top of Video"+
-	"White"+
-	"Yellow"+
-	"Words you look up and save while you watch show here"+
-	"It leaves the vocabulary on every device."+
-	"Continue"+
-	"The film you left partway, and the line you left it on."+
-	"Kando Continue Watching"+
-	"to review"+
-	"Nothing to continue"+
-	"Films you leave partway show here."+
-	"Streak"+
-	"Days in a row you watched, and what is waiting for review."+
-	"Kando Streak"+
-	"Tap to review"+
-	"Open this film once while its computer is reachable to add its words to the vocabulary."+
-	"Now Playing"+
-	"Minimize Player"+
-	"Full Screen"+
-	"Exit Full Screen"+
-	"Switch to Stacked Layout"+
-	"Next Film"+
-	"Previous Film"+
-	"New Words"+
-	"Add to Vocabulary"+
-	"In Vocabulary · Remove"+
-	"Words you tap in the lines show here, to add to your vocabulary."+
-	"Translation Wrong? Fix It"+
-	"Edit Translation"+
-	"Cancel"+
-	"Save"+
-	"Original"+
-	"Your Translation"+
-	"Also Add to Glossary"+
-	"From now on, this film's same words are translated your way."+
-	"Words in the Original"+
-	"As the line says it"+
-	"Translate As"+
-	"Your translation of them"+
-	"Your fix syncs to the computer, which shows it too."+
-	"Fixed · syncs to the computer"+
-	"Fixed and added to the glossary · syncs to the computer"+
-	"Fixed, but the computer did not take the term. Try again once it is in reach."+
-	"This line can't be fixed now."+
-	"Glossary"+
-	"Managed on the computer"+
-	"This film has no terms yet. You can add one while fixing a translation."+
-	"Locked"+
-	"Up Next"+
-	"Play Now"+
-	"Cancel"+
-	"Play Next Automatically"+
-	"When a film ends, plays the next one of its course or playlist that's on this phone."+
-	"Repeat Film"+
-	"When the film ends, plays it again from the start. The sleep timer's End of Film still stops it."+
-	"NAS & Servers"+
-	"Add NAS or Server"+
-	"Kando only reads these: it never writes, moves or deletes anything on them. Their passwords stay in this phone's secure storage, and the films you download play without the computer."+
-	"NAS"+
-	"Edit Source"+
-	"SMB"+
-	"SFTP"+
-	"WebDAV"+
-	"Type"+
-	"Name"+
-	"Home NAS"+
-	"Server"+
-	"Share"+
-	"Empty to choose among the server's shares"+
-	"Folder"+
-	"A folder in the share; empty for its top"+
-	"Absolute, or in the home folder; empty for the home folder"+
-	"A folder below the address; may be empty"+
-	"User"+
-	"guest for a share open to anyone"+
-	"Password"+
-	"Saved; leave empty to keep it"+
-	"Private Key"+
-	"Paste the key's PEM text"+
-	"Passphrase"+
-	"Port"+
-	"Domain"+
-	"Optional, often WORKGROUP"+
-	"Address"+
-	"This NAS doesn't support signing"+
-	"For an older NAS, or a share open to guests"+
-	"Without signing, a device on the network between this phone and the NAS can change what Kando reads from it. Leave this off unless the NAS refuses signed connections."+
-	"SMB can't prove which server it reached, so add SMB sources only on a network you trust, and don't use this password for other accounts."+
-	"This address isn't encrypted: the password crosses the network as plain text. Use it only on a network you trust, or use https:// if the server offers it."+
-	"Server Key"+
-	"Certificate"+
-	"Asked at the first connection"+
-	"Fill in the server."+
-	"The port is a number from 1 to 65535."+
-	"Fill in the user."+
-	"Fill in a password, a private key or both."+
-	"Fill in the share's name, without slashes."+
-	"A folder is inside a share: fill in the share, or leave the folder empty."+
-	"The address starts with https:// or http://, without a user, a password or a query."+
-	"Test Connection"+
-	"Connecting…"+
-	"Connected"+
-	"Connected, but the server shows this user no shares."+
-	"The server refused the user, password or key."+
-	"This user can't open the folder."+
-	"The folder isn't on the server."+
-	"The folder can't climb above where it starts with “..”."+
-	"The private key can't be read. Check it and its passphrase."+
-	"The server didn't sign its messages, which Kando requires. If this NAS doesn't support signing, or the share is open to guests, turn on This NAS doesn't support signing."+
-	"The server's key or certificate isn't trusted, or has changed. Edit the source and test it to see it."+
-	"Kando isn't allowed to reach your local network. Allow it in this phone's settings."+
-	"This source was removed."+
-	"Couldn't connect."+
-	"Not connected: the server's key or certificate isn't trusted."+
-	"Trust"+
-	"Replace Key"+
-	"Replace Certificate"+
-	"Save"+
-	"Saving…"+
-	"The source couldn't be saved."+
-	"This phone has no secure storage for passwords, so Kando can't keep this one. Only a share open to guests can be added."+
-	"Remove Source"+
-	"Its password is forgotten. Films downloaded from it stay on this phone, and nothing on the server is deleted."+
-	"Remove"+
-	"Loading…"+
-	"No folders or videos here"+
-	"Try Again"+
-	"Edit Source"+
-	"Open Settings"+
-	"Usage Statistics"+
-	"Anonymous. Never titles, links, subtitles or words.",
-	[]uint16{
-		7,
-		7,
-		36,
-		39,
-		40,
-		5,
-		60,
-		4,
-		4,
-		12,
-		7,
-		4,
-		18,
-		28,
-		50,
-		21,
-		9,
-		5,
-		6,
-		2,
-		9,
-		10,
-		35,
-		156,
-		36,
-		44,
-		28,
-		65,
-		66,
-		179,
-		7,
-		24,
-		6,
-		51,
-		17,
-		19,
-		10,
-		80,
-		14,
-		19,
-		4,
-		19,
-		11,
-		157,
-		2,
-		13,
-		6,
-		78,
-		44,
-		10,
-		6,
-		48,
-		41,
-		5,
-		57,
-		14,
-		48,
-		24,
-		13,
-		4,
-		17,
-		4,
-		77,
-		15,
-		54,
-		6,
-		26,
-		44,
-		16,
-		19,
-		21,
-		19,
-		15,
-		37,
-		35,
-		23,
-		6,
-		16,
-		20,
-		39,
-		4,
-		9,
-		6,
-		7,
-		4,
-		6,
-		39,
-		7,
-		5,
-		4,
-		14,
-		59,
-		6,
-		65,
-		41,
-		9,
-		13,
-		17,
-		18,
-		7,
-		6,
-		8,
-		6,
-		6,
-		26,
-		48,
-		68,
-		33,
-		29,
-		18,
-		16,
-		14,
-		16,
-		22,
-		6,
-		3,
-		8,
-		11,
-		11,
-		7,
-		6,
-		13,
-		9,
-		113,
-		21,
-		113,
-		52,
-		24,
-		7,
-		10,
-		4,
-		42,
-		56,
-		8,
-		8,
-		15,
-		13,
-		3,
-		18,
-		7,
-		168,
-		31,
-		11,
-		11,
-		19,
-		11,
-		14,
-		10,
-		14,
-		16,
-		15,
-		19,
-		38,
-		3,
-		11,
-		10,
-		10,
-		8,
-		13,
-		4,
-		57,
-		28,
-		23,
-		45,
-		28,
-		48,
-		25,
-		28,
-		36,
-		30,
-		19,
-		33,
-		17,
-		65,
-		21,
-		38,
-		34,
-		38,
-		22,
-		35,
-		6,
-		27,
-		6,
-		4,
-		8,
-		48,
-		7,
-		63,
-		71,
-		16,
-		37,
-		20,
-		11,
-		53,
-		68,
-		59,
-		6,
-		4,
-		5,
-		6,
-		6,
-		47,
-		6,
-		10,
-		4,
-		8,
-		7,
-		10,
-		9,
-		4,
-		32,
-		28,
-		7,
-		12,
-		7,
-		58,
-		16,
-		30,
-		6,
-		3,
-		20,
-		5,
-		12,
-		26,
-		8,
-		3,
-		3,
-		9,
-		79,
-		86,
-		14,
-		6,
-		22,
-		5,
-		9,
-		13,
-		11,
-		18,
-		71,
-		5,
-		3,
-		11,
-		6,
-		10,
-		3,
-		3,
-		5,
-		5,
-		3,
-		9,
-		3,
-		9,
-		11,
-		12,
-		40,
-		43,
-		17,
-		79,
-		134,
-		78,
-		27,
-		4,
-		8,
-		45,
-		51,
-		48,
-		48,
-		42,
-		54,
-		51,
-		42,
-		182,
-		52,
-		6,
-		7,
-		7,
-		6,
-		8,
-		6,
-		100,
-		29,
-		93,
-		114,
-		21,
-		4,
-		12,
-		12,
-		11,
-		24,
-		41,
-		4,
-		75,
-		22,
-		105,
-		18,
-		114,
-		21,
-		7,
-		18,
-		4,
-		38,
-		4,
-		13,
-		63,
-		8,
-		72,
-		88,
-		55,
-		60,
-		33,
-		62,
-		92,
-		83,
-		40,
-		138,
-		46,
-		40,
-		13,
-		12,
-		22,
-		35,
-		41,
-		27,
-		23,
-		11,
-		20,
-		10,
-		49,
-		55,
-		70,
-		36,
-		9,
-		5,
-		15,
-		7,
-		5,
-		82,
-		7,
-		12,
-		3,
-		19,
-		22,
-		9,
-		7,
-		34,
-		42,
-		19,
-		18,
-		37,
-		17,
-		4,
-		21,
-		16,
-		6,
-		9,
-		17,
-		72,
-		28,
-		31,
-		33,
-		14,
-		8,
-		6,
-		7,
-		6,
-		11,
-		14,
-		5,
-		4,
-		9,
-		6,
-		13,
-		4,
-		6,
-		8,
-		11,
-		16,
-		9,
-		27,
-		12,
-		21,
-		43,
-		4,
-		10,
-		49,
-		24,
-		54,
-		14,
-		49,
-		5,
-		18,
-		44,
-		4,
-		8,
-		13,
-		74,
-		10,
-		10,
-		6,
-		11,
-		4,
-		5,
-		10,
-		17,
-		11,
-		11,
-		11,
-		34,
-		3,
-		19,
-		21,
-		21,
-		14,
-		57,
-		9,
-		2,
-		13,
-		66,
-		19,
-		24,
-		10,
-		56,
-		50,
-		32,
-		28,
-		15,
-		6,
-		60,
-		7,
-		4,
-		9,
-		5,
-		5,
-		23,
-		12,
-		39,
-		17,
-		5,
-		10,
-		4,
-		5,
-		9,
-		19,
-		52,
-		62,
-		9,
-		9,
-		7,
-		4,
-		4,
-		14,
-		10,
-		11,
-		11,
-		8,
-		14,
-		45,
-		17,
-		34,
-		145,
-		10,
-		21,
-		8,
-		9,
-		15,
-		13,
-		13,
-		18,
-		20,
-		20,
-		17,
-		18,
-		24,
-		15,
-		18,
-		50,
-		82,
-		17,
-		11,
-		14,
-		9,
-		4,
-		14,
-		123,
-		11,
-		10,
-		11,
-		2,
-		1,
-		8,
-		7,
-		7,
-		11,
-		11,
-		17,
-		2,
-		8,
-		2,
-		20,
-		14,
-		18,
-		12,
-		16,
-		14,
-		22,
-		5,
-		61,
-		15,
-		19,
-		4,
-		11,
-		5,
-		10,
-		48,
-		6,
-		4,
-		8,
-		24,
-		54,
-		50,
-		9,
-		2,
-		1,
-		1,
-		1,
-		5,
-		12,
-		5,
-		6,
-		52,
-		41,
-		8,
-		55,
-		23,
-		9,
-		19,
-		34,
-		6,
-		58,
-		12,
-		13,
-		87,
-		11,
-		15,
-		11,
-		16,
-		24,
-		9,
-		13,
-		9,
-		17,
-		23,
-		64,
-		25,
-		16,
-		6,
-		4,
-		8,
-		16,
-		20,
-		60,
-		21,
-		19,
-		12,
-		24,
-		51,
-		30,
-		56,
-		77,
-		29,
-		8,
-		23,
-		71,
-		6,
-		7,
-		8,
-		6,
-		23,
-		84,
-		11,
-		96,
-		13,
-		17,
-		182,
-		3,
-		11,
-		3,
-		4,
-		6,
-		4,
-		4,
-		8,
-		6,
-		5,
-		41,
-		6,
-		40,
-		58,
-		40,
-		4,
-		32,
-		8,
-		29,
-		11,
-		24,
-		10,
-		4,
-		6,
-		25,
-		7,
-		32,
-		43,
-		166,
-		136,
-		154,
-		10,
-		11,
-		29,
-		19,
-		37,
-		17,
-		42,
-		42,
-		73,
-		83,
-		15,
-		13,
-		9,
-		52,
-		45,
-		32,
-		31,
-		59,
-		59,
-		169,
-		101,
-		83,
-		24,
-		17,
-		61,
-		5,
-		11,
-		19,
-		4,
-		9,
-		29,
-		119,
-		13,
-		109,
-		6,
-		10,
-		25,
-		9,
-		11,
-		13,
-		16,
-		51,
-	})
+// textsEn are the messages without arguments in en, one a line.
+var textsEn = i18n.NewTextLines(`
+Channel
+Send To
+Link to a video, channel or playlist
+Paste a YouTube, Bilibili or other link
+This isn't a link to a video on the web.
+Paste
+Kando takes links to videos. Share the video's link instead.
+Save
+720P
+Best quality
+Default
+Send
+Original Subtitles
+Use the uploader's subtitles
+Most accurate when human-made; translated directly
+Recognize on computer
+Add Video
+Kando
+Cancel
+OK
+Try Again
+Connection
+Same Wi-Fi · direct, live progress
+On the same network the phone talks to the computer directly; when apart, links and progress go through cloud storage and sync every few seconds to minutes.
+Offline · links wait on this device
+Through cloud storage · every minute or two
+Use Context When Translating
+Lets the model see the previous lines, for smoother translations.
+Make sure the computer is on and Phone Sync is on, then try again.
+Downloading, transcription and translation all happen in Kando on your computer. The phone just sends links, plays and helps you learn — no models to download, no battery drain.
+Offline
+Settings on the Computer
+Online
+This device can only view this computer's settings.
+Send New Links To
+Translation Service
+Not Set Up
+The computer keeps its AI service and key. Change them in Kando on the computer.
+Storage Status
+No Access to Bucket
+Full
+Key No Longer Valid
+Bucket Gone
+Videos and subtitles processed on the computer are uploaded to cloud storage, and the phone reads them from there when it's away from the computer's network.
+OK
+Can't Connect
+Synced
+Update Kando on this computer to see and change its translation settings here.
+Shown once this device reaches the computer.
+Pair Again
+Unpair
+The films downloaded from it stay on this phone.
+This line can't be played on this device.
+Check
+Listen as many times as you like, then type what you hear
+What you heard
+Save this film to this device to hear its lines.
+Type what you heard here
+Play the line
+Stop
+Dictate this line
+Anki
+Notes for Anki's File › Import: the word on the front, the rest on the back
+CSV spreadsheet
+One word per row; opens in spreadsheet apps and Notion
+Format
+Plain text (tab-separated)
+Imports into Quizlet and most flashcard apps
+Export word list
+Include saved lines
+Include original line
+Include translation
+Cancel Download
+Delete offline files from this device
+Delete saved lines from this device
+Remove from this device
+Delete
+Save for offline
+Saved on this device
+This film is no longer on the computer.
+Info
+Languages
+Length
+Library
+Size
+Source
+There isn't enough space on this phone.
+Offline
+Pause
+Play
+Read the Lines
+Couldn't read it from cloud storage. Try again in a moment.
+Resume
+The download stopped. Resume it when the computer can be reached.
+Pair with the computer again to download.
+All films
+All libraries
+Continue watching
+No films ready yet
+Library
+Locked
+Password
+Cancel
+Unlock
+Wrong password. Try again.
+Too many wrong passwords. Try again in a minute.
+Could not unlock. Make sure the computer is reachable and try again.
+Don’t have the desktop app yet?
+No films from this source yet
+Connect a Computer
+Watch from start
+Search results
+Save for offline
+Search films and lines
+Source
+All
+Bilibili
+Local files
+Other sites
+YouTube
+Streak
+watched today
+New words
+New films the computer processes can’t upload. Make room in cloud storage, or delete old films on the computer.
+Cloud storage is full
+Re-enter the key on the computer in Settings › Account & Upload. Films already saved on this device still play.
+Can’t read your storage: the access key is invalid
+Auto-download new videos
+Channel
+Collection
+Done
+No new videos. New ones wait here for you.
+No new videos. New ones are added to Jobs automatically.
+Playlist
+Uploader
+Add all to Jobs
+Subscriptions
+Add
+Add a subscription
+Library
+Downloading, transcription and translation all happen in Kando on your computer. Once connected, its library shows up here, and links you send from your phone go to it.
+Not connected to a computer yet
+Unsubscribe
+Study Lines
+Save Lines to Phone
+Lines saved
+Subtitles only
+Being made
+Download Video
+Export subtitles
+Translate again
+Delete from library
+No jobs. Tap + to send a video's link.
+Due
+All watched
+Cancel Job
+Cancel Job
+Canceled
+Connecting…
+Done
+The AI service on your computer isn't available right now
+This video is age-restricted
+This link isn't a video
+The computer can't read the browser's sign-in
+This video is copy-protected
+The site shows this video only after you sign in
+The site can't be reached
+The site asks you to sign in
+The sign-in on your computer expired
+This video is for members only
+The network dropped
+No speech was heard in this video
+Processing failed
+The site changed; the downloader on your computer needs an update
+This video is private
+The site is limiting downloads for now
+Uploader restricted this by region
+Kando on the computer needs setting up
+The translation failed
+Kando can't download from this site
+Failed
+Fixed on computer — retry
+Remove
+Idle
+Keep Job
+The computer couldn't read this link as a video.
+Offline
+Computer offline. New links wait here and start when it's back.
+Offline. Links you send wait in cloud storage and start once it's back.
+Use another link
+Signed in again on computer — retry
+Waiting for computer
+Via storage
+Couldn't connect to cloud storage. Check the network.
+Cloud storage didn't answer properly. The phone tries again shortly.
+Kando on this computer is too old to take links. Update it.
+Online
+Open
+Pause
+Paused
+Remove
+This may pass by itself. Try again in a moment.
+Resume
+Processing
+Done
+Download
+Skipped
+Transcribe
+Translate
+Jobs
+Pair a computer to send it links
+Update on computer and retry
+Waiting
+Back to film
+Connect
+Tap a word in the subtitles while watching to add it here.
+Export and share
+Couldn't export the vocabulary
+Export
+Fri
+Today's goal is done
+hours
+In this line
+Play this line in the film
+Mastered
+min
+Mon
+New words
+Connect a computer to study the words and lines you save while you watch there.
+Can't reach your computer. Showing what this device kept; your reviews are sent later.
+Time to review
+Remove
+In word list · remove
+Cards
+Dictation
+All caught up
+Review mode
+No words due today
+Tap words in the subtitles while watching to add them to your word list
+Start
+Sat
+Saved lines
+Streak
+Study time
+Sun
+Thu
+Learn
+Today
+Tue
+Word list
+Wed
+This week
+All devices
+Say the word
+Lines you save while you watch show here
+It leaves your saved lines on every device.
+Remove this line?
+Kando uses the camera to read the QR code your computer shows, to pair with it.
+Kando connects to Kando on your computer, and to the NAS and servers you add, over your local network to list and download your films.
+Kando only reads from it, and keeps its password in your phone's secure store.
+Add your NAS or cloud drive
+Back
+Continue
+每条河都始于高山上的一股细流。
+水往低处流，沿途裹挟起泥沙和石块。
+这些颗粒就像砂纸一样打磨着河床。
+数千年间，河道被切割得越来越深。
+陡峭的 V 形谷就是这样形成的。
+到了下游，地势变缓，河流也慢了下来。
+它不再向下切割，而是开始左右摆动。
+这些大幅度的弯道被称为河曲。
+Paste a link and Kando downloads the video, recognizes the speech and translates it line by line. Tap any word in the subtitles to look it up, and replay any line you didn’t catch.
+Watch the original, with subtitles in your language.
+German
+English
+Spanish
+French
+Japanese
+Korean
+Languages you don’t pick are still detected automatically; the first time just takes a bit longer.
+Which languages do you watch?
+No desktop app yet? Download it from github.com/yldm-tech/Kando for macOS, Linux and Windows.
+Kando on your computer does the downloading, recognition and translation; your phone is for watching and learning.
+Connect your computer
+Skip
+Skip for Now
+Skip for Now
+Get Started
+Translate subtitles into
+You can add either one later in Settings.
+Both
+Subtitled films from your computer, everything else straight from your NAS.
+Kando on your computer
+Makes the subtitles your phone plays and studies, away from home too once it syncs through cloud storage.
+NAS or cloud drive
+SMB, SFTP or WebDAV, such as Nextcloud. Plays straight from it, without subtitles: those need Kando on a computer.
+Where are your films?
+Address
+192.168.1.20:47123
+Code
+Does your computer show these letters?
+Pair
+Connecting…
+Not on the computer's network. Pairing through cloud storage…
+Continue
+Enter the address as your computer shows it, such as 192.168.1.20:47123.
+Can't open the camera. Allow Kando to use it in Settings, or enter the address and code.
+That code has expired. Show a new one on your computer.
+That code was used already. Show a new one on your computer.
+Pairing didn't finish. Try again.
+This computer's certificate isn't the one in the pairing link.
+Open Settings › Phone Sync on your computer: it takes a code only while that page is open.
+Couldn't find a QR code in that photo. Take it closer, with the whole code in view.
+That QR code isn't a Kando pairing code.
+Couldn't pair through cloud storage. Check that Kando is open on the computer and its cloud storage works, then try again with a new code.
+Too many tries. Wait a minute, then try again.
+That isn't the code your computer shows.
+Open Settings
+Scan QR Code
+Reading the QR code…
+Enter the address and code it shows
+Scan the QR code it shows with this phone
+Open Kando on your computer
+Settings › Phone Sync
+How to pair
+Pair with a Computer
+Audio Only
+Video off; keeps playing when the phone is locked
+Hides the picture, to listen as you would to a podcast.
+Open this film once while its computer is reachable to save its lines.
+This video can't play on this phone.
+Loop Line
+Close
+Subtitle Timing
+Earlier
+Later
+Lines ahead of the voice? Move them later; behind it, earlier. For this film only.
+Explain
+Answering…
+Ask
+Ask About This Line
+Ask about this line…
+Breakdown
+Meaning
+More: Tone and Related Expressions
+From this line and the ones before it only
+Related Expressions
+Save Line to Notes
+In Notes · it will come up in review
+Explain This Line
+Tone
+About the Translation
+Export Subtitles
+Edited
+Shadowing
+Say it, then play
+Holds after each line so you can say it, then plays on when you play it.
+Hidden line. Tap to show it.
+Tap the blurred line to show it
+Tap a yellow word for its meaning
+Original Audio
+Computer
+Length
+Library
+Source
+Translation
+Playing a film
+Lines
+Loop
+Bilingual
+Hidden
+Original Only
+Both
+Hidden
+Original
+Translation
+Translation Only
+Next Line
+This film has no subtitles.
+Note removed
+Write something first
+Like: “picks up” here isn't “lifts”
+Save
+Note saved
+Save a line from the card, or write a note above.
+Subtitles on the Picture
+Upright, the lines show in the card under the picture.
+Player Content
+The film in equal parts. Tap one to play from it.
+Pause
+Picture in Picture
+Picture in Picture isn't available right now
+Play
+Position
+Previous Line
+Lines you watched, not summed up: this film's computer is no longer paired
+Start Over
+Previously
+Replay
+Replay Line
+Save
+Saved
+Line saved
+Playback Settings
+Sleep Timer
+End of Film
+End of Line
+Sleep timer: paused after the line
+Off
+Sleep timer: paused
+Stops after this film
+Stops after this line
+Playback Speed
+This film's computer is no longer paired with this phone.
+Subtitles
+AI
+Pronunciation
+Words looked up in this film. Tap + to add one to your vocabulary.
+Not yet · tomorrow
+Today’s review is done
+End review
+Think about what it means in this line, then tap to flip
+Think about what this line means, then tap to flip
+This line has no translation yet
+This word has no meaning yet
+Show the answer
+Review
+The films saved on this device stay, and still play offline.
+Not Now
+Info
+Subtitles
+Notes
+Parts
+Line removed from saved
+In this line
+Explained by your computer's AI service
+Downloading films
+About
+Appearance
+Dark
+Light
+Automatic
+Processing Computer
+Offline · links wait on this device until it's back
+Online · downloads, transcription and translation happen here
+Computers
+Keep Both
+Meaning
+Note
+Line
+Another Device
+This Phone
+This Tablet
+Translation
+Use This
+Sync Conflicts
+Two devices changed the same thing. Keep one.
+No Conflicts Left
+Everything matches on all devices.
+When two devices change the same translated line or the same note, choose which to keep here. Words, saved lines and progress merge on their own.
+Daily Goal
+Show Onboarding Again
+Language
+Automatic
+FSL-1.1 License
+Not connected
+Offline Films
+No films saved yet
+Saved on This Device
+Unfinished Downloads
+Offline Films Use
+Connect a Computer
+Connect Another Computer
+Review Reminder
+Keyboard Shortcuts
+These work while a hardware keyboard is connected.
+These work while a hardware keyboard is connected. Hold ⌘ to see them on screen.
+Hardware Keyboard
+Source Code
+Subtitle Style
+Subtitles
+Sync
+Translate Into
+Subtitles are translated into this language, by this device and by the computers it's connected to, which take your choice.
+This Device
+This Phone
+This Tablet
+Aa
+A
+Settings
+Version
+Widgets
+Lock Screen
+Add a Video
+Explain This Line
+Go
+Playback
+", "
+Previous / Next Line
+Loop This Line
+Next Subtitle Mode
+Play / Pause
+Replay This Line
+Save This Line
+Search Films and Lines
+Space
+Switch Subtitles: Bilingual / Original / Translation / Hidden
+Bottom of Video
+Original Text Color
+Cyan
+Extra Large
+Large
+Word Marks
+Readings and underlines, as set on your computer
+Medium
+Pink
+Position
+Preview of the subtitles
+この川は百万年かけて谷を削りました。
+The river carved this valley over a million years.
+Text Size
+XL
+L
+M
+S
+Small
+Top of Video
+White
+Yellow
+Words you look up and save while you watch show here
+It leaves the vocabulary on every device.
+Continue
+The film you left partway, and the line you left it on.
+Kando Continue Watching
+to review
+Nothing to continue
+Films you leave partway show here.
+Streak
+Days in a row you watched, and what is waiting for review.
+Kando Streak
+Tap to review
+Open this film once while its computer is reachable to add its words to the vocabulary.
+Now Playing
+Minimize Player
+Full Screen
+Exit Full Screen
+Switch to Stacked Layout
+Next Film
+Previous Film
+New Words
+Add to Vocabulary
+In Vocabulary · Remove
+Words you tap in the lines show here, to add to your vocabulary.
+Translation Wrong? Fix It
+Edit Translation
+Cancel
+Save
+Original
+Your Translation
+Also Add to Glossary
+From now on, this film's same words are translated your way.
+Words in the Original
+As the line says it
+Translate As
+Your translation of them
+Your fix syncs to the computer, which shows it too.
+Fixed · syncs to the computer
+Fixed and added to the glossary · syncs to the computer
+Fixed, but the computer did not take the term. Try again once it is in reach.
+This line can't be fixed now.
+Glossary
+Managed on the computer
+This film has no terms yet. You can add one while fixing a translation.
+Locked
+Up Next
+Play Now
+Cancel
+Play Next Automatically
+When a film ends, plays the next one of its course or playlist that's on this phone.
+Repeat Film
+When the film ends, plays it again from the start. The sleep timer's End of Film still stops it.
+NAS & Servers
+Add NAS or Server
+Kando only reads these: it never writes, moves or deletes anything on them. Their passwords stay in this phone's secure storage, and the films you download play without the computer.
+NAS
+Edit Source
+SMB
+SFTP
+WebDAV
+Type
+Name
+Home NAS
+Server
+Share
+Empty to choose among the server's shares
+Folder
+A folder in the share; empty for its top
+Absolute, or in the home folder; empty for the home folder
+A folder below the address; may be empty
+User
+guest for a share open to anyone
+Password
+Saved; leave empty to keep it
+Private Key
+Paste the key's PEM text
+Passphrase
+Port
+Domain
+Optional, often WORKGROUP
+Address
+This NAS doesn't support signing
+For an older NAS, or a share open to guests
+Without signing, a device on the network between this phone and the NAS can change what Kando reads from it. Leave this off unless the NAS refuses signed connections.
+SMB can't prove which server it reached, so add SMB sources only on a network you trust, and don't use this password for other accounts.
+This address isn't encrypted: the password crosses the network as plain text. Use it only on a network you trust, or use https:// if the server offers it.
+Server Key
+Certificate
+Asked at the first connection
+Fill in the server.
+The port is a number from 1 to 65535.
+Fill in the user.
+Fill in a password, a private key or both.
+Fill in the share's name, without slashes.
+A folder is inside a share: fill in the share, or leave the folder empty.
+The address starts with https:// or http://, without a user, a password or a query.
+Test Connection
+Connecting…
+Connected
+Connected, but the server shows this user no shares.
+The server refused the user, password or key.
+This user can't open the folder.
+The folder isn't on the server.
+The folder can't climb above where it starts with “..”.
+The private key can't be read. Check it and its passphrase.
+The server didn't sign its messages, which Kando requires. If this NAS doesn't support signing, or the share is open to guests, turn on This NAS doesn't support signing.
+The server's key or certificate isn't trusted, or has changed. Edit the source and test it to see it.
+Kando isn't allowed to reach your local network. Allow it in this phone's settings.
+This source was removed.
+Couldn't connect.
+Not connected: the server's key or certificate isn't trusted.
+Trust
+Replace Key
+Replace Certificate
+Save
+Saving…
+The source couldn't be saved.
+This phone has no secure storage for passwords, so Kando can't keep this one. Only a share open to guests can be added.
+Remove Source
+Its password is forgotten. Films downloaded from it stay on this phone, and nothing on the server is deleted.
+Remove
+Loading…
+No folders or videos here
+Try Again
+Edit Source
+Open Settings
+Usage Statistics
+Anonymous. Never titles, links, subtitles or words.
+`)
 
-// textsJa are the messages without arguments in ja.
-var textsJa = i18n.NewTexts(""+
-	"チャンネル"+
-	"送信先"+
-	"動画、チャンネル、再生リストのリンク"+
-	"YouTube や bilibili などのリンクを貼り付け"+
-	"Web 上の動画のリンクではありません。"+
-	"貼り付け"+
-	"Kando が受け取れるのは動画のリンクだけです。動画のリンクを共有してください。"+
-	"保存"+
-	"720P"+
-	"最高画質"+
-	"デフォルト"+
-	"送信"+
-	"元の字幕"+
-	"投稿者の字幕"+
-	"人が付けた字幕なら最も正確。そのまま翻訳します"+
-	"パソコンで認識"+
-	"動画を追加"+
-	"Kando"+
-	"キャンセル"+
-	"OK"+
-	"再試行"+
-	"接続方法"+
-	"同じ Wi-Fi · 直接接続、進捗はリアルタイム"+
-	"同じネットワークではスマートフォンがコンピュータに直接つながります。離れているときは、リンクと進捗がクラウドストレージを経由し、数秒から数分ごとに同期します。"+
-	"オフライン · リンクはこの端末で待機"+
-	"クラウドストレージ経由 · 1〜2 分ごとに更新"+
-	"翻訳で前後の文脈を使う"+
-	"前の数行をモデルに渡し、より自然に訳します"+
-	"コンピュータの電源とスマホ同期がオンになっていることを確認して、もう一度お試しください。"+
-	"ダウンロード、文字起こし、翻訳はすべてコンピュータの Kando で行います。スマートフォンはリンクを送り、再生し、学習するだけ。モデルのダウンロードもバッテリーの消耗もありません。"+
-	"オフライン"+
-	"コンピュータ側の設定"+
-	"オンライン"+
-	"この端末はこのコンピュータの設定を表示することしかできません。"+
-	"新しいリンクの送信先"+
-	"翻訳サービス"+
-	"未設定"+
-	"AI サービスとキーはコンピュータに保存されています。コンピュータの Kando で変更してください。"+
-	"ストレージの状態"+
-	"バケットにアクセスできない"+
-	"容量不足"+
-	"アクセスキーが無効"+
-	"バケットがない"+
-	"コンピュータで処理した動画と字幕はクラウドストレージにアップロードされ、コンピュータのネットワーク外ではスマートフォンがそこから読み込みます。"+
-	"正常"+
-	"接続できません"+
-	"同期済み"+
-	"このコンピュータの Kando をアップデートすると、ここで翻訳の設定を確認・変更できます。"+
-	"このコンピュータに接続すると表示されます。"+
-	"もう一度ペアリング"+
-	"ペアリングを解除"+
-	"ダウンロード済みの動画はこのスマートフォンに残ります。"+
-	"この端末ではこのセリフを再生できません。"+
-	"答え合わせ"+
-	"何度でも聞いて、聞こえたとおりに入力してください"+
-	"聞き取った内容"+
-	"この映画を端末に保存すると、セリフを書き取れます。"+
-	"聞こえた内容を入力"+
-	"セリフを再生"+
-	"停止"+
-	"このセリフを書き取る"+
-	"Anki"+
-	"Anki の「ファイル › 読み込む」用：表に単語、裏にそれ以外"+
-	"CSV"+
-	"1 行に 1 単語。表計算アプリや Notion で開けます"+
-	"形式"+
-	"テキスト（タブ区切り）"+
-	"Quizlet や多くの単語カードアプリに読み込めます"+
-	"単語帳を書き出す"+
-	"保存したセリフも書き出す"+
-	"例文を含める"+
-	"例文の訳を含める"+
-	"ダウンロードをキャンセル"+
-	"この端末からオフラインファイルを削除"+
-	"この端末から保存したセリフを削除"+
-	"この端末から取り除く"+
-	"削除"+
-	"オフライン用に保存"+
-	"この端末に保存済み"+
-	"この動画はもうコンピュータにありません。"+
-	"情報"+
-	"言語"+
-	"長さ"+
-	"ライブラリ"+
-	"サイズ"+
-	"ソース"+
-	"スマートフォンの空き容量が足りません。"+
-	"オフライン"+
-	"一時停止"+
-	"再生"+
-	"セリフを見る"+
-	"ストレージから読み込めませんでした。少し待ってからもう一度お試しください。"+
-	"ダウンロードを再開"+
-	"ダウンロードが中断しました。コンピュータに接続できるときに再開してください。"+
-	"ダウンロードするには、もう一度コンピュータとペアリングしてください。"+
-	"すべての動画"+
-	"すべてのライブラリ"+
-	"続きを見る"+
-	"再生できる動画はまだありません"+
-	"ライブラリ"+
-	"ロック中"+
-	"パスワード"+
-	"キャンセル"+
-	"ロック解除"+
-	"パスワードが正しくありません。やり直してください。"+
-	"パスワードの間違いが多すぎます。1分ほど待ってからやり直してください。"+
-	"ロックを解除できませんでした。コンピュータがオンラインか確認してやり直してください。"+
-	"デスクトップ版をお持ちでないですか？"+
-	"このソースの動画はまだありません"+
-	"コンピュータに接続"+
-	"最初から再生"+
-	"検索結果"+
-	"オフライン用に保存"+
-	"動画とセリフを検索"+
-	"ソース"+
-	"すべて"+
-	"bilibili"+
-	"ローカルファイル"+
-	"その他のサイト"+
-	"YouTube"+
-	"連続"+
-	"今日の視聴"+
-	"新出単語"+
-	"コンピュータで処理した新しい動画をアップロードできません。ストレージの容量を増やすか、コンピュータで古い動画を削除してください。"+
-	"ストレージがいっぱいです"+
-	"コンピュータの「設定 › アカウントとアップロード」でキーを入力し直してください。この端末に保存済みの動画はそのまま再生できます。"+
-	"ストレージを読み込めません：アクセスキーが無効です"+
-	"新しい動画を自動でダウンロード"+
-	"チャンネル"+
-	"コレクション"+
-	"完了"+
-	"新しい動画はありません。新しい動画はここで待ちます。"+
-	"新しい動画はありません。新しい動画は自動でジョブに追加されます。"+
-	"再生リスト"+
-	"投稿者"+
-	"すべてジョブに追加"+
-	"購読"+
-	"追加"+
-	"購読を追加"+
-	"ライブラリ"+
-	"ダウンロード、文字起こし、翻訳はすべてコンピュータの Kando が行います。接続すると、コンピュータのライブラリがここに表示され、スマホから送ったリンクもコンピュータが処理します。"+
-	"まだコンピュータに接続していません"+
-	"購読を解除"+
-	"セリフを学習"+
-	"セリフをスマートフォンに保存"+
-	"セリフを保存済み"+
-	"字幕のみ"+
-	"作成中"+
-	"動画をダウンロード"+
-	"字幕を書き出す"+
-	"もう一度翻訳"+
-	"ライブラリから削除"+
-	"ジョブはありません。+ をタップして動画のリンクを送信します。"+
-	"復習の時期"+
-	"すべて視聴済み"+
-	"ジョブをキャンセル"+
-	"キャンセルする"+
-	"キャンセル済み"+
-	"接続中…"+
-	"完了"+
-	"パソコンの AI サービスは現在利用できません"+
-	"この動画は年齢制限があります"+
-	"このリンクは動画ではありません"+
-	"パソコンがブラウザのログイン情報を読み取れません"+
-	"この動画はコピー保護されています"+
-	"このサイトはログインしないとこの動画を表示しません"+
-	"サイトに接続できません"+
-	"サイトへのログインが必要です"+
-	"パソコンのログインが期限切れです"+
-	"この動画はメンバー限定です"+
-	"ネットワークが切断されました"+
-	"この動画から音声が聞き取れませんでした"+
-	"処理に失敗しました"+
-	"サイトの仕様が変わりました。パソコンのダウンローダーの更新が必要です"+
-	"この動画は非公開です"+
-	"サイトが一時的にダウンロードを制限しています"+
-	"投稿者が地域を制限しています"+
-	"パソコンの Kando の設定が必要です"+
-	"翻訳に失敗しました"+
-	"Kando はこのサイトからダウンロードできません"+
-	"失敗"+
-	"パソコンで対応済み、再試行"+
-	"削除"+
-	"待機中"+
-	"キャンセルしない"+
-	"パソコンはこのリンクを動画として読み取れませんでした。"+
-	"オフライン"+
-	"パソコンはオフラインです。新しいリンクはここで待機し、オンラインになると始まります。"+
-	"オフラインです。送ったリンクはストレージで待機し、オンラインになると開始されます。"+
-	"別のリンクを使う"+
-	"パソコンで再ログインした、再試行"+
-	"パソコン待ち"+
-	"ストレージ経由"+
-	"ストレージに接続できませんでした。ネットワークを確認してください。"+
-	"ストレージが正常に応答しませんでした。しばらくしてからもう一度試します。"+
-	"このパソコンの Kando は古いため、リンクを受け取れません。アップデートしてください。"+
-	"オンライン"+
-	"開く"+
-	"一時停止"+
-	"一時停止中"+
-	"取り除く"+
-	"しばらくすると解消することがあります。少し待ってからもう一度お試しください。"+
-	"再開"+
-	"処理中"+
-	"完了"+
-	"ダウンロード"+
-	"スキップ"+
-	"文字起こし"+
-	"翻訳"+
-	"ジョブ"+
-	"パソコンとペアリングするとリンクを送れます"+
-	"パソコンで更新して再試行"+
-	"待機中"+
-	"映画に戻る"+
-	"接続"+
-	"視聴中に字幕の単語をタップすると、ここに追加されます。"+
-	"書き出して共有"+
-	"単語帳を書き出せませんでした"+
-	"書き出す"+
-	"金"+
-	"今日の目標を達成しました"+
-	"時間"+
-	"このセリフで"+
-	"映画でこのセリフを再生"+
-	"習得済み"+
-	"分"+
-	"月"+
-	"新しい単語"+
-	"コンピュータに接続すると、そこで視聴中に保存した単語や文をここで復習できます。"+
-	"コンピュータに接続できません。この端末に保存した内容を表示しています。復習の記録は後で送信します。"+
-	"復習の時間です"+
-	"削除"+
-	"単語帳にあり · 削除"+
-	"カード"+
-	"ディクテーション"+
-	"復習はすべて完了"+
-	"復習の方法"+
-	"今日復習する単語はありません"+
-	"視聴中に字幕の単語をタップすると単語帳に追加されます"+
-	"開始"+
-	"土"+
-	"保存した文"+
-	"連続日数"+
-	"学習時間"+
-	"日"+
-	"木"+
-	"学習"+
-	"今日"+
-	"火"+
-	"単語帳"+
-	"水"+
-	"今週"+
-	"すべての端末"+
-	"単語を読み上げる"+
-	"視聴中に保存した文がここに表示されます"+
-	"すべての端末の保存した文から削除されます。"+
-	"この文を削除しますか？"+
-	"Kando はコンピュータに表示された QR コードをカメラで読み取り、ペアリングします。"+
-	"Kando はローカルネットワーク経由でコンピュータの Kando や追加した NAS・サーバに接続し、映画の一覧を表示してダウンロードします。"+
-	"Kando は読み取るだけで、パスワードはこの端末の安全な保管場所に保存します。"+
-	"NAS またはクラウドドライブを追加"+
-	"戻る"+
-	"続ける"+
-	"すべての川は、山の高いところの細い流れから始まります。"+
-	"水は下りながら、砂や石を運んでいきます。"+
-	"その粒が紙やすりのように川底を削ります。"+
-	"何千年もかけて、川筋はより深く刻まれていきます。"+
-	"こうして険しい V 字谷ができるのです。"+
-	"下流では土地がなだらかになり、流れもゆっくりになります。"+
-	"下へ削る代わりに、左右に揺れ始めます。"+
-	"この大きく曲がった流れを蛇行と呼びます。"+
-	"リンクを貼り付けると、Kando が動画をダウンロードし、音声を認識して 1 行ずつ翻訳します。字幕の単語をタップすれば意味を調べられ、聞き取れなかったセリフはすぐに聞き直せます。"+
-	"原語のまま、あなたの言語の字幕で観よう。"+
-	"ドイツ語"+
-	"英語"+
-	"スペイン語"+
-	"フランス語"+
-	"日本語"+
-	"韓国語"+
-	"選ばなかった言語も自動で認識されます。初回だけ少し時間がかかります。"+
-	"よく観るのはどの言語ですか？"+
-	"デスクトップ版をお持ちでない場合は github.com/yldm-tech/Kando からダウンロードできます（macOS、Linux、Windows）。"+
-	"ダウンロード、認識、翻訳はコンピュータの Kando に任せて、スマートフォンは観ることと学ぶことに使います。"+
-	"コンピュータに接続"+
-	"スキップ"+
-	"今はスキップ"+
-	"今はスキップ"+
-	"はじめる"+
-	"字幕の翻訳先"+
-	"もう一方はあとから設定で追加できます。"+
-	"両方"+
-	"字幕付きの映画はコンピュータから、それ以外は NAS から直接再生します。"+
-	"コンピュータの Kando"+
-	"コンピュータが字幕を作り、スマートフォンで再生と学習。「クラウドストレージ経由で同期」をオンにすれば外出先でも使えます。"+
-	"NAS またはクラウドドライブ"+
-	"SMB、SFTP、WebDAV（Nextcloud など）から直接再生します。字幕はありません。字幕にはコンピュータの Kando が必要です。"+
-	"映画はどこにありますか？"+
-	"アドレス"+
-	"192.168.1.20:47123"+
-	"ペアリングコード"+
-	"コンピュータに同じ文字が表示されていますか？"+
-	"ペアリング"+
-	"接続しています…"+
-	"コンピュータと同じネットワークにありません。ストレージ経由でペアリングしています…"+
-	"続ける"+
-	"コンピュータに表示されたとおりにアドレスを入力してください（例: 192.168.1.20:47123）。"+
-	"カメラを開けません。「設定」で Kando にカメラの使用を許可するか、アドレスとコードを入力してください。"+
-	"このコードは期限切れです。コンピュータで新しいコードを表示してください。"+
-	"このコードは使用済みです。コンピュータで新しいコードを表示してください。"+
-	"ペアリングが完了しませんでした。もう一度お試しください。"+
-	"このコンピュータの証明書がペアリングリンクのものと一致しません。"+
-	"コンピュータで「設定 › スマートフォン同期」を開いてください。このページを開いている間だけペアリングできます。"+
-	"写真に QR コードが見つかりません。コード全体が写るように近づいて撮影してください。"+
-	"この QR コードは Kando のペアリングコードではありません。"+
-	"ストレージ経由でペアリングできませんでした。コンピュータで Kando が開いていてストレージが使えることを確認し、新しいコードでもう一度お試しください。"+
-	"試行回数が多すぎます。1 分ほど待ってからもう一度お試しください。"+
-	"コンピュータに表示されているコードと違います。"+
-	"設定を開く"+
-	"QR コードをスキャン"+
-	"QR コードを読み取り中…"+
-	"表示されたアドレスとペアリングコードを入力"+
-	"表示された QR コードをこのスマートフォンでスキャン"+
-	"コンピュータで Kando を開く"+
-	"設定 › スマートフォン同期"+
-	"ペアリングの手順"+
-	"コンピュータとペアリング"+
-	"音声のみ"+
-	"映像オフ。ロック中も再生を続けます"+
-	"画面を隠して、ポッドキャストのように聞けます。"+
-	"パソコンにつながる場所で一度この映像を開くと、文を保存できるようになります。"+
-	"この動画はこのスマートフォンでは再生できません。"+
-	"セリフをリピート"+
-	"閉じる"+
-	"字幕のタイミング"+
-	"早める"+
-	"遅らせる"+
-	"字幕が声より早ければ遅らせ、遅ければ早めます。この映像だけに適用されます。"+
-	"解説"+
-	"回答しています…"+
-	"質問"+
-	"この行について質問"+
-	"この行について質問…"+
-	"語句"+
-	"意味"+
-	"続き：語調と関連表現"+
-	"この行とそれ以前の内容だけに基づく"+
-	"関連表現"+
-	"この行をノートに保存"+
-	"ノートにあります · 復習に出ます"+
-	"この文を解説"+
-	"語調"+
-	"この訳について"+
-	"字幕を書き出す"+
-	"修正済み"+
-	"シャドーイング"+
-	"声に出してから再生"+
-	"1 文ごとに一時停止します。声に出してから再生してください。"+
-	"隠れた行。タップすると表示されます。"+
-	"ぼかした行をタップで表示"+
-	"黄色の単語をタップで意味を表示"+
-	"元の音声"+
-	"パソコン"+
-	"長さ"+
-	"ライブラリ"+
-	"ソース"+
-	"翻訳"+
-	"動画を再生中"+
-	"セリフ一覧"+
-	"リピート"+
-	"二言語"+
-	"非表示"+
-	"原文のみ"+
-	"二言語"+
-	"非表示"+
-	"原文"+
-	"訳文"+
-	"訳文のみ"+
-	"次のセリフ"+
-	"この動画には字幕がありません。"+
-	"メモを削除しました"+
-	"先に何か書いてください"+
-	"例：ここの picks up は「拾う」ではない"+
-	"保存"+
-	"メモを保存しました"+
-	"カードの「保存」を押すか、上にメモを書きましょう。"+
-	"画面にも字幕を表示"+
-	"縦向きでは、通常は下のカードにだけ表示します。"+
-	"プレーヤーの内容"+
-	"映像を同じ長さに分けました。タップするとそこから再生します。"+
-	"一時停止"+
-	"ピクチャ・イン・ピクチャ"+
-	"ピクチャ・イン・ピクチャを今は開始できません"+
-	"再生"+
-	"再生位置"+
-	"前のセリフ"+
-	"見たセリフの抜粋 · この映像のコンピュータとのペアリングが解除されたため要約していません"+
-	"最初から見る"+
-	"これまでのあらすじ"+
-	"もう一度"+
-	"この文をもう一度"+
-	"保存"+
-	"保存済み"+
-	"この文を保存しました"+
-	"再生設定"+
-	"スリープタイマー"+
-	"映像の終わり"+
-	"この文の後"+
-	"スリープタイマー：文の終わりで停止しました"+
-	"オフ"+
-	"スリープタイマー：一時停止しました"+
-	"映像の終わりで停止"+
-	"この文の後に停止"+
-	"再生速度"+
-	"この映像のパソコンとはもうペアリングされていません。"+
-	"字幕"+
-	"AI"+
-	"発音"+
-	"この映像で調べた単語です。＋で単語帳に追加します。"+
-	"まだ · 明日"+
-	"今日の復習が終わりました"+
-	"復習を終える"+
-	"このセリフでの意味を考えてから、タップして裏返す"+
-	"このセリフの意味を考えてから、タップして裏返す"+
-	"このセリフにはまだ訳がありません"+
-	"この単語にはまだ意味がありません"+
-	"答えを見る"+
-	"復習"+
-	"この端末に保存した動画はそのまま残り、オフラインでも再生できます。"+
-	"後で"+
-	"情報"+
-	"字幕"+
-	"メモ"+
-	"パート"+
-	"保存を取り消しました"+
-	"この文では"+
-	"パソコンの AI サービスによる説明"+
-	"動画をダウンロード中"+
-	"このアプリについて"+
-	"外観"+
-	"ダーク"+
-	"ライト"+
-	"自動"+
-	"処理するコンピュータ"+
-	"オフライン · 戻るまでリンクはこの端末で待機"+
-	"オンライン · ダウンロード・文字起こし・翻訳はここで"+
-	"コンピュータ"+
-	"両方残す"+
-	"意味"+
-	"メモ"+
-	"原文"+
-	"ほかの端末"+
-	"このスマートフォン"+
-	"このタブレット"+
-	"訳文"+
-	"これを使う"+
-	"同期の競合"+
-	"2 台の端末が同じ箇所を変更しました。どちらかを残してください。"+
-	"競合はありません"+
-	"すべての端末で内容が一致しています。"+
-	"2 台の端末が同じ訳文や同じメモを変更したときは、ここで残す方を選びます。単語、保存した文、進み具合は自動でまとめられます。"+
-	"1 日の目標"+
-	"紹介をもう一度見る"+
-	"表示言語"+
-	"自動"+
-	"FSL-1.1 ライセンス"+
-	"未接続"+
-	"オフラインの動画"+
-	"この端末に保存した動画はまだありません。"+
-	"この端末に保存済み"+
-	"未完了のダウンロード"+
-	"オフラインの動画の使用量"+
-	"コンピュータに接続"+
-	"別のコンピュータに接続"+
-	"復習リマインダー"+
-	"キーボードショートカット"+
-	"外付けキーボードを接続しているときに使えます。"+
-	"外付けキーボードを接続しているときに使えます。⌘ を押し続けると画面に一覧が表示されます。"+
-	"外付けキーボード"+
-	"ソースコード"+
-	"字幕のスタイル"+
-	"字幕"+
-	"同期"+
-	"翻訳先の言語"+
-	"字幕はこの言語に翻訳されます。変更すると、接続しているコンピュータもこの言語で翻訳します。"+
-	"この端末"+
-	"このスマートフォン"+
-	"このタブレット"+
-	"語"+
-	"文"+
-	"設定"+
-	"バージョン"+
-	"ウィジェット"+
-	"ロック画面"+
-	"動画を追加"+
-	"AI でこの文を解説"+
-	"移動"+
-	"再生"+
-	"、"+
-	"前の文 / 次の文"+
-	"この文をくり返す"+
-	"次の字幕モード"+
-	"再生 / 一時停止"+
-	"この文をもう一度"+
-	"この文を保存"+
-	"映画とセリフを検索"+
-	"スペース"+
-	"字幕を切り替え：2 か国語 / 原文 / 訳文 / 隠す"+
-	"画面の下"+
-	"原文の色"+
-	"シアン"+
-	"特大"+
-	"大"+
-	"単語の注釈"+
-	"読みと下線（パソコンの設定どおり）"+
-	"中"+
-	"ピンク"+
-	"位置"+
-	"字幕のプレビュー"+
-	"The river carved this valley over a million years."+
-	"この川は百万年かけて谷を削りました。"+
-	"文字サイズ"+
-	"特大"+
-	"大"+
-	"中"+
-	"小"+
-	"小"+
-	"画面の上"+
-	"白"+
-	"黄"+
-	"視聴中に調べて保存した単語がここに表示されます"+
-	"すべての端末の単語帳から削除されます。"+
-	"続きを見る"+
-	"途中まで見た映画と、止めたところのセリフ。"+
-	"Kando 続きを見る"+
-	"復習待ち"+
-	"途中の映画はありません"+
-	"途中まで見た映画がここに表示されます。"+
-	"連続学習"+
-	"連続で見た日数と、復習待ちの項目。"+
-	"Kando 連続学習"+
-	"タップして復習"+
-	"パソコンにつながる場所で一度この映像を開くと、単語を単語帳に追加できるようになります。"+
-	"再生中"+
-	"プレーヤーをしまう"+
-	"フルスクリーン"+
-	"フルスクリーンを解除"+
-	"上下レイアウトに切り替え"+
-	"次の作品"+
-	"前の作品"+
-	"単語"+
-	"単語帳に追加"+
-	"単語帳にあります · 削除"+
-	"字幕でタップした単語がここに表示され、単語帳に追加できます。"+
-	"訳が違う？直す"+
-	"訳を直す"+
-	"キャンセル"+
-	"保存"+
-	"原文"+
-	"あなたの訳"+
-	"用語集にも追加"+
-	"今後この動画の同じ語はあなたの訳で翻訳されます"+
-	"原文の語"+
-	"台詞どおりに"+
-	"訳語"+
-	"あなたの訳語"+
-	"直した訳はコンピュータに同期され、コンピュータでも表示されます。"+
-	"直しました · コンピュータに同期します"+
-	"直して用語集にも追加しました · コンピュータに同期します"+
-	"直しましたが、用語をコンピュータに追加できませんでした。つながってからもう一度お試しください"+
-	"今はこの行を直せません"+
-	"用語集"+
-	"コンピュータで管理"+
-	"この動画にはまだ用語がありません。訳を直すときに追加できます。"+
-	"ロック中"+
-	"次はこちら"+
-	"今すぐ再生"+
-	"キャンセル"+
-	"次の作品を自動再生"+
-	"作品が終わると、同じコースやリストでこの端末にある次の作品を再生します。"+
-	"リピート再生"+
-	"作品が終わると最初からもう一度再生します。スリープタイマーが「映像の終わり」のときは停止します。"+
-	"NAS とサーバ"+
-	"NAS またはサーバを追加"+
-	"Kando はこれらを読み取るだけで、書き込み・移動・削除は一切しません。パスワードはこの端末の安全な保管場所に保存され、ダウンロードした映画はコンピュータなしで再生できます。"+
-	"NAS"+
-	"ソースを編集"+
-	"SMB"+
-	"SFTP"+
-	"WebDAV"+
-	"種類"+
-	"名前"+
-	"自宅の NAS"+
-	"サーバ"+
-	"共有"+
-	"空欄にするとサーバの共有から選べます"+
-	"フォルダ"+
-	"共有内のフォルダ。空欄なら共有の最上位"+
-	"絶対パスかホームフォルダ内のパス。空欄ならホームフォルダ"+
-	"アドレスの下のフォルダ。空欄も可"+
-	"ユーザ名"+
-	"誰でも使える共有は guest"+
-	"パスワード"+
-	"保存済み。空欄のままなら変更しません"+
-	"秘密鍵"+
-	"鍵の PEM テキストを貼り付けます"+
-	"パスフレーズ"+
-	"ポート"+
-	"ドメイン"+
-	"省略可。多くは WORKGROUP"+
-	"アドレス"+
-	"この NAS は署名に対応していない"+
-	"古い NAS や、ゲストに公開された共有向け"+
-	"署名がないと、この端末と NAS の間のネットワーク上の機器が、Kando が読み取る内容を改ざんできます。NAS が署名付きの接続を拒否する場合を除き、オフのままにしてください。"+
-	"SMB は接続先のサーバが本物か確認できません。SMB ソースは信頼できるネットワークでのみ追加し、このパスワードを他のアカウントと共用しないでください。"+
-	"このアドレスは暗号化されず、パスワードが平文でネットワークを流れます。信頼できるネットワークでのみ使うか、サーバが対応していれば https:// を使ってください。"+
-	"サーバの鍵"+
-	"証明書"+
-	"最初の接続で確認します"+
-	"サーバを入力してください。"+
-	"ポートは 1〜65535 の数字です。"+
-	"ユーザ名を入力してください。"+
-	"パスワードか秘密鍵、または両方を入力してください。"+
-	"共有名をスラッシュなしで入力してください。"+
-	"フォルダは共有の中にあります。共有を入力するか、フォルダを空欄にしてください。"+
-	"アドレスは https:// か http:// で始め、ユーザ名、パスワード、クエリを含めないでください。"+
-	"接続をテスト"+
-	"接続しています…"+
-	"接続できました"+
-	"接続しましたが、サーバはこのユーザに共有を表示していません。"+
-	"サーバがユーザ名、パスワード、または鍵を拒否しました。"+
-	"このユーザはフォルダを開けません。"+
-	"フォルダがサーバにありません。"+
-	"フォルダは「..」で始点より上を指定できません。"+
-	"秘密鍵を読み込めません。鍵とパスフレーズを確認してください。"+
-	"サーバがメッセージに署名しませんでしたが、Kando は署名を必要とします。この NAS が署名に対応していない場合や、共有がゲストに公開されている場合は「この NAS は署名に対応していない」をオンにしてください。"+
-	"サーバの鍵または証明書が信頼されていないか、変わっています。ソースを編集して接続をテストすると確認できます。"+
-	"Kando にローカルネットワークへのアクセスが許可されていません。この端末の設定で許可してください。"+
-	"このソースは削除されました。"+
-	"接続できませんでした。"+
-	"接続していません：サーバの鍵または証明書が信頼されていません。"+
-	"信頼する"+
-	"鍵を置き換える"+
-	"証明書を置き換える"+
-	"保存"+
-	"保存中…"+
-	"ソースを保存できませんでした。"+
-	"この端末にはパスワードを保存する安全な場所がないため、Kando はこのパスワードを保存できません。追加できるのはゲストに公開された共有だけです。"+
-	"ソースを削除"+
-	"パスワードは忘れられます。このソースからダウンロードした映画はこの端末に残り、サーバ上のものは何も削除されません。"+
-	"削除"+
-	"読み込み中…"+
-	"フォルダや動画はありません"+
-	"もう一度試す"+
-	"ソースを編集"+
-	"設定を開く"+
-	"使用状況の統計"+
-	"匿名です。タイトル、リンク、字幕、単語は送信しません。",
-	[]uint16{
-		15,
-		9,
-		54,
-		54,
-		52,
-		12,
-		111,
-		6,
-		4,
-		12,
-		15,
-		6,
-		12,
-		18,
-		69,
-		21,
-		15,
-		5,
-		15,
-		2,
-		9,
-		12,
-		58,
-		237,
-		52,
-		61,
-		33,
-		63,
-		132,
-		259,
-		15,
-		30,
-		15,
-		93,
-		30,
-		18,
-		9,
-		133,
-		24,
-		39,
-		12,
-		27,
-		21,
-		213,
-		6,
-		21,
-		12,
-		124,
-		63,
-		27,
-		24,
-		81,
-		60,
-		15,
-		72,
-		21,
-		75,
-		27,
-		18,
-		6,
-		30,
-		4,
-		82,
-		3,
-		64,
-		6,
-		33,
-		65,
-		24,
-		36,
-		18,
-		24,
-		36,
-		54,
-		48,
-		30,
-		6,
-		27,
-		27,
-		60,
-		6,
-		6,
-		6,
-		15,
-		9,
-		9,
-		57,
-		15,
-		12,
-		6,
-		18,
-		111,
-		27,
-		114,
-		102,
-		18,
-		27,
-		15,
-		45,
-		15,
-		12,
-		15,
-		15,
-		15,
-		75,
-		103,
-		126,
-		54,
-		48,
-		27,
-		18,
-		12,
-		27,
-		27,
-		9,
-		9,
-		8,
-		24,
-		21,
-		7,
-		6,
-		15,
-		12,
-		192,
-		36,
-		191,
-		75,
-		45,
-		15,
-		18,
-		6,
-		78,
-		96,
-		15,
-		9,
-		27,
-		6,
-		6,
-		15,
-		15,
-		259,
-		51,
-		15,
-		18,
-		42,
-		24,
-		12,
-		9,
-		27,
-		21,
-		18,
-		27,
-		89,
-		15,
-		21,
-		27,
-		21,
-		21,
-		12,
-		6,
-		61,
-		42,
-		45,
-		72,
-		48,
-		75,
-		33,
-		42,
-		48,
-		39,
-		42,
-		57,
-		27,
-		102,
-		30,
-		66,
-		42,
-		46,
-		27,
-		63,
-		6,
-		39,
-		6,
-		9,
-		24,
-		81,
-		15,
-		126,
-		123,
-		24,
-		48,
-		18,
-		21,
-		99,
-		108,
-		121,
-		15,
-		6,
-		12,
-		15,
-		12,
-		114,
-		6,
-		9,
-		6,
-		18,
-		12,
-		15,
-		6,
-		9,
-		63,
-		36,
-		9,
-		15,
-		6,
-		81,
-		21,
-		42,
-		12,
-		3,
-		36,
-		6,
-		18,
-		33,
-		12,
-		3,
-		3,
-		15,
-		117,
-		147,
-		21,
-		6,
-		28,
-		9,
-		24,
-		24,
-		15,
-		42,
-		78,
-		6,
-		3,
-		15,
-		12,
-		12,
-		3,
-		3,
-		6,
-		6,
-		3,
-		9,
-		3,
-		6,
-		18,
-		24,
-		57,
-		63,
-		33,
-		115,
-		182,
-		108,
-		46,
-		6,
-		9,
-		81,
-		60,
-		60,
-		72,
-		54,
-		84,
-		57,
-		60,
-		252,
-		60,
-		12,
-		6,
-		15,
-		15,
-		9,
-		9,
-		102,
-		42,
-		147,
-		151,
-		27,
-		12,
-		18,
-		18,
-		12,
-		18,
-		57,
-		6,
-		101,
-		27,
-		180,
-		37,
-		156,
-		36,
-		12,
-		18,
-		24,
-		66,
-		15,
-		24,
-		123,
-		9,
-		119,
-		148,
-		108,
-		108,
-		84,
-		96,
-		164,
-		121,
-		80,
-		217,
-		95,
-		69,
-		15,
-		27,
-		33,
-		63,
-		73,
-		37,
-		38,
-		24,
-		36,
-		12,
-		51,
-		69,
-		114,
-		72,
-		24,
-		9,
-		24,
-		9,
-		12,
-		111,
-		6,
-		24,
-		6,
-		27,
-		30,
-		6,
-		6,
-		30,
-		51,
-		12,
-		30,
-		46,
-		18,
-		6,
-		21,
-		21,
-		12,
-		21,
-		27,
-		86,
-		54,
-		36,
-		45,
-		12,
-		12,
-		6,
-		15,
-		9,
-		6,
-		18,
-		15,
-		12,
-		9,
-		9,
-		12,
-		9,
-		9,
-		6,
-		6,
-		12,
-		15,
-		45,
-		27,
-		33,
-		52,
-		6,
-		27,
-		75,
-		27,
-		69,
-		24,
-		90,
-		12,
-		36,
-		66,
-		6,
-		12,
-		15,
-		130,
-		18,
-		27,
-		12,
-		24,
-		6,
-		12,
-		30,
-		12,
-		24,
-		18,
-		15,
-		63,
-		6,
-		51,
-		27,
-		24,
-		12,
-		78,
-		6,
-		2,
-		6,
-		75,
-		16,
-		36,
-		18,
-		72,
-		69,
-		48,
-		48,
-		15,
-		6,
-		99,
-		6,
-		6,
-		6,
-		6,
-		9,
-		30,
-		15,
-		46,
-		30,
-		27,
-		6,
-		9,
-		9,
-		6,
-		30,
-		64,
-		76,
-		18,
-		12,
-		6,
-		6,
-		6,
-		15,
-		27,
-		21,
-		6,
-		15,
-		15,
-		92,
-		24,
-		54,
-		182,
-		14,
-		27,
-		12,
-		6,
-		23,
-		9,
-		24,
-		60,
-		27,
-		30,
-		36,
-		27,
-		33,
-		24,
-		36,
-		69,
-		133,
-		24,
-		18,
-		21,
-		6,
-		6,
-		18,
-		135,
-		12,
-		27,
-		21,
-		3,
-		3,
-		6,
-		15,
-		18,
-		15,
-		15,
-		24,
-		6,
-		6,
-		3,
-		21,
-		24,
-		21,
-		21,
-		24,
-		18,
-		27,
-		12,
-		62,
-		12,
-		12,
-		9,
-		6,
-		3,
-		15,
-		51,
-		3,
-		9,
-		6,
-		24,
-		50,
-		54,
-		15,
-		6,
-		3,
-		3,
-		3,
-		3,
-		12,
-		3,
-		3,
-		69,
-		57,
-		15,
-		63,
-		21,
-		12,
-		33,
-		57,
-		12,
-		51,
-		18,
-		21,
-		129,
-		9,
-		27,
-		21,
-		30,
-		36,
-		12,
-		12,
-		6,
-		18,
-		34,
-		90,
-		21,
-		12,
-		15,
-		6,
-		6,
-		15,
-		21,
-		69,
-		12,
-		18,
-		6,
-		18,
-		96,
-		55,
-		82,
-		138,
-		33,
-		9,
-		27,
-		93,
-		12,
-		15,
-		15,
-		15,
-		27,
-		108,
-		18,
-		144,
-		16,
-		31,
-		252,
-		3,
-		18,
-		3,
-		4,
-		6,
-		6,
-		6,
-		13,
-		9,
-		6,
-		54,
-		12,
-		57,
-		84,
-		48,
-		12,
-		33,
-		15,
-		54,
-		9,
-		44,
-		18,
-		9,
-		12,
-		31,
-		12,
-		44,
-		56,
-		240,
-		215,
-		229,
-		15,
-		9,
-		33,
-		39,
-		41,
-		42,
-		75,
-		63,
-		117,
-		124,
-		18,
-		24,
-		21,
-		90,
-		81,
-		51,
-		45,
-		68,
-		90,
-		292,
-		162,
-		141,
-		42,
-		33,
-		93,
-		12,
-		21,
-		27,
-		6,
-		12,
-		45,
-		207,
-		18,
-		171,
-		6,
-		18,
-		39,
-		18,
-		18,
-		15,
-		21,
-		81,
-	})
+// textsJa are the messages without arguments in ja, one a line.
+var textsJa = i18n.NewTextLines(`
+チャンネル
+送信先
+動画、チャンネル、再生リストのリンク
+YouTube や bilibili などのリンクを貼り付け
+Web 上の動画のリンクではありません。
+貼り付け
+Kando が受け取れるのは動画のリンクだけです。動画のリンクを共有してください。
+保存
+720P
+最高画質
+デフォルト
+送信
+元の字幕
+投稿者の字幕
+人が付けた字幕なら最も正確。そのまま翻訳します
+パソコンで認識
+動画を追加
+Kando
+キャンセル
+OK
+再試行
+接続方法
+同じ Wi-Fi · 直接接続、進捗はリアルタイム
+同じネットワークではスマートフォンがコンピュータに直接つながります。離れているときは、リンクと進捗がクラウドストレージを経由し、数秒から数分ごとに同期します。
+オフライン · リンクはこの端末で待機
+クラウドストレージ経由 · 1〜2 分ごとに更新
+翻訳で前後の文脈を使う
+前の数行をモデルに渡し、より自然に訳します
+コンピュータの電源とスマホ同期がオンになっていることを確認して、もう一度お試しください。
+ダウンロード、文字起こし、翻訳はすべてコンピュータの Kando で行います。スマートフォンはリンクを送り、再生し、学習するだけ。モデルのダウンロードもバッテリーの消耗もありません。
+オフライン
+コンピュータ側の設定
+オンライン
+この端末はこのコンピュータの設定を表示することしかできません。
+新しいリンクの送信先
+翻訳サービス
+未設定
+AI サービスとキーはコンピュータに保存されています。コンピュータの Kando で変更してください。
+ストレージの状態
+バケットにアクセスできない
+容量不足
+アクセスキーが無効
+バケットがない
+コンピュータで処理した動画と字幕はクラウドストレージにアップロードされ、コンピュータのネットワーク外ではスマートフォンがそこから読み込みます。
+正常
+接続できません
+同期済み
+このコンピュータの Kando をアップデートすると、ここで翻訳の設定を確認・変更できます。
+このコンピュータに接続すると表示されます。
+もう一度ペアリング
+ペアリングを解除
+ダウンロード済みの動画はこのスマートフォンに残ります。
+この端末ではこのセリフを再生できません。
+答え合わせ
+何度でも聞いて、聞こえたとおりに入力してください
+聞き取った内容
+この映画を端末に保存すると、セリフを書き取れます。
+聞こえた内容を入力
+セリフを再生
+停止
+このセリフを書き取る
+Anki
+Anki の「ファイル › 読み込む」用：表に単語、裏にそれ以外
+CSV
+1 行に 1 単語。表計算アプリや Notion で開けます
+形式
+テキスト（タブ区切り）
+Quizlet や多くの単語カードアプリに読み込めます
+単語帳を書き出す
+保存したセリフも書き出す
+例文を含める
+例文の訳を含める
+ダウンロードをキャンセル
+この端末からオフラインファイルを削除
+この端末から保存したセリフを削除
+この端末から取り除く
+削除
+オフライン用に保存
+この端末に保存済み
+この動画はもうコンピュータにありません。
+情報
+言語
+長さ
+ライブラリ
+サイズ
+ソース
+スマートフォンの空き容量が足りません。
+オフライン
+一時停止
+再生
+セリフを見る
+ストレージから読み込めませんでした。少し待ってからもう一度お試しください。
+ダウンロードを再開
+ダウンロードが中断しました。コンピュータに接続できるときに再開してください。
+ダウンロードするには、もう一度コンピュータとペアリングしてください。
+すべての動画
+すべてのライブラリ
+続きを見る
+再生できる動画はまだありません
+ライブラリ
+ロック中
+パスワード
+キャンセル
+ロック解除
+パスワードが正しくありません。やり直してください。
+パスワードの間違いが多すぎます。1分ほど待ってからやり直してください。
+ロックを解除できませんでした。コンピュータがオンラインか確認してやり直してください。
+デスクトップ版をお持ちでないですか？
+このソースの動画はまだありません
+コンピュータに接続
+最初から再生
+検索結果
+オフライン用に保存
+動画とセリフを検索
+ソース
+すべて
+bilibili
+ローカルファイル
+その他のサイト
+YouTube
+連続
+今日の視聴
+新出単語
+コンピュータで処理した新しい動画をアップロードできません。ストレージの容量を増やすか、コンピュータで古い動画を削除してください。
+ストレージがいっぱいです
+コンピュータの「設定 › アカウントとアップロード」でキーを入力し直してください。この端末に保存済みの動画はそのまま再生できます。
+ストレージを読み込めません：アクセスキーが無効です
+新しい動画を自動でダウンロード
+チャンネル
+コレクション
+完了
+新しい動画はありません。新しい動画はここで待ちます。
+新しい動画はありません。新しい動画は自動でジョブに追加されます。
+再生リスト
+投稿者
+すべてジョブに追加
+購読
+追加
+購読を追加
+ライブラリ
+ダウンロード、文字起こし、翻訳はすべてコンピュータの Kando が行います。接続すると、コンピュータのライブラリがここに表示され、スマホから送ったリンクもコンピュータが処理します。
+まだコンピュータに接続していません
+購読を解除
+セリフを学習
+セリフをスマートフォンに保存
+セリフを保存済み
+字幕のみ
+作成中
+動画をダウンロード
+字幕を書き出す
+もう一度翻訳
+ライブラリから削除
+ジョブはありません。+ をタップして動画のリンクを送信します。
+復習の時期
+すべて視聴済み
+ジョブをキャンセル
+キャンセルする
+キャンセル済み
+接続中…
+完了
+パソコンの AI サービスは現在利用できません
+この動画は年齢制限があります
+このリンクは動画ではありません
+パソコンがブラウザのログイン情報を読み取れません
+この動画はコピー保護されています
+このサイトはログインしないとこの動画を表示しません
+サイトに接続できません
+サイトへのログインが必要です
+パソコンのログインが期限切れです
+この動画はメンバー限定です
+ネットワークが切断されました
+この動画から音声が聞き取れませんでした
+処理に失敗しました
+サイトの仕様が変わりました。パソコンのダウンローダーの更新が必要です
+この動画は非公開です
+サイトが一時的にダウンロードを制限しています
+投稿者が地域を制限しています
+パソコンの Kando の設定が必要です
+翻訳に失敗しました
+Kando はこのサイトからダウンロードできません
+失敗
+パソコンで対応済み、再試行
+削除
+待機中
+キャンセルしない
+パソコンはこのリンクを動画として読み取れませんでした。
+オフライン
+パソコンはオフラインです。新しいリンクはここで待機し、オンラインになると始まります。
+オフラインです。送ったリンクはストレージで待機し、オンラインになると開始されます。
+別のリンクを使う
+パソコンで再ログインした、再試行
+パソコン待ち
+ストレージ経由
+ストレージに接続できませんでした。ネットワークを確認してください。
+ストレージが正常に応答しませんでした。しばらくしてからもう一度試します。
+このパソコンの Kando は古いため、リンクを受け取れません。アップデートしてください。
+オンライン
+開く
+一時停止
+一時停止中
+取り除く
+しばらくすると解消することがあります。少し待ってからもう一度お試しください。
+再開
+処理中
+完了
+ダウンロード
+スキップ
+文字起こし
+翻訳
+ジョブ
+パソコンとペアリングするとリンクを送れます
+パソコンで更新して再試行
+待機中
+映画に戻る
+接続
+視聴中に字幕の単語をタップすると、ここに追加されます。
+書き出して共有
+単語帳を書き出せませんでした
+書き出す
+金
+今日の目標を達成しました
+時間
+このセリフで
+映画でこのセリフを再生
+習得済み
+分
+月
+新しい単語
+コンピュータに接続すると、そこで視聴中に保存した単語や文をここで復習できます。
+コンピュータに接続できません。この端末に保存した内容を表示しています。復習の記録は後で送信します。
+復習の時間です
+削除
+単語帳にあり · 削除
+カード
+ディクテーション
+復習はすべて完了
+復習の方法
+今日復習する単語はありません
+視聴中に字幕の単語をタップすると単語帳に追加されます
+開始
+土
+保存した文
+連続日数
+学習時間
+日
+木
+学習
+今日
+火
+単語帳
+水
+今週
+すべての端末
+単語を読み上げる
+視聴中に保存した文がここに表示されます
+すべての端末の保存した文から削除されます。
+この文を削除しますか？
+Kando はコンピュータに表示された QR コードをカメラで読み取り、ペアリングします。
+Kando はローカルネットワーク経由でコンピュータの Kando や追加した NAS・サーバに接続し、映画の一覧を表示してダウンロードします。
+Kando は読み取るだけで、パスワードはこの端末の安全な保管場所に保存します。
+NAS またはクラウドドライブを追加
+戻る
+続ける
+すべての川は、山の高いところの細い流れから始まります。
+水は下りながら、砂や石を運んでいきます。
+その粒が紙やすりのように川底を削ります。
+何千年もかけて、川筋はより深く刻まれていきます。
+こうして険しい V 字谷ができるのです。
+下流では土地がなだらかになり、流れもゆっくりになります。
+下へ削る代わりに、左右に揺れ始めます。
+この大きく曲がった流れを蛇行と呼びます。
+リンクを貼り付けると、Kando が動画をダウンロードし、音声を認識して 1 行ずつ翻訳します。字幕の単語をタップすれば意味を調べられ、聞き取れなかったセリフはすぐに聞き直せます。
+原語のまま、あなたの言語の字幕で観よう。
+ドイツ語
+英語
+スペイン語
+フランス語
+日本語
+韓国語
+選ばなかった言語も自動で認識されます。初回だけ少し時間がかかります。
+よく観るのはどの言語ですか？
+デスクトップ版をお持ちでない場合は github.com/yldm-tech/Kando からダウンロードできます（macOS、Linux、Windows）。
+ダウンロード、認識、翻訳はコンピュータの Kando に任せて、スマートフォンは観ることと学ぶことに使います。
+コンピュータに接続
+スキップ
+今はスキップ
+今はスキップ
+はじめる
+字幕の翻訳先
+もう一方はあとから設定で追加できます。
+両方
+字幕付きの映画はコンピュータから、それ以外は NAS から直接再生します。
+コンピュータの Kando
+コンピュータが字幕を作り、スマートフォンで再生と学習。「クラウドストレージ経由で同期」をオンにすれば外出先でも使えます。
+NAS またはクラウドドライブ
+SMB、SFTP、WebDAV（Nextcloud など）から直接再生します。字幕はありません。字幕にはコンピュータの Kando が必要です。
+映画はどこにありますか？
+アドレス
+192.168.1.20:47123
+ペアリングコード
+コンピュータに同じ文字が表示されていますか？
+ペアリング
+接続しています…
+コンピュータと同じネットワークにありません。ストレージ経由でペアリングしています…
+続ける
+コンピュータに表示されたとおりにアドレスを入力してください（例: 192.168.1.20:47123）。
+カメラを開けません。「設定」で Kando にカメラの使用を許可するか、アドレスとコードを入力してください。
+このコードは期限切れです。コンピュータで新しいコードを表示してください。
+このコードは使用済みです。コンピュータで新しいコードを表示してください。
+ペアリングが完了しませんでした。もう一度お試しください。
+このコンピュータの証明書がペアリングリンクのものと一致しません。
+コンピュータで「設定 › スマートフォン同期」を開いてください。このページを開いている間だけペアリングできます。
+写真に QR コードが見つかりません。コード全体が写るように近づいて撮影してください。
+この QR コードは Kando のペアリングコードではありません。
+ストレージ経由でペアリングできませんでした。コンピュータで Kando が開いていてストレージが使えることを確認し、新しいコードでもう一度お試しください。
+試行回数が多すぎます。1 分ほど待ってからもう一度お試しください。
+コンピュータに表示されているコードと違います。
+設定を開く
+QR コードをスキャン
+QR コードを読み取り中…
+表示されたアドレスとペアリングコードを入力
+表示された QR コードをこのスマートフォンでスキャン
+コンピュータで Kando を開く
+設定 › スマートフォン同期
+ペアリングの手順
+コンピュータとペアリング
+音声のみ
+映像オフ。ロック中も再生を続けます
+画面を隠して、ポッドキャストのように聞けます。
+パソコンにつながる場所で一度この映像を開くと、文を保存できるようになります。
+この動画はこのスマートフォンでは再生できません。
+セリフをリピート
+閉じる
+字幕のタイミング
+早める
+遅らせる
+字幕が声より早ければ遅らせ、遅ければ早めます。この映像だけに適用されます。
+解説
+回答しています…
+質問
+この行について質問
+この行について質問…
+語句
+意味
+続き：語調と関連表現
+この行とそれ以前の内容だけに基づく
+関連表現
+この行をノートに保存
+ノートにあります · 復習に出ます
+この文を解説
+語調
+この訳について
+字幕を書き出す
+修正済み
+シャドーイング
+声に出してから再生
+1 文ごとに一時停止します。声に出してから再生してください。
+隠れた行。タップすると表示されます。
+ぼかした行をタップで表示
+黄色の単語をタップで意味を表示
+元の音声
+パソコン
+長さ
+ライブラリ
+ソース
+翻訳
+動画を再生中
+セリフ一覧
+リピート
+二言語
+非表示
+原文のみ
+二言語
+非表示
+原文
+訳文
+訳文のみ
+次のセリフ
+この動画には字幕がありません。
+メモを削除しました
+先に何か書いてください
+例：ここの picks up は「拾う」ではない
+保存
+メモを保存しました
+カードの「保存」を押すか、上にメモを書きましょう。
+画面にも字幕を表示
+縦向きでは、通常は下のカードにだけ表示します。
+プレーヤーの内容
+映像を同じ長さに分けました。タップするとそこから再生します。
+一時停止
+ピクチャ・イン・ピクチャ
+ピクチャ・イン・ピクチャを今は開始できません
+再生
+再生位置
+前のセリフ
+見たセリフの抜粋 · この映像のコンピュータとのペアリングが解除されたため要約していません
+最初から見る
+これまでのあらすじ
+もう一度
+この文をもう一度
+保存
+保存済み
+この文を保存しました
+再生設定
+スリープタイマー
+映像の終わり
+この文の後
+スリープタイマー：文の終わりで停止しました
+オフ
+スリープタイマー：一時停止しました
+映像の終わりで停止
+この文の後に停止
+再生速度
+この映像のパソコンとはもうペアリングされていません。
+字幕
+AI
+発音
+この映像で調べた単語です。＋で単語帳に追加します。
+まだ · 明日
+今日の復習が終わりました
+復習を終える
+このセリフでの意味を考えてから、タップして裏返す
+このセリフの意味を考えてから、タップして裏返す
+このセリフにはまだ訳がありません
+この単語にはまだ意味がありません
+答えを見る
+復習
+この端末に保存した動画はそのまま残り、オフラインでも再生できます。
+後で
+情報
+字幕
+メモ
+パート
+保存を取り消しました
+この文では
+パソコンの AI サービスによる説明
+動画をダウンロード中
+このアプリについて
+外観
+ダーク
+ライト
+自動
+処理するコンピュータ
+オフライン · 戻るまでリンクはこの端末で待機
+オンライン · ダウンロード・文字起こし・翻訳はここで
+コンピュータ
+両方残す
+意味
+メモ
+原文
+ほかの端末
+このスマートフォン
+このタブレット
+訳文
+これを使う
+同期の競合
+2 台の端末が同じ箇所を変更しました。どちらかを残してください。
+競合はありません
+すべての端末で内容が一致しています。
+2 台の端末が同じ訳文や同じメモを変更したときは、ここで残す方を選びます。単語、保存した文、進み具合は自動でまとめられます。
+1 日の目標
+紹介をもう一度見る
+表示言語
+自動
+FSL-1.1 ライセンス
+未接続
+オフラインの動画
+この端末に保存した動画はまだありません。
+この端末に保存済み
+未完了のダウンロード
+オフラインの動画の使用量
+コンピュータに接続
+別のコンピュータに接続
+復習リマインダー
+キーボードショートカット
+外付けキーボードを接続しているときに使えます。
+外付けキーボードを接続しているときに使えます。⌘ を押し続けると画面に一覧が表示されます。
+外付けキーボード
+ソースコード
+字幕のスタイル
+字幕
+同期
+翻訳先の言語
+字幕はこの言語に翻訳されます。変更すると、接続しているコンピュータもこの言語で翻訳します。
+この端末
+このスマートフォン
+このタブレット
+語
+文
+設定
+バージョン
+ウィジェット
+ロック画面
+動画を追加
+AI でこの文を解説
+移動
+再生
+、
+前の文 / 次の文
+この文をくり返す
+次の字幕モード
+再生 / 一時停止
+この文をもう一度
+この文を保存
+映画とセリフを検索
+スペース
+字幕を切り替え：2 か国語 / 原文 / 訳文 / 隠す
+画面の下
+原文の色
+シアン
+特大
+大
+単語の注釈
+読みと下線（パソコンの設定どおり）
+中
+ピンク
+位置
+字幕のプレビュー
+The river carved this valley over a million years.
+この川は百万年かけて谷を削りました。
+文字サイズ
+特大
+大
+中
+小
+小
+画面の上
+白
+黄
+視聴中に調べて保存した単語がここに表示されます
+すべての端末の単語帳から削除されます。
+続きを見る
+途中まで見た映画と、止めたところのセリフ。
+Kando 続きを見る
+復習待ち
+途中の映画はありません
+途中まで見た映画がここに表示されます。
+連続学習
+連続で見た日数と、復習待ちの項目。
+Kando 連続学習
+タップして復習
+パソコンにつながる場所で一度この映像を開くと、単語を単語帳に追加できるようになります。
+再生中
+プレーヤーをしまう
+フルスクリーン
+フルスクリーンを解除
+上下レイアウトに切り替え
+次の作品
+前の作品
+単語
+単語帳に追加
+単語帳にあります · 削除
+字幕でタップした単語がここに表示され、単語帳に追加できます。
+訳が違う？直す
+訳を直す
+キャンセル
+保存
+原文
+あなたの訳
+用語集にも追加
+今後この動画の同じ語はあなたの訳で翻訳されます
+原文の語
+台詞どおりに
+訳語
+あなたの訳語
+直した訳はコンピュータに同期され、コンピュータでも表示されます。
+直しました · コンピュータに同期します
+直して用語集にも追加しました · コンピュータに同期します
+直しましたが、用語をコンピュータに追加できませんでした。つながってからもう一度お試しください
+今はこの行を直せません
+用語集
+コンピュータで管理
+この動画にはまだ用語がありません。訳を直すときに追加できます。
+ロック中
+次はこちら
+今すぐ再生
+キャンセル
+次の作品を自動再生
+作品が終わると、同じコースやリストでこの端末にある次の作品を再生します。
+リピート再生
+作品が終わると最初からもう一度再生します。スリープタイマーが「映像の終わり」のときは停止します。
+NAS とサーバ
+NAS またはサーバを追加
+Kando はこれらを読み取るだけで、書き込み・移動・削除は一切しません。パスワードはこの端末の安全な保管場所に保存され、ダウンロードした映画はコンピュータなしで再生できます。
+NAS
+ソースを編集
+SMB
+SFTP
+WebDAV
+種類
+名前
+自宅の NAS
+サーバ
+共有
+空欄にするとサーバの共有から選べます
+フォルダ
+共有内のフォルダ。空欄なら共有の最上位
+絶対パスかホームフォルダ内のパス。空欄ならホームフォルダ
+アドレスの下のフォルダ。空欄も可
+ユーザ名
+誰でも使える共有は guest
+パスワード
+保存済み。空欄のままなら変更しません
+秘密鍵
+鍵の PEM テキストを貼り付けます
+パスフレーズ
+ポート
+ドメイン
+省略可。多くは WORKGROUP
+アドレス
+この NAS は署名に対応していない
+古い NAS や、ゲストに公開された共有向け
+署名がないと、この端末と NAS の間のネットワーク上の機器が、Kando が読み取る内容を改ざんできます。NAS が署名付きの接続を拒否する場合を除き、オフのままにしてください。
+SMB は接続先のサーバが本物か確認できません。SMB ソースは信頼できるネットワークでのみ追加し、このパスワードを他のアカウントと共用しないでください。
+このアドレスは暗号化されず、パスワードが平文でネットワークを流れます。信頼できるネットワークでのみ使うか、サーバが対応していれば https:// を使ってください。
+サーバの鍵
+証明書
+最初の接続で確認します
+サーバを入力してください。
+ポートは 1〜65535 の数字です。
+ユーザ名を入力してください。
+パスワードか秘密鍵、または両方を入力してください。
+共有名をスラッシュなしで入力してください。
+フォルダは共有の中にあります。共有を入力するか、フォルダを空欄にしてください。
+アドレスは https:// か http:// で始め、ユーザ名、パスワード、クエリを含めないでください。
+接続をテスト
+接続しています…
+接続できました
+接続しましたが、サーバはこのユーザに共有を表示していません。
+サーバがユーザ名、パスワード、または鍵を拒否しました。
+このユーザはフォルダを開けません。
+フォルダがサーバにありません。
+フォルダは「..」で始点より上を指定できません。
+秘密鍵を読み込めません。鍵とパスフレーズを確認してください。
+サーバがメッセージに署名しませんでしたが、Kando は署名を必要とします。この NAS が署名に対応していない場合や、共有がゲストに公開されている場合は「この NAS は署名に対応していない」をオンにしてください。
+サーバの鍵または証明書が信頼されていないか、変わっています。ソースを編集して接続をテストすると確認できます。
+Kando にローカルネットワークへのアクセスが許可されていません。この端末の設定で許可してください。
+このソースは削除されました。
+接続できませんでした。
+接続していません：サーバの鍵または証明書が信頼されていません。
+信頼する
+鍵を置き換える
+証明書を置き換える
+保存
+保存中…
+ソースを保存できませんでした。
+この端末にはパスワードを保存する安全な場所がないため、Kando はこのパスワードを保存できません。追加できるのはゲストに公開された共有だけです。
+ソースを削除
+パスワードは忘れられます。このソースからダウンロードした映画はこの端末に残り、サーバ上のものは何も削除されません。
+削除
+読み込み中…
+フォルダや動画はありません
+もう一度試す
+ソースを編集
+設定を開く
+使用状況の統計
+匿名です。タイトル、リンク、字幕、単語は送信しません。
+`)
 
-// textsKo are the messages without arguments in ko.
-var textsKo = i18n.NewTexts(""+
-	"채널"+
-	"보낼 곳"+
-	"동영상, 채널 또는 재생목록 링크"+
-	"YouTube, bilibili 등의 링크 붙여넣기"+
-	"웹 동영상 링크가 아닙니다."+
-	"붙여넣기"+
-	"Kando는 동영상 링크만 받습니다. 동영상 링크를 공유해 주세요."+
-	"저장"+
-	"720P"+
-	"최고 화질"+
-	"기본"+
-	"보내기"+
-	"원문 자막"+
-	"업로더 자막"+
-	"사람이 만든 자막이면 가장 정확하며 그대로 번역합니다"+
-	"컴퓨터에서 인식"+
-	"동영상 추가"+
-	"Kando"+
-	"취소"+
-	"확인"+
-	"다시 시도"+
-	"연결 방식"+
-	"같은 Wi-Fi · 직접 연결, 진행 상황 실시간"+
-	"같은 네트워크에서는 휴대폰이 컴퓨터에 직접 연결됩니다. 떨어져 있을 때는 링크와 진행 상황이 클라우드 스토리지를 거쳐 몇 초에서 몇 분마다 동기화됩니다."+
-	"오프라인 · 링크는 이 기기에서 대기"+
-	"클라우드 스토리지 경유 · 1~2분마다 업데이트"+
-	"번역할 때 문맥 사용"+
-	"앞의 몇 줄을 모델이 참고해 더 자연스럽게 번역합니다"+
-	"컴퓨터가 켜져 있고 휴대폰 동기화가 켜져 있는지 확인한 후 다시 시도하세요."+
-	"다운로드, 받아쓰기, 번역은 모두 컴퓨터의 Kando에서 이루어집니다. 휴대폰은 링크를 보내고, 재생하고, 학습을 도울 뿐이라 모델을 내려받거나 배터리를 소모하지 않습니다."+
-	"오프라인"+
-	"컴퓨터의 설정"+
-	"온라인"+
-	"이 기기는 이 컴퓨터의 설정을 보기만 할 수 있습니다."+
-	"새 링크를 보낼 컴퓨터"+
-	"번역 서비스"+
-	"설정 안 됨"+
-	"AI 서비스와 키는 컴퓨터에 저장됩니다. 컴퓨터의 Kando에서 변경하세요."+
-	"저장소 상태"+
-	"버킷에 접근할 수 없음"+
-	"용량 가득 참"+
-	"액세스 키가 유효하지 않음"+
-	"버킷 없음"+
-	"컴퓨터에서 처리한 동영상과 자막은 클라우드 스토리지에 업로드되고, 휴대폰이 컴퓨터의 네트워크 밖에 있을 때는 그곳에서 읽어 옵니다."+
-	"정상"+
-	"연결할 수 없음"+
-	"동기화됨"+
-	"이 컴퓨터의 Kando를 업데이트하면 여기에서 번역 설정을 보고 변경할 수 있습니다."+
-	"이 컴퓨터에 연결되면 표시됩니다."+
-	"다시 페어링"+
-	"페어링 해제"+
-	"다운로드한 영상은 이 휴대폰에 남습니다."+
-	"이 기기에서는 이 대사를 재생할 수 없습니다."+
-	"확인"+
-	"원하는 만큼 들은 뒤 들은 대로 입력하세요"+
-	"들은 내용"+
-	"이 영상을 기기에 저장하면 대사를 받아쓸 수 있습니다."+
-	"들은 내용을 입력하세요"+
-	"대사 재생"+
-	"정지"+
-	"이 대사 받아쓰기"+
-	"Anki"+
-	"Anki의 '파일 › 가져오기'용: 앞면에 단어, 나머지는 뒷면"+
-	"CSV"+
-	"한 줄에 단어 하나. 스프레드시트 앱과 Notion에서 열 수 있습니다"+
-	"형식"+
-	"텍스트(탭 구분)"+
-	"Quizlet과 대부분의 단어 카드 앱으로 가져올 수 있습니다"+
-	"단어장 내보내기"+
-	"저장한 대사도 내보내기"+
-	"예문 포함"+
-	"예문 번역 포함"+
-	"다운로드 취소"+
-	"이 기기에서 오프라인 파일 삭제"+
-	"이 기기에서 저장한 대사 삭제"+
-	"이 기기에서 제거"+
-	"삭제"+
-	"오프라인용으로 저장"+
-	"이 기기에 저장됨"+
-	"이 영상은 더 이상 컴퓨터에 없습니다."+
-	"정보"+
-	"언어"+
-	"길이"+
-	"보관함"+
-	"크기"+
-	"출처"+
-	"휴대폰 저장 공간이 부족합니다."+
-	"오프라인"+
-	"일시 정지"+
-	"재생"+
-	"대사 보기"+
-	"스토리지에서 읽지 못했습니다. 잠시 후 다시 시도하세요."+
-	"다운로드 재개"+
-	"다운로드가 중단되었습니다. 컴퓨터에 연결할 수 있을 때 다시 시작하세요."+
-	"다운로드하려면 컴퓨터와 다시 페어링하세요."+
-	"모든 영상"+
-	"모든 라이브러리"+
-	"이어 보기"+
-	"아직 재생할 수 있는 영상이 없습니다"+
-	"보관함"+
-	"잠김"+
-	"비밀번호"+
-	"취소"+
-	"잠금 해제"+
-	"비밀번호가 올바르지 않습니다. 다시 시도하세요."+
-	"비밀번호를 너무 많이 틀렸습니다. 1분 후에 다시 시도하세요."+
-	"잠금을 해제할 수 없습니다. 컴퓨터가 온라인 상태인지 확인하고 다시 시도하세요."+
-	"데스크톱 앱이 아직 없나요?"+
-	"이 출처의 영상이 아직 없습니다"+
-	"컴퓨터 연결"+
-	"처음부터 재생"+
-	"검색 결과"+
-	"오프라인용으로 저장"+
-	"영상과 대사 검색"+
-	"출처"+
-	"전체"+
-	"빌리빌리"+
-	"로컬 파일"+
-	"기타 사이트"+
-	"YouTube"+
-	"연속 학습"+
-	"오늘 시청"+
-	"새 단어"+
-	"컴퓨터에서 처리한 새 영상을 올릴 수 없습니다. 스토리지 용량을 늘리거나 컴퓨터에서 오래된 영상을 삭제하십시오."+
-	"스토리지가 가득 찼습니다"+
-	"컴퓨터의 설정 › 계정 및 업로드에서 키를 다시 입력하십시오. 이 기기에 저장한 영상은 그대로 재생됩니다."+
-	"스토리지를 읽을 수 없습니다: 액세스 키가 유효하지 않습니다"+
-	"새 동영상 자동 다운로드"+
-	"채널"+
-	"컬렉션"+
-	"완료"+
-	"새 동영상이 없습니다. 새 동영상은 여기서 기다립니다."+
-	"새 동영상이 없습니다. 새 동영상은 자동으로 작업에 추가됩니다."+
-	"재생목록"+
-	"업로더"+
-	"모두 작업에 추가"+
-	"구독"+
-	"추가"+
-	"구독 추가"+
-	"보관함"+
-	"다운로드, 받아쓰기, 번역은 모두 컴퓨터의 Kando에서 이루어집니다. 연결하면 컴퓨터의 보관함이 여기에 표시되고, 휴대폰에서 보낸 링크도 컴퓨터가 처리합니다."+
-	"아직 컴퓨터에 연결하지 않았습니다"+
-	"구독 취소"+
-	"대사 학습"+
-	"대사를 휴대폰에 저장"+
-	"대사 저장됨"+
-	"자막만"+
-	"생성 중"+
-	"동영상 다운로드"+
-	"자막 내보내기"+
-	"다시 번역"+
-	"라이브러리에서 삭제"+
-	"작업이 없습니다. +를 눌러 동영상 링크를 보내세요."+
-	"복습할 차례"+
-	"모두 시청함"+
-	"작업 취소"+
-	"작업 취소"+
-	"취소됨"+
-	"연결 중…"+
-	"완료"+
-	"컴퓨터의 AI 서비스를 지금은 사용할 수 없습니다"+
-	"연령 제한이 있는 동영상입니다"+
-	"이 링크는 동영상이 아닙니다"+
-	"컴퓨터가 브라우저 로그인 정보를 읽을 수 없습니다"+
-	"복제 방지된 동영상입니다"+
-	"로그인해야 이 동영상이 표시됩니다"+
-	"사이트에 연결할 수 없습니다"+
-	"사이트 로그인이 필요합니다"+
-	"컴퓨터의 로그인이 만료되었습니다"+
-	"멤버 전용 동영상입니다"+
-	"네트워크 연결이 끊겼습니다"+
-	"이 동영상에서 음성이 들리지 않았습니다"+
-	"처리하지 못했습니다"+
-	"사이트가 바뀌어 컴퓨터의 다운로더를 업데이트해야 합니다"+
-	"비공개 동영상입니다"+
-	"사이트가 일시적으로 다운로드를 제한하고 있습니다"+
-	"업로더가 지역을 제한했습니다"+
-	"컴퓨터의 Kando 설정이 필요합니다"+
-	"번역하지 못했습니다"+
-	"Kando는 이 사이트에서 다운로드할 수 없습니다"+
-	"실패"+
-	"컴퓨터에서 해결함, 다시 시도"+
-	"삭제"+
-	"대기 중"+
-	"취소 안 함"+
-	"컴퓨터가 이 링크를 동영상으로 인식하지 못했습니다."+
-	"오프라인"+
-	"컴퓨터가 오프라인입니다. 새 링크는 여기서 기다렸다가 다시 연결되면 시작됩니다."+
-	"오프라인입니다. 보낸 링크는 스토리지에서 기다렸다가 다시 연결되면 시작됩니다."+
-	"다른 링크 사용"+
-	"컴퓨터에서 다시 로그인함, 다시 시도"+
-	"컴퓨터 대기 중"+
-	"스토리지 경유"+
-	"스토리지에 연결할 수 없습니다. 네트워크를 확인하십시오."+
-	"스토리지가 제대로 응답하지 않았습니다. 잠시 후 다시 시도합니다."+
-	"이 컴퓨터의 Kando가 오래되어 링크를 받을 수 없습니다. 업데이트하세요."+
-	"온라인"+
-	"열기"+
-	"일시정지"+
-	"일시정지됨"+
-	"제거"+
-	"잠시 후 해결될 수 있습니다. 조금 뒤에 다시 시도하세요."+
-	"재개"+
-	"처리 중"+
-	"완료"+
-	"다운로드"+
-	"건너뜀"+
-	"받아쓰기"+
-	"번역"+
-	"작업"+
-	"컴퓨터와 페어링하면 링크를 보낼 수 있습니다"+
-	"컴퓨터에서 업데이트 후 다시 시도"+
-	"대기 중"+
-	"영상으로 돌아가기"+
-	"연결"+
-	"보는 중에 자막의 단어를 탭하면 여기에 추가돼요."+
-	"내보내고 공유"+
-	"단어장을 내보낼 수 없습니다"+
-	"내보내기"+
-	"금"+
-	"오늘 목표를 달성했어요"+
-	"시간"+
-	"이 대사에서"+
-	"영상에서 이 대사 재생"+
-	"익힘"+
-	"분"+
-	"월"+
-	"새 단어"+
-	"컴퓨터를 연결하면 그곳에서 보면서 저장한 단어와 문장을 여기서 복습할 수 있어요."+
-	"컴퓨터에 연결할 수 없어 이 기기에 저장된 내용을 보여 줍니다. 복습 기록은 나중에 보냅니다."+
-	"복습할 시간이에요"+
-	"삭제"+
-	"단어장에 있음 · 삭제"+
-	"카드"+
-	"받아쓰기"+
-	"복습을 모두 마쳤어요"+
-	"복습 방식"+
-	"오늘은 복습할 단어가 없어요"+
-	"보는 중에 자막의 단어를 탭하면 단어장에 추가돼요"+
-	"시작"+
-	"토"+
-	"저장한 문장"+
-	"연속 학습"+
-	"학습 시간"+
-	"일"+
-	"목"+
-	"학습"+
-	"오늘"+
-	"화"+
-	"단어장"+
-	"수"+
-	"이번 주"+
-	"모든 기기"+
-	"단어 읽어 주기"+
-	"보면서 저장한 문장이 여기에 표시돼요"+
-	"모든 기기의 저장한 문장에서 삭제됩니다."+
-	"이 문장을 삭제할까요?"+
-	"Kando는 카메라로 컴퓨터에 표시된 QR 코드를 읽어 페어링합니다."+
-	"Kando는 로컬 네트워크를 통해 컴퓨터의 Kando와 추가한 NAS 및 서버에 연결하여 영화 목록을 보고 다운로드합니다."+
-	"Kando는 읽기만 하며, 암호는 이 휴대폰의 보안 저장소에 보관합니다."+
-	"NAS 또는 클라우드 드라이브 추가"+
-	"뒤로"+
-	"계속"+
-	"모든 강은 높은 산의 가느다란 물줄기에서 시작됩니다."+
-	"물은 아래로 흐르며 모래와 돌을 실어 나릅니다."+
-	"그 알갱이들이 사포처럼 강바닥을 깎아 냅니다."+
-	"수천 년에 걸쳐 물길은 점점 더 깊어집니다."+
-	"가파른 V자 골짜기는 이렇게 만들어집니다."+
-	"하류로 가면 땅이 평평해지고 강도 느려집니다."+
-	"아래로 깎는 대신 옆으로 휘어지기 시작합니다."+
-	"이렇게 크게 굽이치는 물길을 곡류라고 합니다."+
-	"링크를 붙여 넣으면 Kando가 동영상을 다운로드하고, 음성을 인식해 한 줄씩 번역합니다. 자막의 단어를 탭하면 바로 찾아볼 수 있고, 놓친 대사는 바로 다시 들을 수 있습니다."+
-	"원어 그대로, 내 언어 자막과 함께 보세요."+
-	"독일어"+
-	"영어"+
-	"스페인어"+
-	"프랑스어"+
-	"일본어"+
-	"한국어"+
-	"선택하지 않은 언어도 자동으로 인식됩니다. 처음에만 조금 더 걸립니다."+
-	"주로 어떤 언어로 보시나요?"+
-	"데스크톱 앱이 없다면 github.com/yldm-tech/Kando에서 내려받으세요. macOS, Linux, Windows용이 있습니다."+
-	"다운로드, 인식, 번역은 컴퓨터의 Kando가 맡고, 휴대폰은 보고 배우는 데만 씁니다."+
-	"컴퓨터 연결하기"+
-	"건너뛰기"+
-	"나중에 하기"+
-	"나중에 하기"+
-	"시작하기"+
-	"자막 번역 언어"+
-	"다른 하나는 나중에 설정에서 추가할 수 있습니다."+
-	"둘 다"+
-	"자막이 있는 영화는 컴퓨터에서, 나머지는 NAS에서 바로 재생합니다."+
-	"컴퓨터의 Kando"+
-	"컴퓨터가 자막을 만들고 휴대폰에서 재생하며 공부합니다. '클라우드 스토리지를 거쳐 동기화'를 켜면 밖에서도 쓸 수 있습니다."+
-	"NAS 또는 클라우드 드라이브"+
-	"SMB, SFTP, WebDAV(Nextcloud 등)에서 바로 재생합니다. 자막은 없습니다. 자막에는 컴퓨터의 Kando가 필요합니다."+
-	"영화는 어디에 있나요?"+
-	"주소"+
-	"192.168.1.20:47123"+
-	"페어링 코드"+
-	"컴퓨터에 같은 문자가 표시되나요?"+
-	"페어링"+
-	"연결 중…"+
-	"컴퓨터와 같은 네트워크에 있지 않습니다. 스토리지를 거쳐 페어링하는 중…"+
-	"계속"+
-	"컴퓨터에 표시된 대로 주소를 입력하세요(예: 192.168.1.20:47123)."+
-	"카메라를 열 수 없습니다. 설정에서 Kando의 카메라 사용을 허용하거나 주소와 코드를 입력하세요."+
-	"만료된 코드입니다. 컴퓨터에서 새 코드를 표시하세요."+
-	"이미 사용된 코드입니다. 컴퓨터에서 새 코드를 표시하세요."+
-	"페어링을 완료하지 못했습니다. 다시 시도하세요."+
-	"이 컴퓨터의 인증서가 페어링 링크의 인증서와 다릅니다."+
-	"컴퓨터에서 ‘설정 › 휴대폰 동기화’를 여세요. 이 페이지가 열려 있을 때만 페어링할 수 있습니다."+
-	"사진에서 QR 코드를 찾을 수 없습니다. 코드 전체가 보이도록 더 가까이에서 찍어 주세요."+
-	"Kando 페어링 QR 코드가 아닙니다."+
-	"스토리지를 거쳐 페어링하지 못했습니다. 컴퓨터에서 Kando가 열려 있고 스토리지가 작동하는지 확인한 뒤 새 코드로 다시 시도하세요."+
-	"시도 횟수가 너무 많습니다. 1분 후에 다시 시도하세요."+
-	"컴퓨터에 표시된 코드가 아닙니다."+
-	"설정 열기"+
-	"QR 코드 스캔"+
-	"QR 코드 읽는 중…"+
-	"표시된 주소와 페어링 코드 입력"+
-	"표시된 QR 코드를 이 휴대폰으로 스캔"+
-	"컴퓨터에서 Kando 열기"+
-	"설정 › 휴대폰 동기화"+
-	"페어링 방법"+
-	"컴퓨터와 페어링"+
-	"소리만 듣기"+
-	"화면이 꺼지고, 잠금 상태에서도 계속 재생돼요"+
-	"화면을 숨기고 팟캐스트처럼 들을 수 있습니다."+
-	"컴퓨터에 연결된 상태에서 이 영상을 한 번 열면 문장을 저장할 수 있습니다."+
-	"이 영상은 이 휴대폰에서 재생할 수 없습니다."+
-	"대사 반복"+
-	"닫기"+
-	"자막 타이밍"+
-	"앞당기기"+
-	"늦추기"+
-	"자막이 소리보다 빠르면 늦추고, 느리면 앞당기세요. 이 영상에만 적용됩니다."+
-	"설명"+
-	"답변하는 중…"+
-	"질문"+
-	"이 대사에 대해 질문"+
-	"이 대사에 대해 질문…"+
-	"어구 풀이"+
-	"의미"+
-	"더 보기: 어조와 관련 표현"+
-	"이 대사와 그 앞의 내용만 근거로 함"+
-	"관련 표현"+
-	"이 대사를 노트에 저장"+
-	"노트에 있음 · 복습에 나옵니다"+
-	"이 문장 설명"+
-	"어조"+
-	"이 번역에 대해"+
-	"자막 내보내기"+
-	"수정함"+
-	"섀도잉"+
-	"따라 말한 뒤 재생"+
-	"문장마다 멈춥니다. 따라 말한 뒤 다시 재생하세요."+
-	"가려진 줄. 탭하면 보입니다."+
-	"흐린 줄을 탭해서 보기"+
-	"노란 단어를 탭해서 뜻 보기"+
-	"원본 음성"+
-	"컴퓨터"+
-	"길이"+
-	"보관함"+
-	"출처"+
-	"번역"+
-	"영상 재생 중"+
-	"대사 목록"+
-	"대사 반복"+
-	"이중 언어"+
-	"가리기"+
-	"원문만"+
-	"이중 언어"+
-	"가리기"+
-	"원문"+
-	"번역"+
-	"번역만"+
-	"다음 대사"+
-	"이 영상에는 자막이 없습니다."+
-	"메모를 삭제했습니다"+
-	"먼저 내용을 적어 주세요"+
-	"예: 여기서 picks up은 '줍다'가 아님"+
-	"저장"+
-	"메모를 저장했습니다"+
-	"카드에서 '저장'을 누르거나 위에 메모를 적어 보세요."+
-	"화면에도 자막 표시"+
-	"세로 화면에서는 기본적으로 아래 카드에만 표시합니다."+
-	"플레이어 내용"+
-	"영상을 같은 길이로 나눴습니다. 탭하면 그곳부터 재생합니다."+
-	"일시 정지"+
-	"PIP 모드"+
-	"지금은 PIP를 시작할 수 없습니다"+
-	"재생"+
-	"재생 위치"+
-	"이전 대사"+
-	"본 대사 발췌 · 이 영상의 컴퓨터와 더 이상 페어링되어 있지 않아 요약하지 않았습니다"+
-	"처음부터 보기"+
-	"지난 이야기"+
-	"다시 듣기"+
-	"이 문장 다시 듣기"+
-	"저장"+
-	"저장됨"+
-	"이 문장을 저장했습니다"+
-	"재생 설정"+
-	"취침 타이머"+
-	"영상 끝"+
-	"이 문장 끝"+
-	"취침 타이머: 문장이 끝나 멈췄습니다"+
-	"끔"+
-	"취침 타이머: 일시 정지했습니다"+
-	"영상 끝에서 정지"+
-	"이 문장 후 정지"+
-	"재생 속도"+
-	"이 영상의 컴퓨터와 더 이상 페어링되어 있지 않습니다."+
-	"자막"+
-	"AI"+
-	"발음"+
-	"이 영상에서 찾아본 단어예요. +를 눌러 단어장에 추가하세요."+
-	"아직 · 내일"+
-	"오늘 복습을 마쳤어요"+
-	"복습 끝내기"+
-	"이 대사에서 무슨 뜻인지 생각해 본 뒤 탭해서 뒤집으세요"+
-	"이 대사가 무슨 뜻인지 생각해 본 뒤 탭해서 뒤집으세요"+
-	"이 대사는 아직 번역이 없습니다"+
-	"이 단어는 아직 뜻이 없습니다"+
-	"정답 보기"+
-	"복습"+
-	"이 기기에 저장한 영상은 그대로 남아 오프라인에서도 재생돼요."+
-	"나중에"+
-	"정보"+
-	"자막"+
-	"메모"+
-	"구간"+
-	"저장을 취소했습니다"+
-	"이 문장에서"+
-	"컴퓨터에 있는 AI 서비스의 설명"+
-	"영상 다운로드 중"+
-	"정보"+
-	"화면 모드"+
-	"다크"+
-	"라이트"+
-	"자동"+
-	"처리하는 컴퓨터"+
-	"오프라인 · 돌아올 때까지 링크가 이 기기에서 대기"+
-	"온라인 · 다운로드, 받아쓰기, 번역이 여기서 이루어짐"+
-	"컴퓨터"+
-	"둘 다 남기기"+
-	"뜻"+
-	"메모"+
-	"원문"+
-	"다른 기기"+
-	"이 휴대폰"+
-	"이 태블릿"+
-	"번역"+
-	"이것 사용"+
-	"동기화 충돌"+
-	"두 기기가 같은 곳을 바꿨습니다. 하나를 남기세요."+
-	"남은 충돌 없음"+
-	"모든 기기의 내용이 같습니다."+
-	"두 기기가 같은 번역이나 같은 메모를 바꾸면 여기서 남길 쪽을 고르세요. 단어, 저장한 문장, 진행 상황은 자동으로 합쳐집니다."+
-	"하루 목표"+
-	"소개 다시 보기"+
-	"언어"+
-	"자동"+
-	"FSL-1.1 라이선스"+
-	"연결 안 됨"+
-	"오프라인 영화"+
-	"이 기기에 저장한 영화가 아직 없습니다."+
-	"이 기기에 저장됨"+
-	"완료되지 않은 다운로드"+
-	"오프라인 영화 사용량"+
-	"컴퓨터 연결"+
-	"다른 컴퓨터 연결"+
-	"복습 알림"+
-	"키보드 단축키"+
-	"외장 키보드를 연결하면 사용할 수 있어요."+
-	"외장 키보드를 연결하면 사용할 수 있어요. ⌘를 길게 누르면 화면에서 볼 수 있어요."+
-	"외장 키보드"+
-	"소스 코드"+
-	"자막 스타일"+
-	"자막"+
-	"동기화"+
-	"번역할 언어"+
-	"자막은 이 언어로 번역돼요. 바꾸면 연결된 컴퓨터도 이 언어로 번역해요."+
-	"이 기기"+
-	"이 휴대폰"+
-	"이 태블릿"+
-	"언"+
-	"가"+
-	"설정"+
-	"버전"+
-	"위젯"+
-	"잠금 화면"+
-	"동영상 추가"+
-	"AI로 이 문장 설명"+
-	"이동"+
-	"재생"+
-	", "+
-	"이전 문장 / 다음 문장"+
-	"이 문장 반복"+
-	"다음 자막 모드"+
-	"재생 / 일시정지"+
-	"이 문장 다시 듣기"+
-	"이 문장 저장"+
-	"영화와 대사 검색"+
-	"스페이스"+
-	"자막 전환: 2개 언어 / 원문 / 번역 / 가리기"+
-	"화면 아래"+
-	"원문 색상"+
-	"청록색"+
-	"아주 크게"+
-	"크게"+
-	"단어 표시"+
-	"읽기와 밑줄, 컴퓨터 설정에 따름"+
-	"보통"+
-	"분홍색"+
-	"위치"+
-	"자막 미리 보기"+
-	"The river carved this valley over a million years."+
-	"이 강은 백만 년에 걸쳐 이 계곡을 깎았어요."+
-	"글자 크기"+
-	"아주 크게"+
-	"크게"+
-	"보통"+
-	"작게"+
-	"작게"+
-	"화면 위"+
-	"흰색"+
-	"노란색"+
-	"보면서 찾아 저장한 단어가 여기에 표시돼요"+
-	"모든 기기의 단어장에서 삭제됩니다."+
-	"이어 보기"+
-	"보다 만 영화와 멈춘 곳의 대사를 보여줘요."+
-	"Kando 이어 보기"+
-	"복습"+
-	"이어 볼 영화가 없어요"+
-	"보다 만 영화가 여기에 표시돼요."+
-	"연속 학습"+
-	"연속으로 본 날수와 복습할 항목을 보여줘요."+
-	"Kando 연속 학습"+
-	"탭하여 복습"+
-	"컴퓨터에 연결된 상태에서 이 영상을 한 번 열면 단어를 단어장에 추가할 수 있습니다."+
-	"재생 중"+
-	"플레이어 최소화"+
-	"전체 화면"+
-	"전체 화면 종료"+
-	"위아래 레이아웃으로 전환"+
-	"다음 작품"+
-	"이전 작품"+
-	"단어"+
-	"단어장에 추가"+
-	"단어장에 있음 · 삭제"+
-	"자막에서 누른 단어가 여기에 표시되며, 단어장에 추가할 수 있습니다."+
-	"번역이 틀렸나요? 고치기"+
-	"번역 고치기"+
-	"취소"+
-	"저장"+
-	"원문"+
-	"내 번역"+
-	"용어집에도 추가"+
-	"앞으로 이 영상의 같은 단어는 내 번역대로 옮깁니다"+
-	"원문의 단어"+
-	"대사에 쓰인 그대로"+
-	"번역어"+
-	"내 번역어"+
-	"고친 번역은 컴퓨터에 동기화되어 컴퓨터에서도 보입니다."+
-	"고쳤습니다 · 컴퓨터에 동기화합니다"+
-	"고치고 용어집에도 추가했습니다 · 컴퓨터에 동기화합니다"+
-	"고쳤지만 용어를 컴퓨터에 추가하지 못했습니다. 연결된 뒤 다시 시도하세요"+
-	"지금은 이 줄을 고칠 수 없습니다"+
-	"용어집"+
-	"컴퓨터에서 관리"+
-	"이 영상에는 아직 용어가 없습니다. 번역을 고칠 때 함께 추가할 수 있습니다."+
-	"잠김"+
-	"다음 영상"+
-	"지금 재생"+
-	"취소"+
-	"다음 작품 자동 재생"+
-	"작품이 끝나면 같은 강좌나 목록에서 이 휴대폰에 있는 다음 작품을 재생합니다."+
-	"반복 재생"+
-	"작품이 끝나면 처음부터 다시 재생합니다. 취침 타이머가 '영상 끝'이면 멈춥니다."+
-	"NAS 및 서버"+
-	"NAS 또는 서버 추가"+
-	"Kando는 이곳을 읽기만 하며, 아무것도 쓰거나 옮기거나 지우지 않습니다. 암호는 이 휴대폰의 보안 저장소에 보관되고, 다운로드한 영화는 컴퓨터 없이 재생됩니다."+
-	"NAS"+
-	"소스 편집"+
-	"SMB"+
-	"SFTP"+
-	"WebDAV"+
-	"종류"+
-	"이름"+
-	"집 NAS"+
-	"서버"+
-	"공유"+
-	"비워 두면 서버의 공유 중에서 고릅니다"+
-	"폴더"+
-	"공유 안의 폴더, 비워 두면 공유의 최상위"+
-	"절대 경로 또는 홈 폴더 안의 경로, 비워 두면 홈 폴더"+
-	"주소 아래의 폴더, 비워 둘 수 있음"+
-	"사용자 이름"+
-	"누구나 쓰는 공유는 guest"+
-	"암호"+
-	"저장됨. 비워 두면 그대로 둡니다"+
-	"개인 키"+
-	"키의 PEM 텍스트를 붙여 넣으십시오"+
-	"암호 문구"+
-	"포트"+
-	"도메인"+
-	"선택 사항, 보통 WORKGROUP"+
-	"주소"+
-	"이 NAS는 서명을 지원하지 않음"+
-	"오래된 NAS나 게스트에게 열린 공유용"+
-	"서명하지 않으면 이 휴대폰과 NAS 사이 네트워크의 기기가 Kando가 읽는 내용을 바꿀 수 있습니다. NAS가 서명된 연결을 거부하는 경우가 아니면 끄세요."+
-	"SMB는 연결한 서버가 진짜인지 확인할 수 없으므로, SMB 소스는 신뢰하는 네트워크에서만 추가하고 이 암호를 다른 계정과 함께 쓰지 마세요."+
-	"이 주소는 암호화되지 않아 암호가 평문으로 네트워크를 지나갑니다. 신뢰하는 네트워크에서만 사용하거나, 서버가 지원하면 https://를 사용하세요."+
-	"서버 키"+
-	"인증서"+
-	"첫 연결 때 확인합니다"+
-	"서버를 입력하십시오."+
-	"포트는 1~65535 사이의 숫자입니다."+
-	"사용자 이름을 입력하십시오."+
-	"암호나 개인 키, 또는 둘 다 입력하십시오."+
-	"슬래시 없이 공유 이름을 입력하십시오."+
-	"폴더는 공유 안에 있습니다. 공유를 입력하거나 폴더를 비워 두세요."+
-	"주소는 https:// 또는 http://로 시작하고 사용자 이름, 암호, 쿼리를 넣지 마십시오."+
-	"연결 테스트"+
-	"연결 중…"+
-	"연결되었습니다"+
-	"연결되었지만 서버가 이 사용자에게 공유를 보여 주지 않습니다."+
-	"서버가 사용자 이름, 암호 또는 키를 거부했습니다."+
-	"이 사용자는 폴더를 열 수 없습니다."+
-	"서버에 폴더가 없습니다."+
-	"폴더는 ‘..’로 시작 위치보다 위를 가리킬 수 없습니다."+
-	"개인 키를 읽을 수 없습니다. 키와 암호 문구를 확인하십시오."+
-	"서버가 메시지에 서명하지 않았지만 Kando는 서명을 요구합니다. 이 NAS가 서명을 지원하지 않거나 공유가 게스트에게 열려 있다면 '이 NAS는 서명을 지원하지 않음'을 켜세요."+
-	"서버 키나 인증서를 신뢰하지 않았거나 바뀌었습니다. 소스를 편집하고 연결을 테스트하면 볼 수 있습니다."+
-	"Kando가 로컬 네트워크에 접근하도록 허용되지 않았습니다. 이 휴대폰의 설정에서 허용하세요."+
-	"이 소스는 제거되었습니다."+
-	"연결하지 못했습니다."+
-	"연결하지 않음: 서버 키나 인증서를 신뢰하지 않았습니다."+
-	"신뢰"+
-	"키 바꾸기"+
-	"인증서 바꾸기"+
-	"저장"+
-	"저장하는 중…"+
-	"소스를 저장할 수 없습니다."+
-	"이 휴대폰에는 암호를 보관할 보안 저장소가 없어 Kando가 이 암호를 보관할 수 없습니다. 게스트에게 열린 공유만 추가할 수 있습니다."+
-	"소스 제거"+
-	"암호는 잊힙니다. 이 소스에서 다운로드한 영화는 이 휴대폰에 남고, 서버에서는 아무것도 지우지 않습니다."+
-	"제거"+
-	"불러오는 중…"+
-	"폴더나 동영상이 없습니다"+
-	"다시 시도"+
-	"소스 편집"+
-	"설정 열기"+
-	"사용 통계"+
-	"익명입니다. 제목, 링크, 자막, 단어는 보내지 않습니다.",
-	[]uint16{
-		6,
-		10,
-		44,
-		44,
-		37,
-		12,
-		83,
-		6,
-		4,
-		13,
-		6,
-		9,
-		13,
-		16,
-		75,
-		22,
-		16,
-		5,
-		6,
-		6,
-		13,
-		13,
-		54,
-		213,
-		49,
-		61,
-		27,
-		73,
-		104,
-		230,
-		12,
-		19,
-		9,
-		72,
-		30,
-		16,
-		14,
-		94,
-		16,
-		30,
-		17,
-		36,
-		13,
-		185,
-		6,
-		20,
-		12,
-		109,
-		46,
-		16,
-		16,
-		56,
-		61,
-		6,
-		57,
-		13,
-		74,
-		32,
-		13,
-		6,
-		23,
-		4,
-		75,
-		3,
-		85,
-		6,
-		21,
-		74,
-		22,
-		32,
-		13,
-		20,
-		19,
-		43,
-		40,
-		23,
-		6,
-		28,
-		23,
-		51,
-		6,
-		6,
-		6,
-		9,
-		6,
-		6,
-		43,
-		12,
-		13,
-		6,
-		13,
-		77,
-		19,
-		100,
-		61,
-		13,
-		22,
-		13,
-		50,
-		9,
-		6,
-		12,
-		6,
-		13,
-		66,
-		82,
-		110,
-		37,
-		43,
-		16,
-		19,
-		13,
-		28,
-		23,
-		6,
-		6,
-		12,
-		13,
-		16,
-		7,
-		13,
-		13,
-		10,
-		156,
-		35,
-		145,
-		83,
-		33,
-		6,
-		9,
-		6,
-		74,
-		87,
-		12,
-		9,
-		23,
-		6,
-		6,
-		13,
-		9,
-		215,
-		48,
-		13,
-		13,
-		29,
-		16,
-		9,
-		10,
-		22,
-		19,
-		13,
-		28,
-		69,
-		16,
-		16,
-		13,
-		13,
-		9,
-		13,
-		6,
-		65,
-		42,
-		39,
-		69,
-		35,
-		48,
-		39,
-		38,
-		47,
-		32,
-		38,
-		55,
-		28,
-		80,
-		28,
-		70,
-		41,
-		44,
-		28,
-		61,
-		6,
-		40,
-		6,
-		10,
-		14,
-		72,
-		12,
-		112,
-		111,
-		20,
-		50,
-		20,
-		19,
-		79,
-		90,
-		96,
-		9,
-		6,
-		12,
-		15,
-		6,
-		76,
-		6,
-		10,
-		6,
-		12,
-		9,
-		12,
-		6,
-		6,
-		62,
-		46,
-		10,
-		25,
-		6,
-		67,
-		19,
-		39,
-		12,
-		3,
-		32,
-		6,
-		16,
-		30,
-		6,
-		3,
-		3,
-		10,
-		113,
-		126,
-		25,
-		6,
-		29,
-		6,
-		12,
-		29,
-		13,
-		39,
-		69,
-		6,
-		3,
-		16,
-		13,
-		13,
-		3,
-		3,
-		6,
-		6,
-		3,
-		9,
-		3,
-		10,
-		13,
-		20,
-		52,
-		56,
-		30,
-		84,
-		148,
-		90,
-		43,
-		6,
-		6,
-		73,
-		64,
-		63,
-		58,
-		57,
-		63,
-		63,
-		63,
-		231,
-		56,
-		9,
-		6,
-		12,
-		12,
-		9,
-		9,
-		97,
-		37,
-		124,
-		109,
-		22,
-		12,
-		16,
-		16,
-		12,
-		20,
-		67,
-		7,
-		90,
-		18,
-		171,
-		36,
-		138,
-		30,
-		6,
-		18,
-		16,
-		46,
-		9,
-		13,
-		102,
-		6,
-		81,
-		129,
-		73,
-		80,
-		66,
-		76,
-		135,
-		118,
-		42,
-		178,
-		73,
-		46,
-		13,
-		16,
-		23,
-		43,
-		49,
-		28,
-		30,
-		16,
-		22,
-		16,
-		63,
-		63,
-		102,
-		61,
-		13,
-		6,
-		16,
-		12,
-		9,
-		104,
-		6,
-		19,
-		6,
-		27,
-		30,
-		13,
-		6,
-		35,
-		48,
-		13,
-		30,
-		42,
-		17,
-		6,
-		20,
-		19,
-		9,
-		9,
-		24,
-		68,
-		38,
-		30,
-		37,
-		13,
-		9,
-		6,
-		9,
-		6,
-		6,
-		17,
-		13,
-		13,
-		13,
-		9,
-		9,
-		13,
-		9,
-		6,
-		6,
-		9,
-		13,
-		40,
-		28,
-		33,
-		45,
-		6,
-		28,
-		72,
-		26,
-		75,
-		19,
-		83,
-		13,
-		10,
-		43,
-		6,
-		13,
-		13,
-		117,
-		19,
-		16,
-		13,
-		24,
-		6,
-		9,
-		32,
-		13,
-		16,
-		10,
-		14,
-		50,
-		3,
-		43,
-		23,
-		21,
-		13,
-		74,
-		6,
-		2,
-		6,
-		82,
-		16,
-		29,
-		16,
-		77,
-		74,
-		43,
-		40,
-		13,
-		6,
-		86,
-		9,
-		6,
-		6,
-		6,
-		6,
-		28,
-		16,
-		42,
-		23,
-		6,
-		13,
-		6,
-		9,
-		6,
-		22,
-		69,
-		73,
-		9,
-		17,
-		3,
-		6,
-		6,
-		13,
-		13,
-		13,
-		6,
-		13,
-		16,
-		68,
-		20,
-		40,
-		171,
-		13,
-		20,
-		6,
-		6,
-		20,
-		14,
-		19,
-		54,
-		23,
-		32,
-		29,
-		16,
-		23,
-		13,
-		19,
-		57,
-		113,
-		16,
-		13,
-		16,
-		6,
-		9,
-		16,
-		98,
-		10,
-		13,
-		13,
-		3,
-		3,
-		6,
-		6,
-		6,
-		13,
-		16,
-		23,
-		6,
-		6,
-		2,
-		29,
-		17,
-		20,
-		21,
-		24,
-		17,
-		23,
-		12,
-		56,
-		13,
-		13,
-		9,
-		13,
-		6,
-		13,
-		44,
-		6,
-		9,
-		6,
-		20,
-		50,
-		59,
-		13,
-		13,
-		6,
-		6,
-		6,
-		6,
-		10,
-		6,
-		9,
-		59,
-		49,
-		13,
-		58,
-		19,
-		6,
-		30,
-		44,
-		13,
-		60,
-		19,
-		16,
-		115,
-		10,
-		22,
-		13,
-		20,
-		35,
-		13,
-		13,
-		6,
-		19,
-		29,
-		94,
-		33,
-		16,
-		6,
-		6,
-		6,
-		10,
-		22,
-		70,
-		16,
-		26,
-		9,
-		13,
-		78,
-		50,
-		79,
-		102,
-		44,
-		9,
-		22,
-		103,
-		6,
-		13,
-		13,
-		6,
-		27,
-		107,
-		13,
-		109,
-		14,
-		24,
-		217,
-		3,
-		13,
-		3,
-		4,
-		6,
-		6,
-		6,
-		7,
-		6,
-		6,
-		53,
-		6,
-		55,
-		71,
-		46,
-		16,
-		32,
-		6,
-		44,
-		10,
-		46,
-		13,
-		6,
-		9,
-		31,
-		6,
-		40,
-		49,
-		198,
-		185,
-		196,
-		10,
-		9,
-		30,
-		29,
-		44,
-		39,
-		56,
-		53,
-		91,
-		106,
-		16,
-		13,
-		21,
-		86,
-		68,
-		48,
-		33,
-		76,
-		82,
-		228,
-		143,
-		124,
-		36,
-		29,
-		77,
-		6,
-		13,
-		19,
-		6,
-		19,
-		37,
-		178,
-		13,
-		144,
-		6,
-		19,
-		35,
-		13,
-		13,
-		13,
-		13,
-		74,
-	})
+// textsKo are the messages without arguments in ko, one a line.
+var textsKo = i18n.NewTextLines(`
+채널
+보낼 곳
+동영상, 채널 또는 재생목록 링크
+YouTube, bilibili 등의 링크 붙여넣기
+웹 동영상 링크가 아닙니다.
+붙여넣기
+Kando는 동영상 링크만 받습니다. 동영상 링크를 공유해 주세요.
+저장
+720P
+최고 화질
+기본
+보내기
+원문 자막
+업로더 자막
+사람이 만든 자막이면 가장 정확하며 그대로 번역합니다
+컴퓨터에서 인식
+동영상 추가
+Kando
+취소
+확인
+다시 시도
+연결 방식
+같은 Wi-Fi · 직접 연결, 진행 상황 실시간
+같은 네트워크에서는 휴대폰이 컴퓨터에 직접 연결됩니다. 떨어져 있을 때는 링크와 진행 상황이 클라우드 스토리지를 거쳐 몇 초에서 몇 분마다 동기화됩니다.
+오프라인 · 링크는 이 기기에서 대기
+클라우드 스토리지 경유 · 1~2분마다 업데이트
+번역할 때 문맥 사용
+앞의 몇 줄을 모델이 참고해 더 자연스럽게 번역합니다
+컴퓨터가 켜져 있고 휴대폰 동기화가 켜져 있는지 확인한 후 다시 시도하세요.
+다운로드, 받아쓰기, 번역은 모두 컴퓨터의 Kando에서 이루어집니다. 휴대폰은 링크를 보내고, 재생하고, 학습을 도울 뿐이라 모델을 내려받거나 배터리를 소모하지 않습니다.
+오프라인
+컴퓨터의 설정
+온라인
+이 기기는 이 컴퓨터의 설정을 보기만 할 수 있습니다.
+새 링크를 보낼 컴퓨터
+번역 서비스
+설정 안 됨
+AI 서비스와 키는 컴퓨터에 저장됩니다. 컴퓨터의 Kando에서 변경하세요.
+저장소 상태
+버킷에 접근할 수 없음
+용량 가득 참
+액세스 키가 유효하지 않음
+버킷 없음
+컴퓨터에서 처리한 동영상과 자막은 클라우드 스토리지에 업로드되고, 휴대폰이 컴퓨터의 네트워크 밖에 있을 때는 그곳에서 읽어 옵니다.
+정상
+연결할 수 없음
+동기화됨
+이 컴퓨터의 Kando를 업데이트하면 여기에서 번역 설정을 보고 변경할 수 있습니다.
+이 컴퓨터에 연결되면 표시됩니다.
+다시 페어링
+페어링 해제
+다운로드한 영상은 이 휴대폰에 남습니다.
+이 기기에서는 이 대사를 재생할 수 없습니다.
+확인
+원하는 만큼 들은 뒤 들은 대로 입력하세요
+들은 내용
+이 영상을 기기에 저장하면 대사를 받아쓸 수 있습니다.
+들은 내용을 입력하세요
+대사 재생
+정지
+이 대사 받아쓰기
+Anki
+Anki의 '파일 › 가져오기'용: 앞면에 단어, 나머지는 뒷면
+CSV
+한 줄에 단어 하나. 스프레드시트 앱과 Notion에서 열 수 있습니다
+형식
+텍스트(탭 구분)
+Quizlet과 대부분의 단어 카드 앱으로 가져올 수 있습니다
+단어장 내보내기
+저장한 대사도 내보내기
+예문 포함
+예문 번역 포함
+다운로드 취소
+이 기기에서 오프라인 파일 삭제
+이 기기에서 저장한 대사 삭제
+이 기기에서 제거
+삭제
+오프라인용으로 저장
+이 기기에 저장됨
+이 영상은 더 이상 컴퓨터에 없습니다.
+정보
+언어
+길이
+보관함
+크기
+출처
+휴대폰 저장 공간이 부족합니다.
+오프라인
+일시 정지
+재생
+대사 보기
+스토리지에서 읽지 못했습니다. 잠시 후 다시 시도하세요.
+다운로드 재개
+다운로드가 중단되었습니다. 컴퓨터에 연결할 수 있을 때 다시 시작하세요.
+다운로드하려면 컴퓨터와 다시 페어링하세요.
+모든 영상
+모든 라이브러리
+이어 보기
+아직 재생할 수 있는 영상이 없습니다
+보관함
+잠김
+비밀번호
+취소
+잠금 해제
+비밀번호가 올바르지 않습니다. 다시 시도하세요.
+비밀번호를 너무 많이 틀렸습니다. 1분 후에 다시 시도하세요.
+잠금을 해제할 수 없습니다. 컴퓨터가 온라인 상태인지 확인하고 다시 시도하세요.
+데스크톱 앱이 아직 없나요?
+이 출처의 영상이 아직 없습니다
+컴퓨터 연결
+처음부터 재생
+검색 결과
+오프라인용으로 저장
+영상과 대사 검색
+출처
+전체
+빌리빌리
+로컬 파일
+기타 사이트
+YouTube
+연속 학습
+오늘 시청
+새 단어
+컴퓨터에서 처리한 새 영상을 올릴 수 없습니다. 스토리지 용량을 늘리거나 컴퓨터에서 오래된 영상을 삭제하십시오.
+스토리지가 가득 찼습니다
+컴퓨터의 설정 › 계정 및 업로드에서 키를 다시 입력하십시오. 이 기기에 저장한 영상은 그대로 재생됩니다.
+스토리지를 읽을 수 없습니다: 액세스 키가 유효하지 않습니다
+새 동영상 자동 다운로드
+채널
+컬렉션
+완료
+새 동영상이 없습니다. 새 동영상은 여기서 기다립니다.
+새 동영상이 없습니다. 새 동영상은 자동으로 작업에 추가됩니다.
+재생목록
+업로더
+모두 작업에 추가
+구독
+추가
+구독 추가
+보관함
+다운로드, 받아쓰기, 번역은 모두 컴퓨터의 Kando에서 이루어집니다. 연결하면 컴퓨터의 보관함이 여기에 표시되고, 휴대폰에서 보낸 링크도 컴퓨터가 처리합니다.
+아직 컴퓨터에 연결하지 않았습니다
+구독 취소
+대사 학습
+대사를 휴대폰에 저장
+대사 저장됨
+자막만
+생성 중
+동영상 다운로드
+자막 내보내기
+다시 번역
+라이브러리에서 삭제
+작업이 없습니다. +를 눌러 동영상 링크를 보내세요.
+복습할 차례
+모두 시청함
+작업 취소
+작업 취소
+취소됨
+연결 중…
+완료
+컴퓨터의 AI 서비스를 지금은 사용할 수 없습니다
+연령 제한이 있는 동영상입니다
+이 링크는 동영상이 아닙니다
+컴퓨터가 브라우저 로그인 정보를 읽을 수 없습니다
+복제 방지된 동영상입니다
+로그인해야 이 동영상이 표시됩니다
+사이트에 연결할 수 없습니다
+사이트 로그인이 필요합니다
+컴퓨터의 로그인이 만료되었습니다
+멤버 전용 동영상입니다
+네트워크 연결이 끊겼습니다
+이 동영상에서 음성이 들리지 않았습니다
+처리하지 못했습니다
+사이트가 바뀌어 컴퓨터의 다운로더를 업데이트해야 합니다
+비공개 동영상입니다
+사이트가 일시적으로 다운로드를 제한하고 있습니다
+업로더가 지역을 제한했습니다
+컴퓨터의 Kando 설정이 필요합니다
+번역하지 못했습니다
+Kando는 이 사이트에서 다운로드할 수 없습니다
+실패
+컴퓨터에서 해결함, 다시 시도
+삭제
+대기 중
+취소 안 함
+컴퓨터가 이 링크를 동영상으로 인식하지 못했습니다.
+오프라인
+컴퓨터가 오프라인입니다. 새 링크는 여기서 기다렸다가 다시 연결되면 시작됩니다.
+오프라인입니다. 보낸 링크는 스토리지에서 기다렸다가 다시 연결되면 시작됩니다.
+다른 링크 사용
+컴퓨터에서 다시 로그인함, 다시 시도
+컴퓨터 대기 중
+스토리지 경유
+스토리지에 연결할 수 없습니다. 네트워크를 확인하십시오.
+스토리지가 제대로 응답하지 않았습니다. 잠시 후 다시 시도합니다.
+이 컴퓨터의 Kando가 오래되어 링크를 받을 수 없습니다. 업데이트하세요.
+온라인
+열기
+일시정지
+일시정지됨
+제거
+잠시 후 해결될 수 있습니다. 조금 뒤에 다시 시도하세요.
+재개
+처리 중
+완료
+다운로드
+건너뜀
+받아쓰기
+번역
+작업
+컴퓨터와 페어링하면 링크를 보낼 수 있습니다
+컴퓨터에서 업데이트 후 다시 시도
+대기 중
+영상으로 돌아가기
+연결
+보는 중에 자막의 단어를 탭하면 여기에 추가돼요.
+내보내고 공유
+단어장을 내보낼 수 없습니다
+내보내기
+금
+오늘 목표를 달성했어요
+시간
+이 대사에서
+영상에서 이 대사 재생
+익힘
+분
+월
+새 단어
+컴퓨터를 연결하면 그곳에서 보면서 저장한 단어와 문장을 여기서 복습할 수 있어요.
+컴퓨터에 연결할 수 없어 이 기기에 저장된 내용을 보여 줍니다. 복습 기록은 나중에 보냅니다.
+복습할 시간이에요
+삭제
+단어장에 있음 · 삭제
+카드
+받아쓰기
+복습을 모두 마쳤어요
+복습 방식
+오늘은 복습할 단어가 없어요
+보는 중에 자막의 단어를 탭하면 단어장에 추가돼요
+시작
+토
+저장한 문장
+연속 학습
+학습 시간
+일
+목
+학습
+오늘
+화
+단어장
+수
+이번 주
+모든 기기
+단어 읽어 주기
+보면서 저장한 문장이 여기에 표시돼요
+모든 기기의 저장한 문장에서 삭제됩니다.
+이 문장을 삭제할까요?
+Kando는 카메라로 컴퓨터에 표시된 QR 코드를 읽어 페어링합니다.
+Kando는 로컬 네트워크를 통해 컴퓨터의 Kando와 추가한 NAS 및 서버에 연결하여 영화 목록을 보고 다운로드합니다.
+Kando는 읽기만 하며, 암호는 이 휴대폰의 보안 저장소에 보관합니다.
+NAS 또는 클라우드 드라이브 추가
+뒤로
+계속
+모든 강은 높은 산의 가느다란 물줄기에서 시작됩니다.
+물은 아래로 흐르며 모래와 돌을 실어 나릅니다.
+그 알갱이들이 사포처럼 강바닥을 깎아 냅니다.
+수천 년에 걸쳐 물길은 점점 더 깊어집니다.
+가파른 V자 골짜기는 이렇게 만들어집니다.
+하류로 가면 땅이 평평해지고 강도 느려집니다.
+아래로 깎는 대신 옆으로 휘어지기 시작합니다.
+이렇게 크게 굽이치는 물길을 곡류라고 합니다.
+링크를 붙여 넣으면 Kando가 동영상을 다운로드하고, 음성을 인식해 한 줄씩 번역합니다. 자막의 단어를 탭하면 바로 찾아볼 수 있고, 놓친 대사는 바로 다시 들을 수 있습니다.
+원어 그대로, 내 언어 자막과 함께 보세요.
+독일어
+영어
+스페인어
+프랑스어
+일본어
+한국어
+선택하지 않은 언어도 자동으로 인식됩니다. 처음에만 조금 더 걸립니다.
+주로 어떤 언어로 보시나요?
+데스크톱 앱이 없다면 github.com/yldm-tech/Kando에서 내려받으세요. macOS, Linux, Windows용이 있습니다.
+다운로드, 인식, 번역은 컴퓨터의 Kando가 맡고, 휴대폰은 보고 배우는 데만 씁니다.
+컴퓨터 연결하기
+건너뛰기
+나중에 하기
+나중에 하기
+시작하기
+자막 번역 언어
+다른 하나는 나중에 설정에서 추가할 수 있습니다.
+둘 다
+자막이 있는 영화는 컴퓨터에서, 나머지는 NAS에서 바로 재생합니다.
+컴퓨터의 Kando
+컴퓨터가 자막을 만들고 휴대폰에서 재생하며 공부합니다. '클라우드 스토리지를 거쳐 동기화'를 켜면 밖에서도 쓸 수 있습니다.
+NAS 또는 클라우드 드라이브
+SMB, SFTP, WebDAV(Nextcloud 등)에서 바로 재생합니다. 자막은 없습니다. 자막에는 컴퓨터의 Kando가 필요합니다.
+영화는 어디에 있나요?
+주소
+192.168.1.20:47123
+페어링 코드
+컴퓨터에 같은 문자가 표시되나요?
+페어링
+연결 중…
+컴퓨터와 같은 네트워크에 있지 않습니다. 스토리지를 거쳐 페어링하는 중…
+계속
+컴퓨터에 표시된 대로 주소를 입력하세요(예: 192.168.1.20:47123).
+카메라를 열 수 없습니다. 설정에서 Kando의 카메라 사용을 허용하거나 주소와 코드를 입력하세요.
+만료된 코드입니다. 컴퓨터에서 새 코드를 표시하세요.
+이미 사용된 코드입니다. 컴퓨터에서 새 코드를 표시하세요.
+페어링을 완료하지 못했습니다. 다시 시도하세요.
+이 컴퓨터의 인증서가 페어링 링크의 인증서와 다릅니다.
+컴퓨터에서 ‘설정 › 휴대폰 동기화’를 여세요. 이 페이지가 열려 있을 때만 페어링할 수 있습니다.
+사진에서 QR 코드를 찾을 수 없습니다. 코드 전체가 보이도록 더 가까이에서 찍어 주세요.
+Kando 페어링 QR 코드가 아닙니다.
+스토리지를 거쳐 페어링하지 못했습니다. 컴퓨터에서 Kando가 열려 있고 스토리지가 작동하는지 확인한 뒤 새 코드로 다시 시도하세요.
+시도 횟수가 너무 많습니다. 1분 후에 다시 시도하세요.
+컴퓨터에 표시된 코드가 아닙니다.
+설정 열기
+QR 코드 스캔
+QR 코드 읽는 중…
+표시된 주소와 페어링 코드 입력
+표시된 QR 코드를 이 휴대폰으로 스캔
+컴퓨터에서 Kando 열기
+설정 › 휴대폰 동기화
+페어링 방법
+컴퓨터와 페어링
+소리만 듣기
+화면이 꺼지고, 잠금 상태에서도 계속 재생돼요
+화면을 숨기고 팟캐스트처럼 들을 수 있습니다.
+컴퓨터에 연결된 상태에서 이 영상을 한 번 열면 문장을 저장할 수 있습니다.
+이 영상은 이 휴대폰에서 재생할 수 없습니다.
+대사 반복
+닫기
+자막 타이밍
+앞당기기
+늦추기
+자막이 소리보다 빠르면 늦추고, 느리면 앞당기세요. 이 영상에만 적용됩니다.
+설명
+답변하는 중…
+질문
+이 대사에 대해 질문
+이 대사에 대해 질문…
+어구 풀이
+의미
+더 보기: 어조와 관련 표현
+이 대사와 그 앞의 내용만 근거로 함
+관련 표현
+이 대사를 노트에 저장
+노트에 있음 · 복습에 나옵니다
+이 문장 설명
+어조
+이 번역에 대해
+자막 내보내기
+수정함
+섀도잉
+따라 말한 뒤 재생
+문장마다 멈춥니다. 따라 말한 뒤 다시 재생하세요.
+가려진 줄. 탭하면 보입니다.
+흐린 줄을 탭해서 보기
+노란 단어를 탭해서 뜻 보기
+원본 음성
+컴퓨터
+길이
+보관함
+출처
+번역
+영상 재생 중
+대사 목록
+대사 반복
+이중 언어
+가리기
+원문만
+이중 언어
+가리기
+원문
+번역
+번역만
+다음 대사
+이 영상에는 자막이 없습니다.
+메모를 삭제했습니다
+먼저 내용을 적어 주세요
+예: 여기서 picks up은 '줍다'가 아님
+저장
+메모를 저장했습니다
+카드에서 '저장'을 누르거나 위에 메모를 적어 보세요.
+화면에도 자막 표시
+세로 화면에서는 기본적으로 아래 카드에만 표시합니다.
+플레이어 내용
+영상을 같은 길이로 나눴습니다. 탭하면 그곳부터 재생합니다.
+일시 정지
+PIP 모드
+지금은 PIP를 시작할 수 없습니다
+재생
+재생 위치
+이전 대사
+본 대사 발췌 · 이 영상의 컴퓨터와 더 이상 페어링되어 있지 않아 요약하지 않았습니다
+처음부터 보기
+지난 이야기
+다시 듣기
+이 문장 다시 듣기
+저장
+저장됨
+이 문장을 저장했습니다
+재생 설정
+취침 타이머
+영상 끝
+이 문장 끝
+취침 타이머: 문장이 끝나 멈췄습니다
+끔
+취침 타이머: 일시 정지했습니다
+영상 끝에서 정지
+이 문장 후 정지
+재생 속도
+이 영상의 컴퓨터와 더 이상 페어링되어 있지 않습니다.
+자막
+AI
+발음
+이 영상에서 찾아본 단어예요. +를 눌러 단어장에 추가하세요.
+아직 · 내일
+오늘 복습을 마쳤어요
+복습 끝내기
+이 대사에서 무슨 뜻인지 생각해 본 뒤 탭해서 뒤집으세요
+이 대사가 무슨 뜻인지 생각해 본 뒤 탭해서 뒤집으세요
+이 대사는 아직 번역이 없습니다
+이 단어는 아직 뜻이 없습니다
+정답 보기
+복습
+이 기기에 저장한 영상은 그대로 남아 오프라인에서도 재생돼요.
+나중에
+정보
+자막
+메모
+구간
+저장을 취소했습니다
+이 문장에서
+컴퓨터에 있는 AI 서비스의 설명
+영상 다운로드 중
+정보
+화면 모드
+다크
+라이트
+자동
+처리하는 컴퓨터
+오프라인 · 돌아올 때까지 링크가 이 기기에서 대기
+온라인 · 다운로드, 받아쓰기, 번역이 여기서 이루어짐
+컴퓨터
+둘 다 남기기
+뜻
+메모
+원문
+다른 기기
+이 휴대폰
+이 태블릿
+번역
+이것 사용
+동기화 충돌
+두 기기가 같은 곳을 바꿨습니다. 하나를 남기세요.
+남은 충돌 없음
+모든 기기의 내용이 같습니다.
+두 기기가 같은 번역이나 같은 메모를 바꾸면 여기서 남길 쪽을 고르세요. 단어, 저장한 문장, 진행 상황은 자동으로 합쳐집니다.
+하루 목표
+소개 다시 보기
+언어
+자동
+FSL-1.1 라이선스
+연결 안 됨
+오프라인 영화
+이 기기에 저장한 영화가 아직 없습니다.
+이 기기에 저장됨
+완료되지 않은 다운로드
+오프라인 영화 사용량
+컴퓨터 연결
+다른 컴퓨터 연결
+복습 알림
+키보드 단축키
+외장 키보드를 연결하면 사용할 수 있어요.
+외장 키보드를 연결하면 사용할 수 있어요. ⌘를 길게 누르면 화면에서 볼 수 있어요.
+외장 키보드
+소스 코드
+자막 스타일
+자막
+동기화
+번역할 언어
+자막은 이 언어로 번역돼요. 바꾸면 연결된 컴퓨터도 이 언어로 번역해요.
+이 기기
+이 휴대폰
+이 태블릿
+언
+가
+설정
+버전
+위젯
+잠금 화면
+동영상 추가
+AI로 이 문장 설명
+이동
+재생
+", "
+이전 문장 / 다음 문장
+이 문장 반복
+다음 자막 모드
+재생 / 일시정지
+이 문장 다시 듣기
+이 문장 저장
+영화와 대사 검색
+스페이스
+자막 전환: 2개 언어 / 원문 / 번역 / 가리기
+화면 아래
+원문 색상
+청록색
+아주 크게
+크게
+단어 표시
+읽기와 밑줄, 컴퓨터 설정에 따름
+보통
+분홍색
+위치
+자막 미리 보기
+The river carved this valley over a million years.
+이 강은 백만 년에 걸쳐 이 계곡을 깎았어요.
+글자 크기
+아주 크게
+크게
+보통
+작게
+작게
+화면 위
+흰색
+노란색
+보면서 찾아 저장한 단어가 여기에 표시돼요
+모든 기기의 단어장에서 삭제됩니다.
+이어 보기
+보다 만 영화와 멈춘 곳의 대사를 보여줘요.
+Kando 이어 보기
+복습
+이어 볼 영화가 없어요
+보다 만 영화가 여기에 표시돼요.
+연속 학습
+연속으로 본 날수와 복습할 항목을 보여줘요.
+Kando 연속 학습
+탭하여 복습
+컴퓨터에 연결된 상태에서 이 영상을 한 번 열면 단어를 단어장에 추가할 수 있습니다.
+재생 중
+플레이어 최소화
+전체 화면
+전체 화면 종료
+위아래 레이아웃으로 전환
+다음 작품
+이전 작품
+단어
+단어장에 추가
+단어장에 있음 · 삭제
+자막에서 누른 단어가 여기에 표시되며, 단어장에 추가할 수 있습니다.
+번역이 틀렸나요? 고치기
+번역 고치기
+취소
+저장
+원문
+내 번역
+용어집에도 추가
+앞으로 이 영상의 같은 단어는 내 번역대로 옮깁니다
+원문의 단어
+대사에 쓰인 그대로
+번역어
+내 번역어
+고친 번역은 컴퓨터에 동기화되어 컴퓨터에서도 보입니다.
+고쳤습니다 · 컴퓨터에 동기화합니다
+고치고 용어집에도 추가했습니다 · 컴퓨터에 동기화합니다
+고쳤지만 용어를 컴퓨터에 추가하지 못했습니다. 연결된 뒤 다시 시도하세요
+지금은 이 줄을 고칠 수 없습니다
+용어집
+컴퓨터에서 관리
+이 영상에는 아직 용어가 없습니다. 번역을 고칠 때 함께 추가할 수 있습니다.
+잠김
+다음 영상
+지금 재생
+취소
+다음 작품 자동 재생
+작품이 끝나면 같은 강좌나 목록에서 이 휴대폰에 있는 다음 작품을 재생합니다.
+반복 재생
+작품이 끝나면 처음부터 다시 재생합니다. 취침 타이머가 '영상 끝'이면 멈춥니다.
+NAS 및 서버
+NAS 또는 서버 추가
+Kando는 이곳을 읽기만 하며, 아무것도 쓰거나 옮기거나 지우지 않습니다. 암호는 이 휴대폰의 보안 저장소에 보관되고, 다운로드한 영화는 컴퓨터 없이 재생됩니다.
+NAS
+소스 편집
+SMB
+SFTP
+WebDAV
+종류
+이름
+집 NAS
+서버
+공유
+비워 두면 서버의 공유 중에서 고릅니다
+폴더
+공유 안의 폴더, 비워 두면 공유의 최상위
+절대 경로 또는 홈 폴더 안의 경로, 비워 두면 홈 폴더
+주소 아래의 폴더, 비워 둘 수 있음
+사용자 이름
+누구나 쓰는 공유는 guest
+암호
+저장됨. 비워 두면 그대로 둡니다
+개인 키
+키의 PEM 텍스트를 붙여 넣으십시오
+암호 문구
+포트
+도메인
+선택 사항, 보통 WORKGROUP
+주소
+이 NAS는 서명을 지원하지 않음
+오래된 NAS나 게스트에게 열린 공유용
+서명하지 않으면 이 휴대폰과 NAS 사이 네트워크의 기기가 Kando가 읽는 내용을 바꿀 수 있습니다. NAS가 서명된 연결을 거부하는 경우가 아니면 끄세요.
+SMB는 연결한 서버가 진짜인지 확인할 수 없으므로, SMB 소스는 신뢰하는 네트워크에서만 추가하고 이 암호를 다른 계정과 함께 쓰지 마세요.
+이 주소는 암호화되지 않아 암호가 평문으로 네트워크를 지나갑니다. 신뢰하는 네트워크에서만 사용하거나, 서버가 지원하면 https://를 사용하세요.
+서버 키
+인증서
+첫 연결 때 확인합니다
+서버를 입력하십시오.
+포트는 1~65535 사이의 숫자입니다.
+사용자 이름을 입력하십시오.
+암호나 개인 키, 또는 둘 다 입력하십시오.
+슬래시 없이 공유 이름을 입력하십시오.
+폴더는 공유 안에 있습니다. 공유를 입력하거나 폴더를 비워 두세요.
+주소는 https:// 또는 http://로 시작하고 사용자 이름, 암호, 쿼리를 넣지 마십시오.
+연결 테스트
+연결 중…
+연결되었습니다
+연결되었지만 서버가 이 사용자에게 공유를 보여 주지 않습니다.
+서버가 사용자 이름, 암호 또는 키를 거부했습니다.
+이 사용자는 폴더를 열 수 없습니다.
+서버에 폴더가 없습니다.
+폴더는 ‘..’로 시작 위치보다 위를 가리킬 수 없습니다.
+개인 키를 읽을 수 없습니다. 키와 암호 문구를 확인하십시오.
+서버가 메시지에 서명하지 않았지만 Kando는 서명을 요구합니다. 이 NAS가 서명을 지원하지 않거나 공유가 게스트에게 열려 있다면 '이 NAS는 서명을 지원하지 않음'을 켜세요.
+서버 키나 인증서를 신뢰하지 않았거나 바뀌었습니다. 소스를 편집하고 연결을 테스트하면 볼 수 있습니다.
+Kando가 로컬 네트워크에 접근하도록 허용되지 않았습니다. 이 휴대폰의 설정에서 허용하세요.
+이 소스는 제거되었습니다.
+연결하지 못했습니다.
+연결하지 않음: 서버 키나 인증서를 신뢰하지 않았습니다.
+신뢰
+키 바꾸기
+인증서 바꾸기
+저장
+저장하는 중…
+소스를 저장할 수 없습니다.
+이 휴대폰에는 암호를 보관할 보안 저장소가 없어 Kando가 이 암호를 보관할 수 없습니다. 게스트에게 열린 공유만 추가할 수 있습니다.
+소스 제거
+암호는 잊힙니다. 이 소스에서 다운로드한 영화는 이 휴대폰에 남고, 서버에서는 아무것도 지우지 않습니다.
+제거
+불러오는 중…
+폴더나 동영상이 없습니다
+다시 시도
+소스 편집
+설정 열기
+사용 통계
+익명입니다. 제목, 링크, 자막, 단어는 보내지 않습니다.
+`)
 
-// textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts(""+
-	"频道"+
-	"发到"+
-	"视频、频道或播放列表的链接"+
-	"粘贴 YouTube、哔哩哔哩等链接"+
-	"这不是网上视频的链接。"+
-	"粘贴"+
-	"看懂只接收视频链接，请改为分享视频的链接。"+
-	"保存"+
-	"720P"+
-	"最高画质"+
-	"默认"+
-	"发送"+
-	"原文字幕"+
-	"用上传者的字幕"+
-	"人工字幕最准，直接拿来翻译"+
-	"电脑识别"+
-	"添加视频"+
-	"看懂"+
-	"取消"+
-	"好"+
-	"重试"+
-	"连接方式"+
-	"同一 Wi-Fi · 直连，进度实时"+
-	"在同一网络时手机直接连电脑；不在一起时，链接和进度经云存储中转，几秒到几分钟同步一次。"+
-	"离线 · 链接先在手机上排队"+
-	"经云存储 · 一两分钟更新一次"+
-	"翻译时参考上下文"+
-	"让模型参考前面几句，译得更连贯"+
-	"请确认电脑已开机并打开了手机同步，然后再试一次。"+
-	"下载、转录、翻译都在电脑上的看懂里完成。手机只负责发链接、看片和学习——不用下载模型，也不费电。"+
-	"离线"+
-	"电脑上的设置"+
-	"在线"+
-	"这台设备只能查看这台电脑的设置。"+
-	"新链接发到哪台电脑"+
-	"翻译服务"+
-	"未设置"+
-	"AI 服务和密钥保存在电脑上，请在电脑上的看懂里更改。"+
-	"存储状态"+
-	"无法访问存储桶"+
-	"空间已满"+
-	"访问密钥失效"+
-	"存储桶不存在"+
-	"电脑处理好的视频和字幕会上传到云存储，手机不在电脑的网络里时从那里读取。"+
-	"正常"+
-	"连不上"+
-	"已同步"+
-	"把这台电脑上的看懂更新到新版本，就能在这里查看和更改它的翻译设置。"+
-	"连上这台电脑后显示。"+
-	"重新配对"+
-	"取消配对"+
-	"从它下载的影片仍会留在这部手机上。"+
-	"这台设备播放不了这句。"+
-	"核对"+
-	"想听几遍都行，然后把听到的写下来"+
-	"听到的内容"+
-	"把这部影片存到这台设备上，就能听写它的台词。"+
-	"在这里写下听到的内容"+
-	"播放这句"+
-	"停止"+
-	"听写这句"+
-	"Anki 卡片"+
-	"供 Anki「文件 › 导入」读取：正面是生词，其余在背面"+
-	"CSV 表格"+
-	"每行一个生词，可用表格软件和 Notion 打开"+
-	"格式"+
-	"纯文本（Tab 分隔）"+
-	"可导入 Quizlet 和大多数单词卡应用"+
-	"导出生词本"+
-	"把收藏的句子也导出"+
-	"带上原句"+
-	"带上原句的译文"+
-	"取消下载"+
-	"从本机删除离线文件"+
-	"从本机删除保存的台词"+
-	"从本机移除"+
-	"删除"+
-	"存到本机离线看"+
-	"已存到本机"+
-	"电脑上已经没有这部影片了。"+
-	"信息"+
-	"语言"+
-	"时长"+
-	"资料库"+
-	"大小"+
-	"来源"+
-	"手机空间不足。"+
-	"离线"+
-	"暂停"+
-	"播放"+
-	"看台词"+
-	"没能从云存储里读到，过一会儿再试。"+
-	"继续下载"+
-	"下载中断了。能连上电脑时再继续。"+
-	"请重新与电脑配对后再下载。"+
-	"全部影片"+
-	"全部资料库"+
-	"继续看"+
-	"还没有可以播放的影片"+
-	"资料库"+
-	"已锁定"+
-	"密码"+
-	"取消"+
-	"解锁"+
-	"密码不正确，请重试。"+
-	"密码错误次数过多，请一分钟后再试。"+
-	"无法解锁，请确认电脑在线后再试。"+
-	"还没装电脑版？"+
-	"这个来源下还没有影片"+
-	"连接电脑"+
-	"从头看"+
-	"搜索结果"+
-	"存到本机离线看"+
-	"搜索影片和台词"+
-	"来源"+
-	"全部"+
-	"哔哩哔哩"+
-	"本地文件"+
-	"其他网站"+
-	"YouTube"+
-	"连续学习"+
-	"今天看了"+
-	"生词"+
-	"电脑处理好的新影片传不上来。给云存储扩容，或在电脑上删掉旧影片。"+
-	"云存储空间满了"+
-	"在电脑的「设置 › 账号与上传」里重新填写密钥。已经存到本机的影片照常能看。"+
-	"读不到你的存储：访问密钥失效了"+
-	"自动下载新视频"+
-	"频道"+
-	"合集"+
-	"完成"+
-	"没有新视频。有新视频时会在这里等你。"+
-	"没有新视频。有新视频时会自动加入任务。"+
-	"播放列表"+
-	"UP 主"+
-	"全部加入任务"+
-	"订阅"+
-	"添加"+
-	"添加订阅"+
-	"片库"+
-	"下载、识别、翻译都在电脑上的看懂里完成。连上以后，电脑上的片库会出现在这里，手机发的链接也会交给它处理。"+
-	"还没连上电脑"+
-	"取消订阅"+
-	"学习台词"+
-	"把台词存到手机"+
-	"已存台词"+
-	"仅字幕"+
-	"生成中"+
-	"下载视频"+
-	"导出字幕"+
-	"重新翻译"+
-	"从片库删除"+
-	"没有任务。点 + 把视频链接发给电脑。"+
-	"待复习"+
-	"已全部看完"+
-	"取消任务"+
-	"取消任务"+
-	"已取消"+
-	"正在连接…"+
-	"已完成"+
-	"电脑上的 AI 服务暂不可用"+
-	"这个视频有年龄限制"+
-	"这个链接不是视频"+
-	"电脑读不到浏览器的登录信息"+
-	"这个视频有版权保护，不能下载"+
-	"网站要登录后才显示这个视频"+
-	"连不上这个网站"+
-	"网站要求登录"+
-	"电脑上的登录过期了"+
-	"这个视频只给会员看"+
-	"网络断了"+
-	"视频里没听到人声"+
-	"处理失败"+
-	"网站改版了，电脑上的下载组件要更新"+
-	"这是私密视频"+
-	"网站暂时限制了下载"+
-	"上传者限制了地区"+
-	"电脑上的看懂还有设置没做"+
-	"翻译失败"+
-	"看懂不能从这个网站下载"+
-	"失败"+
-	"已在电脑上处理，重试"+
-	"移除"+
-	"空闲"+
-	"不取消"+
-	"电脑认不出这是视频链接。"+
-	"离线"+
-	"电脑离线。新链接会先排在这里，电脑上线后自动处理。"+
-	"电脑离线。新链接先存在云存储里，电脑上线后自动开始。"+
-	"换个链接"+
-	"已在电脑上重新登录，重试"+
-	"等电脑"+
-	"经存储"+
-	"连不上云存储。检查网络。"+
-	"云存储没有正常响应，手机稍后会再试。"+
-	"这台电脑上的看懂版本太旧，不能接收链接。请更新它。"+
-	"在线"+
-	"打开"+
-	"暂停"+
-	"已暂停"+
-	"移除"+
-	"可能过一会儿就好，稍后重试。"+
-	"继续"+
-	"处理中"+
-	"完成"+
-	"下载"+
-	"跳过"+
-	"转录"+
-	"翻译"+
-	"任务"+
-	"连上电脑后就能把链接发给它"+
-	"在电脑上更新并重试"+
-	"排队中"+
-	"回到影片"+
-	"连接电脑"+
-	"看片时点字幕里的词，就会加到这里。"+
-	"导出并分享"+
-	"无法导出生词"+
-	"导出"+
-	"五"+
-	"今天的目标完成了"+
-	"小时"+
-	"在这句里"+
-	"在影片里播放这句"+
-	"已掌握"+
-	"分钟"+
-	"一"+
-	"新词"+
-	"连上电脑后，在电脑上看片时收藏的生词和句子就能在这里复习。"+
-	"连不上电脑，显示的是这台设备存下的内容；复习记录稍后再同步。"+
-	"该复习了"+
-	"移除"+
-	"已在生词本 · 移除"+
-	"卡片"+
-	"听写"+
-	"复习都完成了"+
-	"复习方式"+
-	"今天没有要复习的生词"+
-	"看片时点字幕里的词，就能加进生词本"+
-	"开始"+
-	"六"+
-	"收藏的句子"+
-	"连续学习"+
-	"学习时长"+
-	"日"+
-	"四"+
-	"学习"+
-	"今"+
-	"二"+
-	"生词本"+
-	"三"+
-	"这周"+
-	"所有设备合计"+
-	"朗读单词"+
-	"看片时收藏的句子会出现在这里"+
-	"它会从所有设备的收藏里移除。"+
-	"移除这句？"+
-	"看懂用相机读取电脑上显示的二维码，与电脑配对。"+
-	"看懂通过局域网连接你电脑上的看懂，以及你添加的 NAS 和服务器，列出并下载你的影片。"+
-	"看懂只读取里面的文件，密码保存在手机的安全存储里。"+
-	"添加 NAS 或网盘"+
-	"返回"+
-	"继续"+
-	"每条河都始于高山上的一股细流。"+
-	"水往低处流，沿途裹挟起泥沙和石块。"+
-	"这些颗粒就像砂纸一样打磨着河床。"+
-	"数千年间，河道被切割得越来越深。"+
-	"陡峭的 V 形谷就是这样形成的。"+
-	"到了下游，地势变缓，河流也慢了下来。"+
-	"它不再向下切割，而是开始左右摆动。"+
-	"这些大幅度的弯道被称为河曲。"+
-	"粘贴一个链接，看懂下载视频、识别原声、逐句翻译。点字幕里的词就能查，听不懂的句子一键重听。"+
-	"看原片，字幕跟着你的语言走。"+
-	"德语"+
-	"英语"+
-	"西班牙语"+
-	"法语"+
-	"日语"+
-	"韩语"+
-	"没选的语言也能自动识别，只是第一次会多花点时间。"+
-	"你常看哪些语言？"+
-	"还没装电脑版？到 github.com/yldm-tech/Kando 下载，macOS、Linux、Windows 都有。"+
-	"下载、识别、翻译都交给电脑上的看懂，手机只用来看和学。"+
-	"连上你的电脑"+
-	"跳过"+
-	"先跳过"+
-	"先跳过"+
-	"开始使用"+
-	"字幕翻译成"+
-	"另一种之后也可以在设置里添加。"+
-	"两者都用"+
-	"带字幕的影片来自电脑，其余直接从 NAS 播放。"+
-	"电脑上的看懂"+
-	"电脑生成字幕，手机播放和学习；电脑打开“经云存储同步”后，出门在外也能用。"+
-	"NAS 或网盘"+
-	"SMB、SFTP 或 WebDAV（如 Nextcloud、坚果云），手机直接播放，但没有字幕：字幕需要电脑上的看懂。"+
-	"你的影片在哪里？"+
-	"地址"+
-	"192.168.1.20:47123"+
-	"配对码"+
-	"电脑上显示的是这些字母吗？"+
-	"配对"+
-	"正在连接…"+
-	"不在电脑所在的网络，正在经云存储配对…"+
-	"继续"+
-	"请按电脑上显示的格式输入地址，例如 192.168.1.20:47123。"+
-	"无法打开相机。请在“设置”中允许看懂使用相机，或手动输入地址和配对码。"+
-	"这个配对码已过期，请在电脑上换一个新的。"+
-	"这个配对码已经用过了，请在电脑上换一个新的。"+
-	"配对没有完成，请重试。"+
-	"这台电脑的证书与配对链接中的不一致。"+
-	"请在电脑上打开“设置 › 手机同步”：只有这一页开着时才能配对。"+
-	"照片里没找到二维码。请靠近一点，把整个二维码拍进去。"+
-	"这不是看懂的配对二维码。"+
-	"没能经云存储配对。请确认电脑上的看懂开着、云存储能用，再换一个新代码重试。"+
-	"尝试次数太多，请稍等一分钟再试。"+
-	"这不是电脑上显示的配对码。"+
-	"打开设置"+
-	"扫描二维码"+
-	"正在读取二维码…"+
-	"输入那里显示的地址和配对码"+
-	"用这台手机扫描那里显示的二维码"+
-	"在电脑上打开看懂"+
-	"设置 › 手机同步"+
-	"配对步骤"+
-	"与电脑配对"+
-	"只听声音"+
-	"画面已关，锁屏后也会继续播放"+
-	"不显示画面，适合通勤时练听力。"+
-	"在能连上电脑时打开一次这部影片，就能收藏它的句子。"+
-	"这个视频无法在这部手机上播放。"+
-	"单句循环"+
-	"关闭"+
-	"字幕时间"+
-	"提前"+
-	"推后"+
-	"字幕比声音早就往后调，晚就往前调。只对这部片生效。"+
-	"解释"+
-	"正在回答…"+
-	"追问"+
-	"追问这句"+
-	"追问这句…"+
-	"拆解"+
-	"意思"+
-	"展开：语气、相关表达"+
-	"只依据这句和之前的内容"+
-	"相关表达"+
-	"存这句到笔记"+
-	"已在笔记里 · 会进入复习"+
-	"解释这一句"+
-	"语气"+
-	"关于这句译文"+
-	"导出字幕"+
-	"你改过"+
-	"跟读模式"+
-	"跟读：读一遍，再点播放"+
-	"每句播完自动暂停，读一遍再继续。"+
-	"已模糊的一行，轻点显示"+
-	"轻点模糊的那行显示"+
-	"点黄色的词查释义"+
-	"原声"+
-	"电脑"+
-	"时长"+
-	"资料库"+
-	"来源"+
-	"翻译"+
-	"正在播放影片"+
-	"字幕列表"+
-	"循环"+
-	"双语"+
-	"遮挡"+
-	"仅原文"+
-	"双语"+
-	"遮挡"+
-	"原文"+
-	"译文"+
-	"仅译文"+
-	"下一句"+
-	"这部影片没有字幕。"+
-	"笔记已删除"+
-	"先写点什么"+
-	"比如：这里的 picks up 不是“捡起”"+
-	"保存"+
-	"笔记已保存"+
-	"点句子下面的「收藏」，或在上面记一笔。"+
-	"画面上也显示字幕"+
-	"竖屏时默认只在下方卡片显示。"+
-	"播放器内容"+
-	"按时间把字幕平均切成几段，点一段就跳过去。"+
-	"暂停"+
-	"画中画"+
-	"暂时无法开启画中画"+
-	"播放"+
-	"播放位置"+
-	"上一句"+
-	"摘自你看过的台词 · 这部影片的电脑已不再配对，未作总结"+
-	"从头看"+
-	"前情提要"+
-	"重听"+
-	"重听这句"+
-	"收藏"+
-	"已收藏"+
-	"已收藏这一句"+
-	"播放设置"+
-	"定时停止"+
-	"这集完"+
-	"这句完"+
-	"定时停止：这句播完了"+
-	"关"+
-	"定时停止：已暂停"+
-	"这集完停止"+
-	"这句完停止"+
-	"播放速度"+
-	"这部影片的电脑已不再与这部手机配对。"+
-	"字幕"+
-	"AI"+
-	"发音"+
-	"这部片里查过的词。点 + 加进生词本。"+
-	"没记住 · 明天"+
-	"今天的复习完成了"+
-	"结束复习"+
-	"想想它在这句里的意思，再点一下翻面"+
-	"想想这句的意思，再点一下翻面"+
-	"这句还没有译文"+
-	"这个词还没有释义"+
-	"看答案"+
-	"复习"+
-	"存到这台设备上的影片都还在，离线也能播放。"+
-	"以后再说"+
-	"信息"+
-	"字幕"+
-	"笔记"+
-	"片段"+
-	"已取消收藏"+
-	"在这句里"+
-	"由电脑上的 AI 服务解释"+
-	"正在下载影片"+
-	"关于"+
-	"外观"+
-	"深色"+
-	"浅色"+
-	"跟随系统"+
-	"处理的电脑"+
-	"离线 · 链接先在手机上排队，等它回来"+
-	"在线 · 下载、转录、翻译都在这里"+
-	"电脑"+
-	"两条都留"+
-	"释义"+
-	"笔记"+
-	"原文"+
-	"其他设备"+
-	"这台手机"+
-	"这台平板"+
-	"译文"+
-	"用这个"+
-	"同步冲突"+
-	"两台设备改了同一处，留下一个。"+
-	"没有冲突了"+
-	"所有设备上的内容都一致。"+
-	"两台设备改了同一句译文或同一条笔记时，在这里选择保留哪一个。单词、收藏的句子和进度会自动合并。"+
-	"每日目标"+
-	"重新查看引导"+
-	"界面语言"+
-	"跟随系统"+
-	"FSL-1.1 许可"+
-	"未连接电脑"+
-	"离线影片"+
-	"还没有存到本机的影片。"+
-	"已存到本机"+
-	"未完成的下载"+
-	"离线影片占用"+
-	"连接电脑"+
-	"连接另一台电脑"+
-	"复习提醒"+
-	"键盘快捷键"+
-	"接上外接键盘时可用。"+
-	"接上外接键盘时可用。按住 ⌘ 可在屏幕上查看。"+
-	"外接键盘"+
-	"源代码"+
-	"字幕样式"+
-	"字幕"+
-	"同步"+
-	"翻译成"+
-	"字幕会翻译成这种语言。改了以后，连着的电脑也会按它翻译。"+
-	"这台设备"+
-	"这台手机"+
-	"这台平板"+
-	"语"+
-	"文"+
-	"设置"+
-	"版本"+
-	"桌面小组件"+
-	"锁屏小组件"+
-	"添加视频"+
-	"AI 解释这一句"+
-	"前往"+
-	"播放"+
-	"、"+
-	"上一句 / 下一句"+
-	"单句循环"+
-	"下一种字幕模式"+
-	"播放 / 暂停"+
-	"重听这一句"+
-	"收藏这一句"+
-	"搜索影片和台词"+
-	"空格"+
-	"切换字幕：双语 / 原文 / 译文 / 遮挡"+
-	"画面底部"+
-	"原文颜色"+
-	"青色"+
-	"特大"+
-	"大"+
-	"逐词标注"+
-	"注音和下划线，按电脑上的设置"+
-	"中"+
-	"粉色"+
-	"位置"+
-	"字幕预览"+
-	"The river carved this valley over a million years."+
-	"这条河用了一百万年刻出这道山谷。"+
-	"字号"+
-	"特大"+
-	"大"+
-	"中"+
-	"小"+
-	"小"+
-	"画面顶部"+
-	"白色"+
-	"黄色"+
-	"看片时查过并收藏的生词会出现在这里"+
-	"它会从所有设备的生词本里移除。"+
-	"继续看"+
-	"看到一半的影片，以及停下时的那句台词。"+
-	"看懂 继续看"+
-	"待复习"+
-	"没有看到一半的影片"+
-	"看到一半的影片会显示在这里。"+
-	"连续学习"+
-	"连续观看的天数，以及等待复习的内容。"+
-	"看懂 连续学习"+
-	"轻点开始复习"+
-	"在能连上电脑时打开一次这部影片，就能把它的词加入生词本。"+
-	"正在播放"+
-	"收起播放器"+
-	"全屏"+
-	"退出全屏"+
-	"切换到上下布局"+
-	"下一部"+
-	"上一部"+
-	"生词"+
-	"加入生词本"+
-	"已在生词本 · 移除"+
-	"在字幕里点过的词会出现在这里，可以加入生词本。"+
-	"译文不对？改一下"+
-	"改译文"+
-	"取消"+
-	"保存"+
-	"原文"+
-	"你的译文"+
-	"同时加进术语表"+
-	"以后翻译这部片里的同一个词，都按你的写法"+
-	"原文里的词"+
-	"照台词里的写法"+
-	"译法"+
-	"你的译法"+
-	"改好的译文会同步到电脑，电脑上也能看到。"+
-	"已改好，同步到电脑"+
-	"已改好，并加进术语表 · 同步到电脑"+
-	"已改好，但术语没能加进电脑的术语表，连上电脑后再试一次"+
-	"现在改不了这句"+
-	"术语表"+
-	"在电脑上管理"+
-	"这部片还没有术语。改译文时可以顺手加进来。"+
-	"已锁定"+
-	"接下来"+
-	"立即播放"+
-	"取消"+
-	"自动播放下一部"+
-	"一部播完后，接着播放同一课程或列表里已在手机上的下一部。"+
-	"循环播放"+
-	"播完后从头再播一遍。睡眠定时器选“这集完”时仍会停下。"+
-	"NAS 与服务器"+
-	"添加 NAS 或服务器"+
-	"看懂只读取这些位置，从不在上面写入、移动或删除任何东西。它们的密码保存在这台手机的安全存储里，下载的影片不用电脑也能播放。"+
-	"NAS"+
-	"编辑来源"+
-	"SMB"+
-	"SFTP"+
-	"WebDAV"+
-	"类型"+
-	"名称"+
-	"家里的 NAS"+
-	"服务器"+
-	"共享"+
-	"留空则从服务器的共享里选"+
-	"文件夹"+
-	"共享里的文件夹，留空为共享的顶层"+
-	"绝对路径或主目录下的路径，留空为主目录"+
-	"地址下的文件夹，可留空"+
-	"用户名"+
-	"对所有人开放的共享填 guest"+
-	"密码"+
-	"已保存，留空则不变"+
-	"私钥"+
-	"粘贴私钥的 PEM 文本"+
-	"私钥密码"+
-	"端口"+
-	"域"+
-	"可不填，常为 WORKGROUP"+
-	"地址"+
-	"这台 NAS 不支持签名"+
-	"用于较老的 NAS，或对访客开放的共享"+
-	"不签名时，这台手机和 NAS 之间网络上的设备可以篡改看懂读到的内容。除非 NAS 拒绝签名的连接，否则不要打开。"+
-	"SMB 无法证明连上的是哪台服务器，所以只在你信任的网络里添加 SMB 来源，也不要和别的账号共用这个密码。"+
-	"这个地址不加密，密码会以明文在网络上传送。只在你信任的网络里使用；服务器支持的话，改用 https://。"+
-	"服务器密钥"+
-	"证书"+
-	"首次连接时询问"+
-	"填写服务器。"+
-	"端口是 1 到 65535 之间的数字。"+
-	"填写用户名。"+
-	"填写密码或私钥，或两者都填。"+
-	"填写共享名称，不带斜杠。"+
-	"文件夹在共享里面：请填写共享，或者把文件夹留空。"+
-	"地址以 https:// 或 http:// 开头，不含用户名、密码或查询参数。"+
-	"测试连接"+
-	"正在连接…"+
-	"连接成功"+
-	"已连接，但服务器没有给这个用户列出任何共享。"+
-	"服务器拒绝了用户名、密码或私钥。"+
-	"这个用户打不开该文件夹。"+
-	"服务器上没有这个文件夹。"+
-	"文件夹不能用“..”跳到起点之上。"+
-	"读不了私钥。检查私钥和私钥密码。"+
-	"服务器没有给消息签名，而看懂要求签名。如果这台 NAS 不支持签名，或者共享对访客开放，请打开「这台 NAS 不支持签名」。"+
-	"服务器的密钥或证书未被信任，或者变了。编辑这个来源并测试连接，就能看到它。"+
-	"看懂没有访问局域网的权限。请在这台手机的设置里允许。"+
-	"这个来源已被移除。"+
-	"连接失败。"+
-	"未连接：服务器的密钥或证书未被信任。"+
-	"信任"+
-	"替换密钥"+
-	"替换证书"+
-	"保存"+
-	"正在保存…"+
-	"无法保存这个来源。"+
-	"这台手机没有保存密码的安全存储，看懂无法保存这个密码，只能添加对访客开放的共享。"+
-	"移除来源"+
-	"它的密码会被忘掉。从它下载的影片留在这台手机上，服务器上的东西一样也不会删。"+
-	"移除"+
-	"正在读取…"+
-	"这里没有文件夹或视频"+
-	"重试"+
-	"编辑来源"+
-	"打开设置"+
-	"使用情况统计"+
-	"匿名，不含标题、链接、字幕或单词。",
-	[]uint16{
-		6,
-		6,
-		39,
-		38,
-		33,
-		6,
-		63,
-		6,
-		4,
-		12,
-		6,
-		6,
-		12,
-		21,
-		39,
-		12,
-		12,
-		6,
-		6,
-		3,
-		6,
-		12,
-		37,
-		129,
-		37,
-		40,
-		24,
-		45,
-		72,
-		144,
-		6,
-		18,
-		6,
-		48,
-		27,
-		12,
-		9,
-		75,
-		12,
-		21,
-		12,
-		18,
-		18,
-		108,
-		6,
-		9,
-		9,
-		99,
-		30,
-		12,
-		12,
-		51,
-		33,
-		6,
-		48,
-		15,
-		66,
-		30,
-		12,
-		6,
-		12,
-		11,
-		73,
-		10,
-		56,
-		6,
-		25,
-		45,
-		15,
-		27,
-		12,
-		21,
-		12,
-		27,
-		30,
-		15,
-		6,
-		21,
-		15,
-		39,
-		6,
-		6,
-		6,
-		9,
-		6,
-		6,
-		21,
-		6,
-		6,
-		6,
-		9,
-		51,
-		12,
-		48,
-		39,
-		12,
-		15,
-		9,
-		30,
-		9,
-		9,
-		6,
-		6,
-		6,
-		30,
-		51,
-		48,
-		21,
-		30,
-		12,
-		9,
-		12,
-		21,
-		21,
-		6,
-		6,
-		12,
-		12,
-		12,
-		7,
-		12,
-		12,
-		6,
-		96,
-		21,
-		110,
-		45,
-		21,
-		6,
-		6,
-		6,
-		54,
-		57,
-		12,
-		6,
-		18,
-		6,
-		6,
-		12,
-		6,
-		156,
-		18,
-		12,
-		12,
-		21,
-		12,
-		9,
-		9,
-		12,
-		12,
-		12,
-		15,
-		51,
-		9,
-		15,
-		12,
-		12,
-		9,
-		15,
-		9,
-		34,
-		27,
-		24,
-		39,
-		42,
-		39,
-		21,
-		18,
-		27,
-		27,
-		12,
-		24,
-		12,
-		51,
-		18,
-		27,
-		24,
-		36,
-		12,
-		33,
-		6,
-		30,
-		6,
-		6,
-		9,
-		36,
-		6,
-		75,
-		78,
-		12,
-		36,
-		9,
-		9,
-		36,
-		54,
-		75,
-		6,
-		6,
-		6,
-		9,
-		6,
-		42,
-		6,
-		9,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		39,
-		27,
-		9,
-		12,
-		12,
-		51,
-		15,
-		18,
-		6,
-		3,
-		24,
-		6,
-		12,
-		24,
-		9,
-		6,
-		3,
-		6,
-		87,
-		90,
-		12,
-		6,
-		25,
-		6,
-		6,
-		18,
-		12,
-		30,
-		51,
-		6,
-		3,
-		15,
-		12,
-		12,
-		3,
-		3,
-		6,
-		3,
-		3,
-		9,
-		3,
-		6,
-		18,
-		12,
-		42,
-		42,
-		15,
-		69,
-		119,
-		75,
-		20,
-		6,
-		6,
-		45,
-		51,
-		48,
-		48,
-		42,
-		54,
-		51,
-		42,
-		135,
-		42,
-		6,
-		6,
-		12,
-		6,
-		6,
-		6,
-		72,
-		24,
-		94,
-		81,
-		18,
-		6,
-		9,
-		9,
-		12,
-		15,
-		45,
-		12,
-		62,
-		18,
-		111,
-		13,
-		127,
-		24,
-		6,
-		18,
-		9,
-		39,
-		6,
-		15,
-		57,
-		6,
-		73,
-		105,
-		60,
-		66,
-		33,
-		54,
-		92,
-		78,
-		36,
-		111,
-		48,
-		39,
-		12,
-		15,
-		24,
-		39,
-		45,
-		24,
-		23,
-		12,
-		15,
-		12,
-		42,
-		45,
-		75,
-		45,
-		12,
-		6,
-		12,
-		6,
-		6,
-		75,
-		6,
-		15,
-		6,
-		12,
-		15,
-		6,
-		6,
-		30,
-		33,
-		12,
-		18,
-		34,
-		15,
-		6,
-		18,
-		12,
-		9,
-		12,
-		33,
-		48,
-		33,
-		27,
-		24,
-		6,
-		6,
-		6,
-		9,
-		6,
-		6,
-		18,
-		12,
-		6,
-		6,
-		6,
-		9,
-		6,
-		6,
-		6,
-		6,
-		9,
-		9,
-		27,
-		15,
-		15,
-		46,
-		6,
-		15,
-		57,
-		24,
-		42,
-		15,
-		63,
-		6,
-		9,
-		27,
-		6,
-		12,
-		9,
-		79,
-		9,
-		12,
-		6,
-		12,
-		6,
-		9,
-		18,
-		12,
-		12,
-		9,
-		9,
-		30,
-		3,
-		24,
-		15,
-		15,
-		12,
-		54,
-		6,
-		2,
-		6,
-		51,
-		19,
-		24,
-		12,
-		51,
-		42,
-		21,
-		24,
-		9,
-		6,
-		63,
-		12,
-		6,
-		6,
-		6,
-		6,
-		15,
-		12,
-		31,
-		18,
-		6,
-		6,
-		6,
-		6,
-		12,
-		15,
-		52,
-		46,
-		6,
-		12,
-		6,
-		6,
-		6,
-		12,
-		12,
-		12,
-		6,
-		9,
-		12,
-		45,
-		15,
-		36,
-		141,
-		12,
-		18,
-		12,
-		12,
-		14,
-		15,
-		12,
-		33,
-		15,
-		18,
-		18,
-		12,
-		21,
-		12,
-		15,
-		30,
-		65,
-		12,
-		9,
-		12,
-		6,
-		6,
-		9,
-		84,
-		12,
-		12,
-		12,
-		3,
-		3,
-		6,
-		6,
-		15,
-		15,
-		12,
-		18,
-		6,
-		6,
-		3,
-		21,
-		12,
-		21,
-		15,
-		15,
-		15,
-		21,
-		6,
-		48,
-		12,
-		12,
-		6,
-		6,
-		3,
-		12,
-		42,
-		3,
-		6,
-		6,
-		12,
-		50,
-		48,
-		6,
-		6,
-		3,
-		3,
-		3,
-		3,
-		12,
-		6,
-		6,
-		51,
-		45,
-		9,
-		57,
-		16,
-		9,
-		27,
-		42,
-		12,
-		54,
-		19,
-		18,
-		84,
-		12,
-		15,
-		6,
-		12,
-		21,
-		9,
-		9,
-		6,
-		15,
-		25,
-		69,
-		24,
-		9,
-		6,
-		6,
-		6,
-		12,
-		21,
-		60,
-		15,
-		21,
-		6,
-		12,
-		60,
-		27,
-		49,
-		81,
-		21,
-		9,
-		18,
-		63,
-		9,
-		9,
-		12,
-		6,
-		21,
-		84,
-		12,
-		81,
-		16,
-		23,
-		183,
-		3,
-		12,
-		3,
-		4,
-		6,
-		6,
-		6,
-		13,
-		9,
-		6,
-		36,
-		9,
-		48,
-		57,
-		33,
-		9,
-		36,
-		6,
-		27,
-		6,
-		26,
-		12,
-		6,
-		3,
-		28,
-		6,
-		26,
-		49,
-		151,
-		144,
-		141,
-		15,
-		6,
-		21,
-		18,
-		40,
-		18,
-		42,
-		36,
-		72,
-		82,
-		12,
-		15,
-		12,
-		66,
-		48,
-		36,
-		36,
-		47,
-		48,
-		166,
-		111,
-		78,
-		27,
-		15,
-		54,
-		6,
-		12,
-		12,
-		6,
-		15,
-		27,
-		120,
-		12,
-		114,
-		6,
-		15,
-		30,
-		6,
-		12,
-		12,
-		18,
-		51,
-	})
+// textsZhHans are the messages without arguments in zh-Hans, one a line.
+var textsZhHans = i18n.NewTextLines(`
+频道
+发到
+视频、频道或播放列表的链接
+粘贴 YouTube、哔哩哔哩等链接
+这不是网上视频的链接。
+粘贴
+看懂只接收视频链接，请改为分享视频的链接。
+保存
+720P
+最高画质
+默认
+发送
+原文字幕
+用上传者的字幕
+人工字幕最准，直接拿来翻译
+电脑识别
+添加视频
+看懂
+取消
+好
+重试
+连接方式
+同一 Wi-Fi · 直连，进度实时
+在同一网络时手机直接连电脑；不在一起时，链接和进度经云存储中转，几秒到几分钟同步一次。
+离线 · 链接先在手机上排队
+经云存储 · 一两分钟更新一次
+翻译时参考上下文
+让模型参考前面几句，译得更连贯
+请确认电脑已开机并打开了手机同步，然后再试一次。
+下载、转录、翻译都在电脑上的看懂里完成。手机只负责发链接、看片和学习——不用下载模型，也不费电。
+离线
+电脑上的设置
+在线
+这台设备只能查看这台电脑的设置。
+新链接发到哪台电脑
+翻译服务
+未设置
+AI 服务和密钥保存在电脑上，请在电脑上的看懂里更改。
+存储状态
+无法访问存储桶
+空间已满
+访问密钥失效
+存储桶不存在
+电脑处理好的视频和字幕会上传到云存储，手机不在电脑的网络里时从那里读取。
+正常
+连不上
+已同步
+把这台电脑上的看懂更新到新版本，就能在这里查看和更改它的翻译设置。
+连上这台电脑后显示。
+重新配对
+取消配对
+从它下载的影片仍会留在这部手机上。
+这台设备播放不了这句。
+核对
+想听几遍都行，然后把听到的写下来
+听到的内容
+把这部影片存到这台设备上，就能听写它的台词。
+在这里写下听到的内容
+播放这句
+停止
+听写这句
+Anki 卡片
+供 Anki「文件 › 导入」读取：正面是生词，其余在背面
+CSV 表格
+每行一个生词，可用表格软件和 Notion 打开
+格式
+纯文本（Tab 分隔）
+可导入 Quizlet 和大多数单词卡应用
+导出生词本
+把收藏的句子也导出
+带上原句
+带上原句的译文
+取消下载
+从本机删除离线文件
+从本机删除保存的台词
+从本机移除
+删除
+存到本机离线看
+已存到本机
+电脑上已经没有这部影片了。
+信息
+语言
+时长
+资料库
+大小
+来源
+手机空间不足。
+离线
+暂停
+播放
+看台词
+没能从云存储里读到，过一会儿再试。
+继续下载
+下载中断了。能连上电脑时再继续。
+请重新与电脑配对后再下载。
+全部影片
+全部资料库
+继续看
+还没有可以播放的影片
+资料库
+已锁定
+密码
+取消
+解锁
+密码不正确，请重试。
+密码错误次数过多，请一分钟后再试。
+无法解锁，请确认电脑在线后再试。
+还没装电脑版？
+这个来源下还没有影片
+连接电脑
+从头看
+搜索结果
+存到本机离线看
+搜索影片和台词
+来源
+全部
+哔哩哔哩
+本地文件
+其他网站
+YouTube
+连续学习
+今天看了
+生词
+电脑处理好的新影片传不上来。给云存储扩容，或在电脑上删掉旧影片。
+云存储空间满了
+在电脑的「设置 › 账号与上传」里重新填写密钥。已经存到本机的影片照常能看。
+读不到你的存储：访问密钥失效了
+自动下载新视频
+频道
+合集
+完成
+没有新视频。有新视频时会在这里等你。
+没有新视频。有新视频时会自动加入任务。
+播放列表
+UP 主
+全部加入任务
+订阅
+添加
+添加订阅
+片库
+下载、识别、翻译都在电脑上的看懂里完成。连上以后，电脑上的片库会出现在这里，手机发的链接也会交给它处理。
+还没连上电脑
+取消订阅
+学习台词
+把台词存到手机
+已存台词
+仅字幕
+生成中
+下载视频
+导出字幕
+重新翻译
+从片库删除
+没有任务。点 + 把视频链接发给电脑。
+待复习
+已全部看完
+取消任务
+取消任务
+已取消
+正在连接…
+已完成
+电脑上的 AI 服务暂不可用
+这个视频有年龄限制
+这个链接不是视频
+电脑读不到浏览器的登录信息
+这个视频有版权保护，不能下载
+网站要登录后才显示这个视频
+连不上这个网站
+网站要求登录
+电脑上的登录过期了
+这个视频只给会员看
+网络断了
+视频里没听到人声
+处理失败
+网站改版了，电脑上的下载组件要更新
+这是私密视频
+网站暂时限制了下载
+上传者限制了地区
+电脑上的看懂还有设置没做
+翻译失败
+看懂不能从这个网站下载
+失败
+已在电脑上处理，重试
+移除
+空闲
+不取消
+电脑认不出这是视频链接。
+离线
+电脑离线。新链接会先排在这里，电脑上线后自动处理。
+电脑离线。新链接先存在云存储里，电脑上线后自动开始。
+换个链接
+已在电脑上重新登录，重试
+等电脑
+经存储
+连不上云存储。检查网络。
+云存储没有正常响应，手机稍后会再试。
+这台电脑上的看懂版本太旧，不能接收链接。请更新它。
+在线
+打开
+暂停
+已暂停
+移除
+可能过一会儿就好，稍后重试。
+继续
+处理中
+完成
+下载
+跳过
+转录
+翻译
+任务
+连上电脑后就能把链接发给它
+在电脑上更新并重试
+排队中
+回到影片
+连接电脑
+看片时点字幕里的词，就会加到这里。
+导出并分享
+无法导出生词
+导出
+五
+今天的目标完成了
+小时
+在这句里
+在影片里播放这句
+已掌握
+分钟
+一
+新词
+连上电脑后，在电脑上看片时收藏的生词和句子就能在这里复习。
+连不上电脑，显示的是这台设备存下的内容；复习记录稍后再同步。
+该复习了
+移除
+已在生词本 · 移除
+卡片
+听写
+复习都完成了
+复习方式
+今天没有要复习的生词
+看片时点字幕里的词，就能加进生词本
+开始
+六
+收藏的句子
+连续学习
+学习时长
+日
+四
+学习
+今
+二
+生词本
+三
+这周
+所有设备合计
+朗读单词
+看片时收藏的句子会出现在这里
+它会从所有设备的收藏里移除。
+移除这句？
+看懂用相机读取电脑上显示的二维码，与电脑配对。
+看懂通过局域网连接你电脑上的看懂，以及你添加的 NAS 和服务器，列出并下载你的影片。
+看懂只读取里面的文件，密码保存在手机的安全存储里。
+添加 NAS 或网盘
+返回
+继续
+每条河都始于高山上的一股细流。
+水往低处流，沿途裹挟起泥沙和石块。
+这些颗粒就像砂纸一样打磨着河床。
+数千年间，河道被切割得越来越深。
+陡峭的 V 形谷就是这样形成的。
+到了下游，地势变缓，河流也慢了下来。
+它不再向下切割，而是开始左右摆动。
+这些大幅度的弯道被称为河曲。
+粘贴一个链接，看懂下载视频、识别原声、逐句翻译。点字幕里的词就能查，听不懂的句子一键重听。
+看原片，字幕跟着你的语言走。
+德语
+英语
+西班牙语
+法语
+日语
+韩语
+没选的语言也能自动识别，只是第一次会多花点时间。
+你常看哪些语言？
+还没装电脑版？到 github.com/yldm-tech/Kando 下载，macOS、Linux、Windows 都有。
+下载、识别、翻译都交给电脑上的看懂，手机只用来看和学。
+连上你的电脑
+跳过
+先跳过
+先跳过
+开始使用
+字幕翻译成
+另一种之后也可以在设置里添加。
+两者都用
+带字幕的影片来自电脑，其余直接从 NAS 播放。
+电脑上的看懂
+电脑生成字幕，手机播放和学习；电脑打开“经云存储同步”后，出门在外也能用。
+NAS 或网盘
+SMB、SFTP 或 WebDAV（如 Nextcloud、坚果云），手机直接播放，但没有字幕：字幕需要电脑上的看懂。
+你的影片在哪里？
+地址
+192.168.1.20:47123
+配对码
+电脑上显示的是这些字母吗？
+配对
+正在连接…
+不在电脑所在的网络，正在经云存储配对…
+继续
+请按电脑上显示的格式输入地址，例如 192.168.1.20:47123。
+无法打开相机。请在“设置”中允许看懂使用相机，或手动输入地址和配对码。
+这个配对码已过期，请在电脑上换一个新的。
+这个配对码已经用过了，请在电脑上换一个新的。
+配对没有完成，请重试。
+这台电脑的证书与配对链接中的不一致。
+请在电脑上打开“设置 › 手机同步”：只有这一页开着时才能配对。
+照片里没找到二维码。请靠近一点，把整个二维码拍进去。
+这不是看懂的配对二维码。
+没能经云存储配对。请确认电脑上的看懂开着、云存储能用，再换一个新代码重试。
+尝试次数太多，请稍等一分钟再试。
+这不是电脑上显示的配对码。
+打开设置
+扫描二维码
+正在读取二维码…
+输入那里显示的地址和配对码
+用这台手机扫描那里显示的二维码
+在电脑上打开看懂
+设置 › 手机同步
+配对步骤
+与电脑配对
+只听声音
+画面已关，锁屏后也会继续播放
+不显示画面，适合通勤时练听力。
+在能连上电脑时打开一次这部影片，就能收藏它的句子。
+这个视频无法在这部手机上播放。
+单句循环
+关闭
+字幕时间
+提前
+推后
+字幕比声音早就往后调，晚就往前调。只对这部片生效。
+解释
+正在回答…
+追问
+追问这句
+追问这句…
+拆解
+意思
+展开：语气、相关表达
+只依据这句和之前的内容
+相关表达
+存这句到笔记
+已在笔记里 · 会进入复习
+解释这一句
+语气
+关于这句译文
+导出字幕
+你改过
+跟读模式
+跟读：读一遍，再点播放
+每句播完自动暂停，读一遍再继续。
+已模糊的一行，轻点显示
+轻点模糊的那行显示
+点黄色的词查释义
+原声
+电脑
+时长
+资料库
+来源
+翻译
+正在播放影片
+字幕列表
+循环
+双语
+遮挡
+仅原文
+双语
+遮挡
+原文
+译文
+仅译文
+下一句
+这部影片没有字幕。
+笔记已删除
+先写点什么
+比如：这里的 picks up 不是“捡起”
+保存
+笔记已保存
+点句子下面的「收藏」，或在上面记一笔。
+画面上也显示字幕
+竖屏时默认只在下方卡片显示。
+播放器内容
+按时间把字幕平均切成几段，点一段就跳过去。
+暂停
+画中画
+暂时无法开启画中画
+播放
+播放位置
+上一句
+摘自你看过的台词 · 这部影片的电脑已不再配对，未作总结
+从头看
+前情提要
+重听
+重听这句
+收藏
+已收藏
+已收藏这一句
+播放设置
+定时停止
+这集完
+这句完
+定时停止：这句播完了
+关
+定时停止：已暂停
+这集完停止
+这句完停止
+播放速度
+这部影片的电脑已不再与这部手机配对。
+字幕
+AI
+发音
+这部片里查过的词。点 + 加进生词本。
+没记住 · 明天
+今天的复习完成了
+结束复习
+想想它在这句里的意思，再点一下翻面
+想想这句的意思，再点一下翻面
+这句还没有译文
+这个词还没有释义
+看答案
+复习
+存到这台设备上的影片都还在，离线也能播放。
+以后再说
+信息
+字幕
+笔记
+片段
+已取消收藏
+在这句里
+由电脑上的 AI 服务解释
+正在下载影片
+关于
+外观
+深色
+浅色
+跟随系统
+处理的电脑
+离线 · 链接先在手机上排队，等它回来
+在线 · 下载、转录、翻译都在这里
+电脑
+两条都留
+释义
+笔记
+原文
+其他设备
+这台手机
+这台平板
+译文
+用这个
+同步冲突
+两台设备改了同一处，留下一个。
+没有冲突了
+所有设备上的内容都一致。
+两台设备改了同一句译文或同一条笔记时，在这里选择保留哪一个。单词、收藏的句子和进度会自动合并。
+每日目标
+重新查看引导
+界面语言
+跟随系统
+FSL-1.1 许可
+未连接电脑
+离线影片
+还没有存到本机的影片。
+已存到本机
+未完成的下载
+离线影片占用
+连接电脑
+连接另一台电脑
+复习提醒
+键盘快捷键
+接上外接键盘时可用。
+接上外接键盘时可用。按住 ⌘ 可在屏幕上查看。
+外接键盘
+源代码
+字幕样式
+字幕
+同步
+翻译成
+字幕会翻译成这种语言。改了以后，连着的电脑也会按它翻译。
+这台设备
+这台手机
+这台平板
+语
+文
+设置
+版本
+桌面小组件
+锁屏小组件
+添加视频
+AI 解释这一句
+前往
+播放
+、
+上一句 / 下一句
+单句循环
+下一种字幕模式
+播放 / 暂停
+重听这一句
+收藏这一句
+搜索影片和台词
+空格
+切换字幕：双语 / 原文 / 译文 / 遮挡
+画面底部
+原文颜色
+青色
+特大
+大
+逐词标注
+注音和下划线，按电脑上的设置
+中
+粉色
+位置
+字幕预览
+The river carved this valley over a million years.
+这条河用了一百万年刻出这道山谷。
+字号
+特大
+大
+中
+小
+小
+画面顶部
+白色
+黄色
+看片时查过并收藏的生词会出现在这里
+它会从所有设备的生词本里移除。
+继续看
+看到一半的影片，以及停下时的那句台词。
+看懂 继续看
+待复习
+没有看到一半的影片
+看到一半的影片会显示在这里。
+连续学习
+连续观看的天数，以及等待复习的内容。
+看懂 连续学习
+轻点开始复习
+在能连上电脑时打开一次这部影片，就能把它的词加入生词本。
+正在播放
+收起播放器
+全屏
+退出全屏
+切换到上下布局
+下一部
+上一部
+生词
+加入生词本
+已在生词本 · 移除
+在字幕里点过的词会出现在这里，可以加入生词本。
+译文不对？改一下
+改译文
+取消
+保存
+原文
+你的译文
+同时加进术语表
+以后翻译这部片里的同一个词，都按你的写法
+原文里的词
+照台词里的写法
+译法
+你的译法
+改好的译文会同步到电脑，电脑上也能看到。
+已改好，同步到电脑
+已改好，并加进术语表 · 同步到电脑
+已改好，但术语没能加进电脑的术语表，连上电脑后再试一次
+现在改不了这句
+术语表
+在电脑上管理
+这部片还没有术语。改译文时可以顺手加进来。
+已锁定
+接下来
+立即播放
+取消
+自动播放下一部
+一部播完后，接着播放同一课程或列表里已在手机上的下一部。
+循环播放
+播完后从头再播一遍。睡眠定时器选“这集完”时仍会停下。
+NAS 与服务器
+添加 NAS 或服务器
+看懂只读取这些位置，从不在上面写入、移动或删除任何东西。它们的密码保存在这台手机的安全存储里，下载的影片不用电脑也能播放。
+NAS
+编辑来源
+SMB
+SFTP
+WebDAV
+类型
+名称
+家里的 NAS
+服务器
+共享
+留空则从服务器的共享里选
+文件夹
+共享里的文件夹，留空为共享的顶层
+绝对路径或主目录下的路径，留空为主目录
+地址下的文件夹，可留空
+用户名
+对所有人开放的共享填 guest
+密码
+已保存，留空则不变
+私钥
+粘贴私钥的 PEM 文本
+私钥密码
+端口
+域
+可不填，常为 WORKGROUP
+地址
+这台 NAS 不支持签名
+用于较老的 NAS，或对访客开放的共享
+不签名时，这台手机和 NAS 之间网络上的设备可以篡改看懂读到的内容。除非 NAS 拒绝签名的连接，否则不要打开。
+SMB 无法证明连上的是哪台服务器，所以只在你信任的网络里添加 SMB 来源，也不要和别的账号共用这个密码。
+这个地址不加密，密码会以明文在网络上传送。只在你信任的网络里使用；服务器支持的话，改用 https://。
+服务器密钥
+证书
+首次连接时询问
+填写服务器。
+端口是 1 到 65535 之间的数字。
+填写用户名。
+填写密码或私钥，或两者都填。
+填写共享名称，不带斜杠。
+文件夹在共享里面：请填写共享，或者把文件夹留空。
+地址以 https:// 或 http:// 开头，不含用户名、密码或查询参数。
+测试连接
+正在连接…
+连接成功
+已连接，但服务器没有给这个用户列出任何共享。
+服务器拒绝了用户名、密码或私钥。
+这个用户打不开该文件夹。
+服务器上没有这个文件夹。
+文件夹不能用“..”跳到起点之上。
+读不了私钥。检查私钥和私钥密码。
+服务器没有给消息签名，而看懂要求签名。如果这台 NAS 不支持签名，或者共享对访客开放，请打开「这台 NAS 不支持签名」。
+服务器的密钥或证书未被信任，或者变了。编辑这个来源并测试连接，就能看到它。
+看懂没有访问局域网的权限。请在这台手机的设置里允许。
+这个来源已被移除。
+连接失败。
+未连接：服务器的密钥或证书未被信任。
+信任
+替换密钥
+替换证书
+保存
+正在保存…
+无法保存这个来源。
+这台手机没有保存密码的安全存储，看懂无法保存这个密码，只能添加对访客开放的共享。
+移除来源
+它的密码会被忘掉。从它下载的影片留在这台手机上，服务器上的东西一样也不会删。
+移除
+正在读取…
+这里没有文件夹或视频
+重试
+编辑来源
+打开设置
+使用情况统计
+匿名，不含标题、链接、字幕或单词。
+`)
 
-// textsZhHant are the messages without arguments in zh-Hant.
-var textsZhHant = i18n.NewTexts(""+
-	"頻道"+
-	"傳到"+
-	"影片、頻道或播放清單的連結"+
-	"貼上 YouTube、嗶哩嗶哩等連結"+
-	"這不是網路影片的連結。"+
-	"貼上"+
-	"看懂只接收影片連結，請改為分享影片的連結。"+
-	"儲存"+
-	"720P"+
-	"最高畫質"+
-	"預設"+
-	"傳送"+
-	"原文字幕"+
-	"用上傳者的字幕"+
-	"人工字幕最準，直接拿來翻譯"+
-	"電腦辨識"+
-	"新增影片"+
-	"看懂"+
-	"取消"+
-	"好"+
-	"重試"+
-	"連線方式"+
-	"同一 Wi-Fi · 直接連線，進度即時"+
-	"在同一網路時手機直接連電腦；不在一起時，連結和進度經雲端儲存空間中轉，幾秒到幾分鐘同步一次。"+
-	"離線 · 連結先在手機上排隊"+
-	"經雲端儲存空間 · 一兩分鐘更新一次"+
-	"翻譯時參考上下文"+
-	"讓模型參考前面幾句，譯得更連貫"+
-	"請確認電腦已開機並開啟了手機同步，然後再試一次。"+
-	"下載、轉錄、翻譯都在電腦上的看懂裡完成。手機只負責傳連結、看片和學習——不用下載模型，也不耗電。"+
-	"離線"+
-	"電腦上的設定"+
-	"在線"+
-	"這台裝置只能檢視這台電腦的設定。"+
-	"新連結傳到哪台電腦"+
-	"翻譯服務"+
-	"未設定"+
-	"AI 服務和金鑰保存在電腦上，請在電腦上的看懂裡更改。"+
-	"儲存空間狀態"+
-	"無法存取儲存桶"+
-	"空間已滿"+
-	"存取金鑰失效"+
-	"儲存桶不存在"+
-	"電腦處理好的影片和字幕會上傳到雲端儲存空間，手機不在電腦的網路裡時從那裡讀取。"+
-	"正常"+
-	"連不上"+
-	"已同步"+
-	"把這台電腦上的看懂更新到新版本，就能在這裡檢視和更改它的翻譯設定。"+
-	"連上這台電腦後顯示。"+
-	"重新配對"+
-	"取消配對"+
-	"從它下載的影片仍會留在這支手機上。"+
-	"這台裝置播放不了這句。"+
-	"核對"+
-	"想聽幾遍都行，然後把聽到的寫下來"+
-	"聽到的內容"+
-	"把這部影片存到這台裝置上，就能聽寫它的台詞。"+
-	"在這裡寫下聽到的內容"+
-	"播放這句"+
-	"停止"+
-	"聽寫這句"+
-	"Anki 卡片"+
-	"供 Anki「檔案 › 匯入」讀取：正面是生詞，其餘在背面"+
-	"CSV 表格"+
-	"每列一個生詞，可用試算表軟體和 Notion 開啟"+
-	"格式"+
-	"純文字（Tab 分隔）"+
-	"可匯入 Quizlet 和大多數單字卡 App"+
-	"匯出生詞本"+
-	"把收藏的句子也匯出"+
-	"帶上原句"+
-	"帶上原句的譯文"+
-	"取消下載"+
-	"從本機刪除離線檔案"+
-	"從本機刪除儲存的台詞"+
-	"從本機移除"+
-	"刪除"+
-	"存到本機離線看"+
-	"已存到本機"+
-	"電腦上已經沒有這部影片了。"+
-	"資訊"+
-	"語言"+
-	"時長"+
-	"資料庫"+
-	"大小"+
-	"來源"+
-	"手機空間不足。"+
-	"離線"+
-	"暫停"+
-	"播放"+
-	"看台詞"+
-	"沒能從雲端儲存空間讀到，過一會兒再試。"+
-	"繼續下載"+
-	"下載中斷了。能連上電腦時再繼續。"+
-	"請重新與電腦配對後再下載。"+
-	"全部影片"+
-	"全部資料庫"+
-	"繼續看"+
-	"還沒有可以播放的影片"+
-	"資料庫"+
-	"已鎖定"+
-	"密碼"+
-	"取消"+
-	"解鎖"+
-	"密碼不正確，請重試。"+
-	"密碼錯誤次數過多，請一分鐘後再試。"+
-	"無法解鎖，請確認電腦在線後再試。"+
-	"還沒裝電腦版？"+
-	"這個來源下還沒有影片"+
-	"連接電腦"+
-	"從頭看"+
-	"搜尋結果"+
-	"存到本機離線看"+
-	"搜尋影片和台詞"+
-	"來源"+
-	"全部"+
-	"嗶哩嗶哩"+
-	"本機檔案"+
-	"其他網站"+
-	"YouTube"+
-	"連續學習"+
-	"今天看了"+
-	"生詞"+
-	"電腦處理好的新影片傳不上來。替雲端儲存空間擴充容量，或在電腦上刪掉舊影片。"+
-	"雲端儲存空間滿了"+
-	"在電腦的「設定 › 帳號與上傳」裡重新填寫金鑰。已經存到本機的影片照常能看。"+
-	"讀不到你的儲存空間：存取金鑰失效了"+
-	"自動下載新影片"+
-	"頻道"+
-	"合集"+
-	"完成"+
-	"沒有新影片。有新影片時會在這裡等你。"+
-	"沒有新影片。有新影片時會自動加入任務。"+
-	"播放清單"+
-	"UP 主"+
-	"全部加入任務"+
-	"訂閱"+
-	"新增"+
-	"新增訂閱"+
-	"片庫"+
-	"下載、辨識、翻譯都在電腦上的看懂裡完成。連上以後，電腦上的片庫會出現在這裡，手機傳的連結也會交給它處理。"+
-	"還沒連上電腦"+
-	"取消訂閱"+
-	"學習台詞"+
-	"把台詞存到手機"+
-	"已存台詞"+
-	"僅字幕"+
-	"生成中"+
-	"下載影片"+
-	"匯出字幕"+
-	"重新翻譯"+
-	"從片庫刪除"+
-	"沒有任務。點 + 把影片連結傳給電腦。"+
-	"待複習"+
-	"已全部看完"+
-	"取消任務"+
-	"取消任務"+
-	"已取消"+
-	"正在連線…"+
-	"已完成"+
-	"電腦上的 AI 服務暫時無法使用"+
-	"這部影片有年齡限制"+
-	"這個連結不是影片"+
-	"電腦讀不到瀏覽器的登入資訊"+
-	"這部影片有版權保護，無法下載"+
-	"網站要登入後才顯示這部影片"+
-	"連不上這個網站"+
-	"網站要求登入"+
-	"電腦上的登入已過期"+
-	"這部影片僅限會員觀看"+
-	"網路中斷了"+
-	"影片裡沒聽到人聲"+
-	"處理失敗"+
-	"網站改版了，電腦上的下載元件需要更新"+
-	"這是私人影片"+
-	"網站暫時限制了下載"+
-	"上傳者限制了地區"+
-	"電腦上的看懂還有設定沒完成"+
-	"翻譯失敗"+
-	"看懂無法從這個網站下載"+
-	"失敗"+
-	"已在電腦上處理，重試"+
-	"移除"+
-	"閒置"+
-	"不取消"+
-	"電腦認不出這是影片連結。"+
-	"離線"+
-	"電腦離線。新連結會先排在這裡，電腦上線後自動處理。"+
-	"電腦離線。新連結先存在雲端儲存空間裡，電腦上線後自動開始。"+
-	"換個連結"+
-	"已在電腦上重新登入，重試"+
-	"等電腦"+
-	"經儲存空間"+
-	"無法連線到雲端儲存空間。檢查網路。"+
-	"雲端儲存空間沒有正常回應，手機稍後會再試。"+
-	"這台電腦上的看懂版本太舊，無法接收連結。請更新它。"+
-	"線上"+
-	"打開"+
-	"暫停"+
-	"已暫停"+
-	"移除"+
-	"可能過一會兒就好，稍後重試。"+
-	"繼續"+
-	"處理中"+
-	"完成"+
-	"下載"+
-	"略過"+
-	"轉錄"+
-	"翻譯"+
-	"任務"+
-	"連上電腦後就能把連結傳給它"+
-	"在電腦上更新並重試"+
-	"排隊中"+
-	"回到影片"+
-	"連接電腦"+
-	"看片時點字幕裡的詞，就會加到這裡。"+
-	"匯出並分享"+
-	"無法匯出生詞"+
-	"匯出"+
-	"五"+
-	"今天的目標完成了"+
-	"小時"+
-	"在這句裡"+
-	"在影片裡播放這句"+
-	"已掌握"+
-	"分鐘"+
-	"一"+
-	"新詞"+
-	"連上電腦後，在電腦上看片時收藏的生詞和句子就能在這裡複習。"+
-	"連不上電腦，顯示的是這台裝置存下的內容；複習紀錄稍後再同步。"+
-	"該複習了"+
-	"移除"+
-	"已在生詞本 · 移除"+
-	"卡片"+
-	"聽寫"+
-	"複習都完成了"+
-	"複習方式"+
-	"今天沒有要複習的生詞"+
-	"看片時點字幕裡的詞，就能加進生詞本"+
-	"開始"+
-	"六"+
-	"收藏的句子"+
-	"連續學習"+
-	"學習時長"+
-	"日"+
-	"四"+
-	"學習"+
-	"今"+
-	"二"+
-	"生詞本"+
-	"三"+
-	"這週"+
-	"所有裝置合計"+
-	"朗讀單字"+
-	"看片時收藏的句子會出現在這裡"+
-	"它會從所有裝置的收藏裡移除。"+
-	"移除這句？"+
-	"看懂使用相機讀取電腦上顯示的 QR 碼，與電腦配對。"+
-	"看懂透過區域網路連線到你電腦上的看懂，以及你新增的 NAS 和伺服器，列出並下載你的影片。"+
-	"看懂只讀取裡面的檔案，密碼儲存在手機的安全儲存區裡。"+
-	"新增 NAS 或雲端硬碟"+
-	"返回"+
-	"繼續"+
-	"每條河都始於高山上的一股細流。"+
-	"水往低處流，沿途裹挾起泥沙和石塊。"+
-	"這些顆粒就像砂紙一樣打磨著河床。"+
-	"數千年間，河道被切割得越來越深。"+
-	"陡峭的 V 形谷就是這樣形成的。"+
-	"到了下游，地勢變緩，河流也慢了下來。"+
-	"它不再向下切割，而是開始左右擺動。"+
-	"這些大幅度的彎道被稱為河曲。"+
-	"貼上一個連結，看懂下載影片、辨識原聲、逐句翻譯。點字幕裡的詞就能查，聽不懂的句子一鍵重聽。"+
-	"看原片，字幕跟著你的語言走。"+
-	"德語"+
-	"英語"+
-	"西班牙語"+
-	"法語"+
-	"日語"+
-	"韓語"+
-	"沒選的語言也能自動辨識，只是第一次會多花點時間。"+
-	"你常看哪些語言？"+
-	"還沒裝電腦版？到 github.com/yldm-tech/Kando 下載，macOS、Linux、Windows 都有。"+
-	"下載、辨識、翻譯都交給電腦上的看懂，手機只用來看和學。"+
-	"連上你的電腦"+
-	"略過"+
-	"先略過"+
-	"先略過"+
-	"開始使用"+
-	"字幕翻譯成"+
-	"另一種之後也可以在設定裡新增。"+
-	"兩者都用"+
-	"有字幕的影片來自電腦，其餘直接從 NAS 播放。"+
-	"電腦上的看懂"+
-	"電腦產生字幕，手機播放和學習；電腦開啟「經雲端儲存空間同步」後，出門在外也能用。"+
-	"NAS 或雲端硬碟"+
-	"SMB、SFTP 或 WebDAV（如 Nextcloud），手機直接播放，但沒有字幕：字幕需要電腦上的看懂。"+
-	"你的影片在哪裡？"+
-	"位址"+
-	"192.168.1.20:47123"+
-	"配對碼"+
-	"電腦上顯示的是這些字母嗎？"+
-	"配對"+
-	"正在連線…"+
-	"不在電腦所在的網路，正在經雲端儲存空間配對…"+
-	"繼續"+
-	"請依電腦上顯示的格式輸入位址，例如 192.168.1.20:47123。"+
-	"無法開啟相機。請在「設定」中允許看懂使用相機，或手動輸入位址和配對碼。"+
-	"這個配對碼已過期，請在電腦上換一個新的。"+
-	"這個配對碼已經用過了，請在電腦上換一個新的。"+
-	"配對沒有完成，請重試。"+
-	"這台電腦的憑證與配對連結中的不一致。"+
-	"請在電腦上開啟「設定 › 手機同步」：只有這一頁開著時才能配對。"+
-	"照片中找不到 QR 碼。請靠近一點，把整個 QR 碼拍進去。"+
-	"這不是看懂的配對 QR 碼。"+
-	"無法經雲端儲存空間配對。請確認電腦上的看懂已開啟、雲端儲存空間可用，再換一個新代碼重試。"+
-	"嘗試次數太多，請稍等一分鐘再試。"+
-	"這不是電腦上顯示的配對碼。"+
-	"開啟設定"+
-	"掃描 QR 碼"+
-	"正在讀取 QR 碼…"+
-	"輸入那裡顯示的位址和配對碼"+
-	"用這支手機掃描那裡顯示的 QR 碼"+
-	"在電腦上開啟看懂"+
-	"設定 › 手機同步"+
-	"配對步驟"+
-	"與電腦配對"+
-	"只聽聲音"+
-	"畫面已關，鎖定螢幕後也會繼續播放"+
-	"不顯示畫面，適合通勤時練聽力。"+
-	"在能連上電腦時打開一次這部影片，就能收藏它的句子。"+
-	"這個影片無法在這支手機上播放。"+
-	"單句循環"+
-	"關閉"+
-	"字幕時間"+
-	"提前"+
-	"延後"+
-	"字幕比聲音早就往後調，晚就往前調。只對這部片生效。"+
-	"解釋"+
-	"正在回答…"+
-	"追問"+
-	"追問這句"+
-	"追問這句…"+
-	"拆解"+
-	"意思"+
-	"展開：語氣、相關表達"+
-	"只依據這句和之前的內容"+
-	"相關表達"+
-	"存這句到筆記"+
-	"已在筆記裡 · 會進入複習"+
-	"解釋這一句"+
-	"語氣"+
-	"關於這句譯文"+
-	"匯出字幕"+
-	"你改過"+
-	"跟讀模式"+
-	"跟讀：讀一遍，再點播放"+
-	"每句播完自動暫停，讀一遍再繼續。"+
-	"已模糊的一行，輕點顯示"+
-	"輕點模糊的那行顯示"+
-	"點黃色的詞查釋義"+
-	"原聲"+
-	"電腦"+
-	"時長"+
-	"資料庫"+
-	"來源"+
-	"翻譯"+
-	"正在播放影片"+
-	"字幕列表"+
-	"循環"+
-	"雙語"+
-	"遮擋"+
-	"僅原文"+
-	"雙語"+
-	"遮擋"+
-	"原文"+
-	"譯文"+
-	"僅譯文"+
-	"下一句"+
-	"這部影片沒有字幕。"+
-	"筆記已刪除"+
-	"先寫點什麼"+
-	"比如：這裡的 picks up 不是「撿起」"+
-	"儲存"+
-	"筆記已儲存"+
-	"點句子下面的「收藏」，或在上面記一筆。"+
-	"畫面上也顯示字幕"+
-	"直向時預設只在下方卡片顯示。"+
-	"播放器內容"+
-	"按時間把字幕平均切成幾段，點一段就跳過去。"+
-	"暫停"+
-	"子母畫面"+
-	"暫時無法開啟子母畫面"+
-	"播放"+
-	"播放位置"+
-	"上一句"+
-	"摘自你看過的台詞 · 這部影片的電腦已不再配對，未作總結"+
-	"從頭看"+
-	"前情提要"+
-	"重聽"+
-	"重聽這句"+
-	"收藏"+
-	"已收藏"+
-	"已收藏這一句"+
-	"播放設定"+
-	"定時停止"+
-	"這集完"+
-	"這句完"+
-	"定時停止：這句播完了"+
-	"關"+
-	"定時停止：已暫停"+
-	"這集完停止"+
-	"這句完停止"+
-	"播放速度"+
-	"這部影片的電腦已不再與這支手機配對。"+
-	"字幕"+
-	"AI"+
-	"發音"+
-	"這部片裡查過的詞。點 + 加進生詞本。"+
-	"沒記住 · 明天"+
-	"今天的複習完成了"+
-	"結束複習"+
-	"想想它在這句裡的意思，再點一下翻面"+
-	"想想這句的意思，再點一下翻面"+
-	"這句還沒有譯文"+
-	"這個詞還沒有釋義"+
-	"看答案"+
-	"複習"+
-	"存到這台裝置上的影片都還在，離線也能播放。"+
-	"以後再說"+
-	"資訊"+
-	"字幕"+
-	"筆記"+
-	"片段"+
-	"已取消收藏"+
-	"在這句裡"+
-	"由電腦上的 AI 服務解釋"+
-	"正在下載影片"+
-	"關於"+
-	"外觀"+
-	"深色"+
-	"淺色"+
-	"跟隨系統"+
-	"處理的電腦"+
-	"離線 · 連結先在手機上排隊，等它回來"+
-	"在線 · 下載、轉錄、翻譯都在這裡"+
-	"電腦"+
-	"兩條都留"+
-	"釋義"+
-	"筆記"+
-	"原文"+
-	"其他裝置"+
-	"這台手機"+
-	"這台平板"+
-	"譯文"+
-	"用這個"+
-	"同步衝突"+
-	"兩台裝置改了同一處，留下一個。"+
-	"沒有衝突了"+
-	"所有裝置上的內容都一致。"+
-	"兩台裝置改了同一句譯文或同一則筆記時，在這裡選擇保留哪一個。單字、收藏的句子和進度會自動合併。"+
-	"每日目標"+
-	"重新查看引導"+
-	"介面語言"+
-	"跟隨系統"+
-	"FSL-1.1 授權"+
-	"未連接電腦"+
-	"離線影片"+
-	"還沒有存到本機的影片。"+
-	"已存到本機"+
-	"未完成的下載"+
-	"離線影片佔用"+
-	"連接電腦"+
-	"連接另一台電腦"+
-	"複習提醒"+
-	"鍵盤快速鍵"+
-	"接上外接鍵盤時可用。"+
-	"接上外接鍵盤時可用。按住 ⌘ 可在螢幕上查看。"+
-	"外接鍵盤"+
-	"原始碼"+
-	"字幕樣式"+
-	"字幕"+
-	"同步"+
-	"翻譯成"+
-	"字幕會翻譯成這種語言。改了以後，連著的電腦也會按它翻譯。"+
-	"這台裝置"+
-	"這台手機"+
-	"這台平板"+
-	"語"+
-	"文"+
-	"設定"+
-	"版本"+
-	"桌面小工具"+
-	"鎖定畫面小工具"+
-	"新增影片"+
-	"AI 解釋這一句"+
-	"前往"+
-	"播放"+
-	"、"+
-	"上一句 / 下一句"+
-	"單句循環"+
-	"下一種字幕模式"+
-	"播放 / 暫停"+
-	"重聽這一句"+
-	"收藏這一句"+
-	"搜尋影片和台詞"+
-	"空白鍵"+
-	"切換字幕：雙語 / 原文 / 譯文 / 遮擋"+
-	"畫面底部"+
-	"原文顏色"+
-	"青色"+
-	"特大"+
-	"大"+
-	"逐詞標注"+
-	"注音和底線，依電腦上的設定"+
-	"中"+
-	"粉色"+
-	"位置"+
-	"字幕預覽"+
-	"The river carved this valley over a million years."+
-	"這條河用了一百萬年刻出這道山谷。"+
-	"字號"+
-	"特大"+
-	"大"+
-	"中"+
-	"小"+
-	"小"+
-	"畫面頂部"+
-	"白色"+
-	"黃色"+
-	"看片時查過並收藏的生詞會出現在這裡"+
-	"它會從所有裝置的生詞本裡移除。"+
-	"繼續看"+
-	"看到一半的影片，以及停下時的那句台詞。"+
-	"看懂 繼續看"+
-	"待複習"+
-	"沒有看到一半的影片"+
-	"看到一半的影片會顯示在這裡。"+
-	"連續學習"+
-	"連續觀看的天數，以及等待複習的內容。"+
-	"看懂 連續學習"+
-	"輕點開始複習"+
-	"在能連上電腦時打開一次這部影片，就能把它的詞加入生詞本。"+
-	"正在播放"+
-	"收起播放器"+
-	"全螢幕"+
-	"結束全螢幕"+
-	"切換到上下佈局"+
-	"下一部"+
-	"上一部"+
-	"生詞"+
-	"加入生詞本"+
-	"已在生詞本 · 移除"+
-	"在字幕裡點過的詞會出現在這裡，可以加入生詞本。"+
-	"譯文不對？改一下"+
-	"改譯文"+
-	"取消"+
-	"儲存"+
-	"原文"+
-	"你的譯文"+
-	"同時加進術語表"+
-	"以後翻譯這部片裡的同一個詞，都按你的寫法"+
-	"原文裡的詞"+
-	"照台詞裡的寫法"+
-	"譯法"+
-	"你的譯法"+
-	"改好的譯文會同步到電腦，電腦上也看得到。"+
-	"已改好，同步到電腦"+
-	"已改好，並加進術語表 · 同步到電腦"+
-	"已改好，但術語沒能加進電腦的術語表，連上電腦後再試一次"+
-	"現在改不了這句"+
-	"術語表"+
-	"在電腦上管理"+
-	"這部片還沒有術語。改譯文時可以順手加進來。"+
-	"已鎖定"+
-	"接下來"+
-	"立即播放"+
-	"取消"+
-	"自動播放下一部"+
-	"一部播完後，接著播放同一課程或清單裡已在手機上的下一部。"+
-	"循環播放"+
-	"播完後從頭再播一遍。睡眠定時器選「這集完」時仍會停下。"+
-	"NAS 與伺服器"+
-	"新增 NAS 或伺服器"+
-	"看懂只讀取這些位置，從不在上面寫入、移動或刪除任何東西。它們的密碼儲存在這支手機的安全儲存區裡，下載的影片不用電腦也能播放。"+
-	"NAS"+
-	"編輯來源"+
-	"SMB"+
-	"SFTP"+
-	"WebDAV"+
-	"類型"+
-	"名稱"+
-	"家裡的 NAS"+
-	"伺服器"+
-	"共用"+
-	"留空則從伺服器的共用資料夾裡選"+
-	"資料夾"+
-	"共用裡的資料夾，留空為共用的最上層"+
-	"絕對路徑或家目錄下的路徑，留空為家目錄"+
-	"位址下的資料夾，可留空"+
-	"使用者名稱"+
-	"對所有人開放的共用填 guest"+
-	"密碼"+
-	"已儲存，留空則不變"+
-	"私密金鑰"+
-	"貼上金鑰的 PEM 文字"+
-	"金鑰密碼"+
-	"連接埠"+
-	"網域"+
-	"可不填，常為 WORKGROUP"+
-	"位址"+
-	"這台 NAS 不支援簽署"+
-	"用於較舊的 NAS，或對訪客開放的共用資料夾"+
-	"不簽署時，這支手機和 NAS 之間網路上的裝置可以竄改看懂讀到的內容。除非 NAS 拒絕簽署的連線，否則不要開啟。"+
-	"SMB 無法證明連上的是哪台伺服器，所以只在你信任的網路裡新增 SMB 來源，也不要和別的帳號共用這個密碼。"+
-	"這個位址不加密，密碼會以明文在網路上傳送。只在你信任的網路裡使用；伺服器支援的話，改用 https://。"+
-	"伺服器金鑰"+
-	"憑證"+
-	"首次連線時詢問"+
-	"填寫伺服器。"+
-	"連接埠是 1 到 65535 之間的數字。"+
-	"填寫使用者名稱。"+
-	"填寫密碼或私密金鑰，或兩者都填。"+
-	"填寫共用名稱，不含斜線。"+
-	"資料夾在共用資料夾裡面：請填寫共用資料夾，或者把資料夾留空。"+
-	"位址以 https:// 或 http:// 開頭，不含使用者名稱、密碼或查詢參數。"+
-	"測試連線"+
-	"正在連線…"+
-	"連線成功"+
-	"已連線，但伺服器沒有為這個使用者列出任何共用資料夾。"+
-	"伺服器拒絕了使用者名稱、密碼或金鑰。"+
-	"這個使用者打不開該資料夾。"+
-	"伺服器上沒有這個資料夾。"+
-	"資料夾不能用「..」跳到起點之上。"+
-	"讀不了私密金鑰。檢查金鑰和金鑰密碼。"+
-	"伺服器沒有為訊息簽署，而看懂要求簽署。如果這台 NAS 不支援簽署，或者共用資料夾對訪客開放，請開啟「這台 NAS 不支援簽署」。"+
-	"伺服器的金鑰或憑證未被信任，或者變了。編輯這個來源並測試連線，就能看到它。"+
-	"看懂沒有存取區域網路的權限。請在這支手機的設定裡允許。"+
-	"這個來源已被移除。"+
-	"連線失敗。"+
-	"未連線：伺服器的金鑰或憑證未被信任。"+
-	"信任"+
-	"替換金鑰"+
-	"替換憑證"+
-	"儲存"+
-	"正在儲存…"+
-	"無法儲存這個來源。"+
-	"這支手機沒有儲存密碼的安全儲存區，看懂無法儲存這個密碼，只能新增對訪客開放的共用資料夾。"+
-	"移除來源"+
-	"它的密碼會被忘掉。從它下載的影片留在這支手機上，伺服器上的東西一樣也不會刪。"+
-	"移除"+
-	"正在讀取…"+
-	"這裡沒有資料夾或影片"+
-	"重試"+
-	"編輯來源"+
-	"打開設定"+
-	"使用情況統計"+
-	"匿名，不含標題、連結、字幕或單字。",
-	[]uint16{
-		6,
-		6,
-		39,
-		38,
-		33,
-		6,
-		63,
-		6,
-		4,
-		12,
-		6,
-		6,
-		12,
-		21,
-		39,
-		12,
-		12,
-		6,
-		6,
-		3,
-		6,
-		12,
-		43,
-		138,
-		37,
-		49,
-		24,
-		45,
-		72,
-		144,
-		6,
-		18,
-		6,
-		48,
-		27,
-		12,
-		9,
-		75,
-		18,
-		21,
-		12,
-		18,
-		18,
-		117,
-		6,
-		9,
-		9,
-		99,
-		30,
-		12,
-		12,
-		51,
-		33,
-		6,
-		48,
-		15,
-		66,
-		30,
-		12,
-		6,
-		12,
-		11,
-		73,
-		10,
-		59,
-		6,
-		25,
-		43,
-		15,
-		27,
-		12,
-		21,
-		12,
-		27,
-		30,
-		15,
-		6,
-		21,
-		15,
-		39,
-		6,
-		6,
-		6,
-		9,
-		6,
-		6,
-		21,
-		6,
-		6,
-		6,
-		9,
-		57,
-		12,
-		48,
-		39,
-		12,
-		15,
-		9,
-		30,
-		9,
-		9,
-		6,
-		6,
-		6,
-		30,
-		51,
-		48,
-		21,
-		30,
-		12,
-		9,
-		12,
-		21,
-		21,
-		6,
-		6,
-		12,
-		12,
-		12,
-		7,
-		12,
-		12,
-		6,
-		111,
-		24,
-		110,
-		51,
-		21,
-		6,
-		6,
-		6,
-		54,
-		57,
-		12,
-		6,
-		18,
-		6,
-		6,
-		12,
-		6,
-		156,
-		18,
-		12,
-		12,
-		21,
-		12,
-		9,
-		9,
-		12,
-		12,
-		12,
-		15,
-		51,
-		9,
-		15,
-		12,
-		12,
-		9,
-		15,
-		9,
-		40,
-		27,
-		24,
-		39,
-		42,
-		39,
-		21,
-		18,
-		27,
-		30,
-		15,
-		24,
-		12,
-		54,
-		18,
-		27,
-		24,
-		39,
-		12,
-		33,
-		6,
-		30,
-		6,
-		6,
-		9,
-		36,
-		6,
-		75,
-		87,
-		12,
-		36,
-		9,
-		15,
-		51,
-		63,
-		75,
-		6,
-		6,
-		6,
-		9,
-		6,
-		42,
-		6,
-		9,
-		6,
-		6,
-		6,
-		6,
-		6,
-		6,
-		39,
-		27,
-		9,
-		12,
-		12,
-		51,
-		15,
-		18,
-		6,
-		3,
-		24,
-		6,
-		12,
-		24,
-		9,
-		6,
-		3,
-		6,
-		87,
-		90,
-		12,
-		6,
-		25,
-		6,
-		6,
-		18,
-		12,
-		30,
-		51,
-		6,
-		3,
-		15,
-		12,
-		12,
-		3,
-		3,
-		6,
-		3,
-		3,
-		9,
-		3,
-		6,
-		18,
-		12,
-		42,
-		42,
-		15,
-		70,
-		125,
-		78,
-		26,
-		6,
-		6,
-		45,
-		51,
-		48,
-		48,
-		42,
-		54,
-		51,
-		42,
-		135,
-		42,
-		6,
-		6,
-		12,
-		6,
-		6,
-		6,
-		72,
-		24,
-		94,
-		81,
-		18,
-		6,
-		9,
-		9,
-		12,
-		15,
-		45,
-		12,
-		62,
-		18,
-		120,
-		19,
-		115,
-		24,
-		6,
-		18,
-		9,
-		39,
-		6,
-		15,
-		66,
-		6,
-		73,
-		105,
-		60,
-		66,
-		33,
-		54,
-		92,
-		74,
-		34,
-		132,
-		48,
-		39,
-		12,
-		13,
-		22,
-		39,
-		43,
-		24,
-		23,
-		12,
-		15,
-		12,
-		48,
-		45,
-		75,
-		45,
-		12,
-		6,
-		12,
-		6,
-		6,
-		75,
-		6,
-		15,
-		6,
-		12,
-		15,
-		6,
-		6,
-		30,
-		33,
-		12,
-		18,
-		34,
-		15,
-		6,
-		18,
-		12,
-		9,
-		12,
-		33,
-		48,
-		33,
-		27,
-		24,
-		6,
-		6,
-		6,
-		9,
-		6,
-		6,
-		18,
-		12,
-		6,
-		6,
-		6,
-		9,
-		6,
-		6,
-		6,
-		6,
-		9,
-		9,
-		27,
-		15,
-		15,
-		46,
-		6,
-		15,
-		57,
-		24,
-		42,
-		15,
-		63,
-		6,
-		12,
-		30,
-		6,
-		12,
-		9,
-		79,
-		9,
-		12,
-		6,
-		12,
-		6,
-		9,
-		18,
-		12,
-		12,
-		9,
-		9,
-		30,
-		3,
-		24,
-		15,
-		15,
-		12,
-		54,
-		6,
-		2,
-		6,
-		51,
-		19,
-		24,
-		12,
-		51,
-		42,
-		21,
-		24,
-		9,
-		6,
-		63,
-		12,
-		6,
-		6,
-		6,
-		6,
-		15,
-		12,
-		31,
-		18,
-		6,
-		6,
-		6,
-		6,
-		12,
-		15,
-		52,
-		46,
-		6,
-		12,
-		6,
-		6,
-		6,
-		12,
-		12,
-		12,
-		6,
-		9,
-		12,
-		45,
-		15,
-		36,
-		141,
-		12,
-		18,
-		12,
-		12,
-		14,
-		15,
-		12,
-		33,
-		15,
-		18,
-		18,
-		12,
-		21,
-		12,
-		15,
-		30,
-		65,
-		12,
-		9,
-		12,
-		6,
-		6,
-		9,
-		84,
-		12,
-		12,
-		12,
-		3,
-		3,
-		6,
-		6,
-		15,
-		21,
-		12,
-		18,
-		6,
-		6,
-		3,
-		21,
-		12,
-		21,
-		15,
-		15,
-		15,
-		21,
-		9,
-		48,
-		12,
-		12,
-		6,
-		6,
-		3,
-		12,
-		39,
-		3,
-		6,
-		6,
-		12,
-		50,
-		48,
-		6,
-		6,
-		3,
-		3,
-		3,
-		3,
-		12,
-		6,
-		6,
-		51,
-		45,
-		9,
-		57,
-		16,
-		9,
-		27,
-		42,
-		12,
-		54,
-		19,
-		18,
-		84,
-		12,
-		15,
-		9,
-		15,
-		21,
-		9,
-		9,
-		6,
-		15,
-		25,
-		69,
-		24,
-		9,
-		6,
-		6,
-		6,
-		12,
-		21,
-		60,
-		15,
-		21,
-		6,
-		12,
-		60,
-		27,
-		49,
-		81,
-		21,
-		9,
-		18,
-		63,
-		9,
-		9,
-		12,
-		6,
-		21,
-		84,
-		12,
-		81,
-		16,
-		23,
-		186,
-		3,
-		12,
-		3,
-		4,
-		6,
-		6,
-		6,
-		13,
-		9,
-		6,
-		45,
-		9,
-		51,
-		57,
-		33,
-		15,
-		36,
-		6,
-		27,
-		12,
-		26,
-		12,
-		9,
-		6,
-		28,
-		6,
-		26,
-		58,
-		151,
-		144,
-		141,
-		15,
-		6,
-		21,
-		18,
-		43,
-		24,
-		48,
-		36,
-		90,
-		88,
-		12,
-		15,
-		12,
-		78,
-		54,
-		39,
-		36,
-		47,
-		54,
-		175,
-		111,
-		81,
-		27,
-		15,
-		54,
-		6,
-		12,
-		12,
-		6,
-		15,
-		27,
-		132,
-		12,
-		114,
-		6,
-		15,
-		30,
-		6,
-		12,
-		12,
-		18,
-		51,
-	})
+// textsZhHant are the messages without arguments in zh-Hant, one a line.
+var textsZhHant = i18n.NewTextLines(`
+頻道
+傳到
+影片、頻道或播放清單的連結
+貼上 YouTube、嗶哩嗶哩等連結
+這不是網路影片的連結。
+貼上
+看懂只接收影片連結，請改為分享影片的連結。
+儲存
+720P
+最高畫質
+預設
+傳送
+原文字幕
+用上傳者的字幕
+人工字幕最準，直接拿來翻譯
+電腦辨識
+新增影片
+看懂
+取消
+好
+重試
+連線方式
+同一 Wi-Fi · 直接連線，進度即時
+在同一網路時手機直接連電腦；不在一起時，連結和進度經雲端儲存空間中轉，幾秒到幾分鐘同步一次。
+離線 · 連結先在手機上排隊
+經雲端儲存空間 · 一兩分鐘更新一次
+翻譯時參考上下文
+讓模型參考前面幾句，譯得更連貫
+請確認電腦已開機並開啟了手機同步，然後再試一次。
+下載、轉錄、翻譯都在電腦上的看懂裡完成。手機只負責傳連結、看片和學習——不用下載模型，也不耗電。
+離線
+電腦上的設定
+在線
+這台裝置只能檢視這台電腦的設定。
+新連結傳到哪台電腦
+翻譯服務
+未設定
+AI 服務和金鑰保存在電腦上，請在電腦上的看懂裡更改。
+儲存空間狀態
+無法存取儲存桶
+空間已滿
+存取金鑰失效
+儲存桶不存在
+電腦處理好的影片和字幕會上傳到雲端儲存空間，手機不在電腦的網路裡時從那裡讀取。
+正常
+連不上
+已同步
+把這台電腦上的看懂更新到新版本，就能在這裡檢視和更改它的翻譯設定。
+連上這台電腦後顯示。
+重新配對
+取消配對
+從它下載的影片仍會留在這支手機上。
+這台裝置播放不了這句。
+核對
+想聽幾遍都行，然後把聽到的寫下來
+聽到的內容
+把這部影片存到這台裝置上，就能聽寫它的台詞。
+在這裡寫下聽到的內容
+播放這句
+停止
+聽寫這句
+Anki 卡片
+供 Anki「檔案 › 匯入」讀取：正面是生詞，其餘在背面
+CSV 表格
+每列一個生詞，可用試算表軟體和 Notion 開啟
+格式
+純文字（Tab 分隔）
+可匯入 Quizlet 和大多數單字卡 App
+匯出生詞本
+把收藏的句子也匯出
+帶上原句
+帶上原句的譯文
+取消下載
+從本機刪除離線檔案
+從本機刪除儲存的台詞
+從本機移除
+刪除
+存到本機離線看
+已存到本機
+電腦上已經沒有這部影片了。
+資訊
+語言
+時長
+資料庫
+大小
+來源
+手機空間不足。
+離線
+暫停
+播放
+看台詞
+沒能從雲端儲存空間讀到，過一會兒再試。
+繼續下載
+下載中斷了。能連上電腦時再繼續。
+請重新與電腦配對後再下載。
+全部影片
+全部資料庫
+繼續看
+還沒有可以播放的影片
+資料庫
+已鎖定
+密碼
+取消
+解鎖
+密碼不正確，請重試。
+密碼錯誤次數過多，請一分鐘後再試。
+無法解鎖，請確認電腦在線後再試。
+還沒裝電腦版？
+這個來源下還沒有影片
+連接電腦
+從頭看
+搜尋結果
+存到本機離線看
+搜尋影片和台詞
+來源
+全部
+嗶哩嗶哩
+本機檔案
+其他網站
+YouTube
+連續學習
+今天看了
+生詞
+電腦處理好的新影片傳不上來。替雲端儲存空間擴充容量，或在電腦上刪掉舊影片。
+雲端儲存空間滿了
+在電腦的「設定 › 帳號與上傳」裡重新填寫金鑰。已經存到本機的影片照常能看。
+讀不到你的儲存空間：存取金鑰失效了
+自動下載新影片
+頻道
+合集
+完成
+沒有新影片。有新影片時會在這裡等你。
+沒有新影片。有新影片時會自動加入任務。
+播放清單
+UP 主
+全部加入任務
+訂閱
+新增
+新增訂閱
+片庫
+下載、辨識、翻譯都在電腦上的看懂裡完成。連上以後，電腦上的片庫會出現在這裡，手機傳的連結也會交給它處理。
+還沒連上電腦
+取消訂閱
+學習台詞
+把台詞存到手機
+已存台詞
+僅字幕
+生成中
+下載影片
+匯出字幕
+重新翻譯
+從片庫刪除
+沒有任務。點 + 把影片連結傳給電腦。
+待複習
+已全部看完
+取消任務
+取消任務
+已取消
+正在連線…
+已完成
+電腦上的 AI 服務暫時無法使用
+這部影片有年齡限制
+這個連結不是影片
+電腦讀不到瀏覽器的登入資訊
+這部影片有版權保護，無法下載
+網站要登入後才顯示這部影片
+連不上這個網站
+網站要求登入
+電腦上的登入已過期
+這部影片僅限會員觀看
+網路中斷了
+影片裡沒聽到人聲
+處理失敗
+網站改版了，電腦上的下載元件需要更新
+這是私人影片
+網站暫時限制了下載
+上傳者限制了地區
+電腦上的看懂還有設定沒完成
+翻譯失敗
+看懂無法從這個網站下載
+失敗
+已在電腦上處理，重試
+移除
+閒置
+不取消
+電腦認不出這是影片連結。
+離線
+電腦離線。新連結會先排在這裡，電腦上線後自動處理。
+電腦離線。新連結先存在雲端儲存空間裡，電腦上線後自動開始。
+換個連結
+已在電腦上重新登入，重試
+等電腦
+經儲存空間
+無法連線到雲端儲存空間。檢查網路。
+雲端儲存空間沒有正常回應，手機稍後會再試。
+這台電腦上的看懂版本太舊，無法接收連結。請更新它。
+線上
+打開
+暫停
+已暫停
+移除
+可能過一會兒就好，稍後重試。
+繼續
+處理中
+完成
+下載
+略過
+轉錄
+翻譯
+任務
+連上電腦後就能把連結傳給它
+在電腦上更新並重試
+排隊中
+回到影片
+連接電腦
+看片時點字幕裡的詞，就會加到這裡。
+匯出並分享
+無法匯出生詞
+匯出
+五
+今天的目標完成了
+小時
+在這句裡
+在影片裡播放這句
+已掌握
+分鐘
+一
+新詞
+連上電腦後，在電腦上看片時收藏的生詞和句子就能在這裡複習。
+連不上電腦，顯示的是這台裝置存下的內容；複習紀錄稍後再同步。
+該複習了
+移除
+已在生詞本 · 移除
+卡片
+聽寫
+複習都完成了
+複習方式
+今天沒有要複習的生詞
+看片時點字幕裡的詞，就能加進生詞本
+開始
+六
+收藏的句子
+連續學習
+學習時長
+日
+四
+學習
+今
+二
+生詞本
+三
+這週
+所有裝置合計
+朗讀單字
+看片時收藏的句子會出現在這裡
+它會從所有裝置的收藏裡移除。
+移除這句？
+看懂使用相機讀取電腦上顯示的 QR 碼，與電腦配對。
+看懂透過區域網路連線到你電腦上的看懂，以及你新增的 NAS 和伺服器，列出並下載你的影片。
+看懂只讀取裡面的檔案，密碼儲存在手機的安全儲存區裡。
+新增 NAS 或雲端硬碟
+返回
+繼續
+每條河都始於高山上的一股細流。
+水往低處流，沿途裹挾起泥沙和石塊。
+這些顆粒就像砂紙一樣打磨著河床。
+數千年間，河道被切割得越來越深。
+陡峭的 V 形谷就是這樣形成的。
+到了下游，地勢變緩，河流也慢了下來。
+它不再向下切割，而是開始左右擺動。
+這些大幅度的彎道被稱為河曲。
+貼上一個連結，看懂下載影片、辨識原聲、逐句翻譯。點字幕裡的詞就能查，聽不懂的句子一鍵重聽。
+看原片，字幕跟著你的語言走。
+德語
+英語
+西班牙語
+法語
+日語
+韓語
+沒選的語言也能自動辨識，只是第一次會多花點時間。
+你常看哪些語言？
+還沒裝電腦版？到 github.com/yldm-tech/Kando 下載，macOS、Linux、Windows 都有。
+下載、辨識、翻譯都交給電腦上的看懂，手機只用來看和學。
+連上你的電腦
+略過
+先略過
+先略過
+開始使用
+字幕翻譯成
+另一種之後也可以在設定裡新增。
+兩者都用
+有字幕的影片來自電腦，其餘直接從 NAS 播放。
+電腦上的看懂
+電腦產生字幕，手機播放和學習；電腦開啟「經雲端儲存空間同步」後，出門在外也能用。
+NAS 或雲端硬碟
+SMB、SFTP 或 WebDAV（如 Nextcloud），手機直接播放，但沒有字幕：字幕需要電腦上的看懂。
+你的影片在哪裡？
+位址
+192.168.1.20:47123
+配對碼
+電腦上顯示的是這些字母嗎？
+配對
+正在連線…
+不在電腦所在的網路，正在經雲端儲存空間配對…
+繼續
+請依電腦上顯示的格式輸入位址，例如 192.168.1.20:47123。
+無法開啟相機。請在「設定」中允許看懂使用相機，或手動輸入位址和配對碼。
+這個配對碼已過期，請在電腦上換一個新的。
+這個配對碼已經用過了，請在電腦上換一個新的。
+配對沒有完成，請重試。
+這台電腦的憑證與配對連結中的不一致。
+請在電腦上開啟「設定 › 手機同步」：只有這一頁開著時才能配對。
+照片中找不到 QR 碼。請靠近一點，把整個 QR 碼拍進去。
+這不是看懂的配對 QR 碼。
+無法經雲端儲存空間配對。請確認電腦上的看懂已開啟、雲端儲存空間可用，再換一個新代碼重試。
+嘗試次數太多，請稍等一分鐘再試。
+這不是電腦上顯示的配對碼。
+開啟設定
+掃描 QR 碼
+正在讀取 QR 碼…
+輸入那裡顯示的位址和配對碼
+用這支手機掃描那裡顯示的 QR 碼
+在電腦上開啟看懂
+設定 › 手機同步
+配對步驟
+與電腦配對
+只聽聲音
+畫面已關，鎖定螢幕後也會繼續播放
+不顯示畫面，適合通勤時練聽力。
+在能連上電腦時打開一次這部影片，就能收藏它的句子。
+這個影片無法在這支手機上播放。
+單句循環
+關閉
+字幕時間
+提前
+延後
+字幕比聲音早就往後調，晚就往前調。只對這部片生效。
+解釋
+正在回答…
+追問
+追問這句
+追問這句…
+拆解
+意思
+展開：語氣、相關表達
+只依據這句和之前的內容
+相關表達
+存這句到筆記
+已在筆記裡 · 會進入複習
+解釋這一句
+語氣
+關於這句譯文
+匯出字幕
+你改過
+跟讀模式
+跟讀：讀一遍，再點播放
+每句播完自動暫停，讀一遍再繼續。
+已模糊的一行，輕點顯示
+輕點模糊的那行顯示
+點黃色的詞查釋義
+原聲
+電腦
+時長
+資料庫
+來源
+翻譯
+正在播放影片
+字幕列表
+循環
+雙語
+遮擋
+僅原文
+雙語
+遮擋
+原文
+譯文
+僅譯文
+下一句
+這部影片沒有字幕。
+筆記已刪除
+先寫點什麼
+比如：這裡的 picks up 不是「撿起」
+儲存
+筆記已儲存
+點句子下面的「收藏」，或在上面記一筆。
+畫面上也顯示字幕
+直向時預設只在下方卡片顯示。
+播放器內容
+按時間把字幕平均切成幾段，點一段就跳過去。
+暫停
+子母畫面
+暫時無法開啟子母畫面
+播放
+播放位置
+上一句
+摘自你看過的台詞 · 這部影片的電腦已不再配對，未作總結
+從頭看
+前情提要
+重聽
+重聽這句
+收藏
+已收藏
+已收藏這一句
+播放設定
+定時停止
+這集完
+這句完
+定時停止：這句播完了
+關
+定時停止：已暫停
+這集完停止
+這句完停止
+播放速度
+這部影片的電腦已不再與這支手機配對。
+字幕
+AI
+發音
+這部片裡查過的詞。點 + 加進生詞本。
+沒記住 · 明天
+今天的複習完成了
+結束複習
+想想它在這句裡的意思，再點一下翻面
+想想這句的意思，再點一下翻面
+這句還沒有譯文
+這個詞還沒有釋義
+看答案
+複習
+存到這台裝置上的影片都還在，離線也能播放。
+以後再說
+資訊
+字幕
+筆記
+片段
+已取消收藏
+在這句裡
+由電腦上的 AI 服務解釋
+正在下載影片
+關於
+外觀
+深色
+淺色
+跟隨系統
+處理的電腦
+離線 · 連結先在手機上排隊，等它回來
+在線 · 下載、轉錄、翻譯都在這裡
+電腦
+兩條都留
+釋義
+筆記
+原文
+其他裝置
+這台手機
+這台平板
+譯文
+用這個
+同步衝突
+兩台裝置改了同一處，留下一個。
+沒有衝突了
+所有裝置上的內容都一致。
+兩台裝置改了同一句譯文或同一則筆記時，在這裡選擇保留哪一個。單字、收藏的句子和進度會自動合併。
+每日目標
+重新查看引導
+介面語言
+跟隨系統
+FSL-1.1 授權
+未連接電腦
+離線影片
+還沒有存到本機的影片。
+已存到本機
+未完成的下載
+離線影片佔用
+連接電腦
+連接另一台電腦
+複習提醒
+鍵盤快速鍵
+接上外接鍵盤時可用。
+接上外接鍵盤時可用。按住 ⌘ 可在螢幕上查看。
+外接鍵盤
+原始碼
+字幕樣式
+字幕
+同步
+翻譯成
+字幕會翻譯成這種語言。改了以後，連著的電腦也會按它翻譯。
+這台裝置
+這台手機
+這台平板
+語
+文
+設定
+版本
+桌面小工具
+鎖定畫面小工具
+新增影片
+AI 解釋這一句
+前往
+播放
+、
+上一句 / 下一句
+單句循環
+下一種字幕模式
+播放 / 暫停
+重聽這一句
+收藏這一句
+搜尋影片和台詞
+空白鍵
+切換字幕：雙語 / 原文 / 譯文 / 遮擋
+畫面底部
+原文顏色
+青色
+特大
+大
+逐詞標注
+注音和底線，依電腦上的設定
+中
+粉色
+位置
+字幕預覽
+The river carved this valley over a million years.
+這條河用了一百萬年刻出這道山谷。
+字號
+特大
+大
+中
+小
+小
+畫面頂部
+白色
+黃色
+看片時查過並收藏的生詞會出現在這裡
+它會從所有裝置的生詞本裡移除。
+繼續看
+看到一半的影片，以及停下時的那句台詞。
+看懂 繼續看
+待複習
+沒有看到一半的影片
+看到一半的影片會顯示在這裡。
+連續學習
+連續觀看的天數，以及等待複習的內容。
+看懂 連續學習
+輕點開始複習
+在能連上電腦時打開一次這部影片，就能把它的詞加入生詞本。
+正在播放
+收起播放器
+全螢幕
+結束全螢幕
+切換到上下佈局
+下一部
+上一部
+生詞
+加入生詞本
+已在生詞本 · 移除
+在字幕裡點過的詞會出現在這裡，可以加入生詞本。
+譯文不對？改一下
+改譯文
+取消
+儲存
+原文
+你的譯文
+同時加進術語表
+以後翻譯這部片裡的同一個詞，都按你的寫法
+原文裡的詞
+照台詞裡的寫法
+譯法
+你的譯法
+改好的譯文會同步到電腦，電腦上也看得到。
+已改好，同步到電腦
+已改好，並加進術語表 · 同步到電腦
+已改好，但術語沒能加進電腦的術語表，連上電腦後再試一次
+現在改不了這句
+術語表
+在電腦上管理
+這部片還沒有術語。改譯文時可以順手加進來。
+已鎖定
+接下來
+立即播放
+取消
+自動播放下一部
+一部播完後，接著播放同一課程或清單裡已在手機上的下一部。
+循環播放
+播完後從頭再播一遍。睡眠定時器選「這集完」時仍會停下。
+NAS 與伺服器
+新增 NAS 或伺服器
+看懂只讀取這些位置，從不在上面寫入、移動或刪除任何東西。它們的密碼儲存在這支手機的安全儲存區裡，下載的影片不用電腦也能播放。
+NAS
+編輯來源
+SMB
+SFTP
+WebDAV
+類型
+名稱
+家裡的 NAS
+伺服器
+共用
+留空則從伺服器的共用資料夾裡選
+資料夾
+共用裡的資料夾，留空為共用的最上層
+絕對路徑或家目錄下的路徑，留空為家目錄
+位址下的資料夾，可留空
+使用者名稱
+對所有人開放的共用填 guest
+密碼
+已儲存，留空則不變
+私密金鑰
+貼上金鑰的 PEM 文字
+金鑰密碼
+連接埠
+網域
+可不填，常為 WORKGROUP
+位址
+這台 NAS 不支援簽署
+用於較舊的 NAS，或對訪客開放的共用資料夾
+不簽署時，這支手機和 NAS 之間網路上的裝置可以竄改看懂讀到的內容。除非 NAS 拒絕簽署的連線，否則不要開啟。
+SMB 無法證明連上的是哪台伺服器，所以只在你信任的網路裡新增 SMB 來源，也不要和別的帳號共用這個密碼。
+這個位址不加密，密碼會以明文在網路上傳送。只在你信任的網路裡使用；伺服器支援的話，改用 https://。
+伺服器金鑰
+憑證
+首次連線時詢問
+填寫伺服器。
+連接埠是 1 到 65535 之間的數字。
+填寫使用者名稱。
+填寫密碼或私密金鑰，或兩者都填。
+填寫共用名稱，不含斜線。
+資料夾在共用資料夾裡面：請填寫共用資料夾，或者把資料夾留空。
+位址以 https:// 或 http:// 開頭，不含使用者名稱、密碼或查詢參數。
+測試連線
+正在連線…
+連線成功
+已連線，但伺服器沒有為這個使用者列出任何共用資料夾。
+伺服器拒絕了使用者名稱、密碼或金鑰。
+這個使用者打不開該資料夾。
+伺服器上沒有這個資料夾。
+資料夾不能用「..」跳到起點之上。
+讀不了私密金鑰。檢查金鑰和金鑰密碼。
+伺服器沒有為訊息簽署，而看懂要求簽署。如果這台 NAS 不支援簽署，或者共用資料夾對訪客開放，請開啟「這台 NAS 不支援簽署」。
+伺服器的金鑰或憑證未被信任，或者變了。編輯這個來源並測試連線，就能看到它。
+看懂沒有存取區域網路的權限。請在這支手機的設定裡允許。
+這個來源已被移除。
+連線失敗。
+未連線：伺服器的金鑰或憑證未被信任。
+信任
+替換金鑰
+替換憑證
+儲存
+正在儲存…
+無法儲存這個來源。
+這支手機沒有儲存密碼的安全儲存區，看懂無法儲存這個密碼，只能新增對訪客開放的共用資料夾。
+移除來源
+它的密碼會被忘掉。從它下載的影片留在這支手機上，伺服器上的東西一樣也不會刪。
+移除
+正在讀取…
+這裡沒有資料夾或影片
+重試
+編輯來源
+打開設定
+使用情況統計
+匿名，不含標題、連結、字幕或單字。
+`)
 
 // texts returns the messages without arguments in lang, nil for a
 // language the catalog lacks.
@@ -9173,19 +6001,40 @@ func texts(lang string) *i18n.Texts {
 
 // suppliedTexts are the messages without arguments other packages
 // supply, by language and index.
-var suppliedTexts = map[string]*[numTexts]string{}
+var suppliedTexts atomic.Pointer[map[string]*[numTexts]string]
 
 // text says the message without arguments at i in the language of msgs,
 // else of the languages it falls back to, else of the source.
+//
+//go:noinline
 func (msgs Messages) text(i int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, textsEn.At(i))
 	}
+	st := suppliedTexts.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if t := suppliedTexts[lang]; t != nil && t[i] != "" {
-			return t[i]
-		}
-		if lang == "" {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(lang, keyOfText[i]); ok {
+					return s
+				}
+			}
+			if st != nil {
+				if t := (*st)[lang]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(Source, keyOfText[i]); ok {
+					return s
+				}
+			}
+			if st != nil {
+				if t := (*st)[Source]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
 			return textsEn.At(i)
 		}
 		if t := texts(lang); t != nil {
@@ -9196,23 +6045,296 @@ func (msgs Messages) text(i int) string {
 	}
 }
 
+// textFor says the message without arguments at i in the language the app
+// shows under cx.
+//
+//go:noinline
+func textFor(cx *core.Scope, i int) string {
+	overlay := Catalog.Overlay(cx)
+	return Messages{lang: Catalog.MatchFor(cx, i18n.Language(cx)), overlay: overlay}.text(i)
+}
+
+// Register the catalog's message schema for runtime partial merges.
+func init() {
+	Catalog.Define(keyOfText[:],
+		i18n.MessageSpec{Key: "addAsComputer", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addNoLinks", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addNote", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addNoteOffline", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addNoteOfflineRelay", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addNoteRelay", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addSubscribeNote", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addSubscribeOffline", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addSubscribeReadOnly", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addSubscribed", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}, {Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addSubscribedExisting", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}, {Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "addSubtitlesRecognizeNote", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "computerContextFailed", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "computerStatusOnline", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "computerSyncedCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "computersCertificate", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "computersUnpairTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "computersUnpaired", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "computersUnreachable", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "dictationScore", Params: []i18n.Param{{Name: "hit", Kind: i18n.ParamInt}, {Name: "total", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "dictationScoreChars", Params: []i18n.Param{{Name: "hit", Kind: i18n.ParamInt}, {Name: "total", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "exportCount", Params: []i18n.Param{{Name: "words", Kind: i18n.ParamInt}, {Name: "lines", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmDeleteTitle", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmDownloading", Params: []i18n.Param{{Name: "percent", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmPaused", Params: []i18n.Param{{Name: "percent", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmStreamFailed", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsAboutSize", Params: []i18n.Param{{Name: "size", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsHit", Params: []i18n.Param{{Name: "time", Kind: i18n.ParamString}, {Name: "line", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsJobsCardFailed", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsJobsCardNeedsYou", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsJobsCardOffline", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}, {Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsJobsCardTitle", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}, {Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsJobsCardTitleAll", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsJobsTile", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsJobsTileNeeds", Params: []i18n.Param{{Name: "active", Kind: i18n.ParamInt}, {Name: "failed", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsJobsTileOn", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsLeft", Params: []i18n.Param{{Name: "time", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsLeftHere", Params: []i18n.Param{{Name: "device", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsLeftOn", Params: []i18n.Param{{Name: "device", Kind: i18n.ParamString}, {Name: "time", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsLibrary", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsLibraryLockAction", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsUnlockTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsUnlockNote", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsLibraryOn", Params: []i18n.Param{{Name: "library", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsNoResults", Params: []i18n.Param{{Name: "query", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsOptions", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsStatDays", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsStatUnitDays", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsStatUnitMinutes", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsStatUnitWords", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsStatWords", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionGone", Params: []i18n.Param{{Name: "site", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionGoneLabel", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionLabel", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}, {Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionMeta", Params: []i18n.Param{{Name: "site", Kind: i18n.ParamString}, {Name: "kind", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionNew", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionPaused", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionPausedLabel", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionReadOnly", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsSubscriptionWaiting", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsUnsubscribeMessage", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsUnsubscribeTitle", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmNoVideo", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmMakingNote", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerMakingWait", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmVideoComing", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmVideoAtHome", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmVideoReady", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmVideoOnComputer", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmVideoAsked", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsRetranslating", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsDeleteFromLibraryTitle", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsDeleteFromLibraryMessage", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsDeletedFromLibrary", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsReadOnly", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "learnDueIn", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsUsed", Params: []i18n.Param{{Name: "size", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsWatchedTo", Params: []i18n.Param{{Name: "time", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "filmsWorkEpisodes", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsWorkVideos", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsWorkLabel", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}, {Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsWorkUnwatched", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsWorkWatched", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}, {Name: "watched", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsWorkContinue", Params: []i18n.Param{{Name: "number", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsWorkStart", Params: []i18n.Param{{Name: "number", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "filmsWorkAgain", Params: []i18n.Param{{Name: "number", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsActionFailed", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsActive", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsPausedCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsActiveFailed", Params: []i18n.Param{{Name: "active", Kind: i18n.ParamInt}, {Name: "failed", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsAgoDays", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsAgoHours", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsAgoMinutes", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsCancelTitle", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}, {Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsCanceledTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsDoneBody", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsDoneTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsFailLoginExpiredSite", Params: []i18n.Param{{Name: "site", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsFailOutdatedSite", Params: []i18n.Param{{Name: "site", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsFailedCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsFilmGone", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsFrom", Params: []i18n.Param{{Name: "status", Kind: i18n.ParamString}, {Name: "device", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsLinksOff", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsLockPhone", Params: []i18n.Param{{Name: "summary", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsNotReady", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}, {Name: "message", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsOfflineSeen", Params: []i18n.Param{{Name: "ago", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsInStorage", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsOfflineWaiting", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsRelayed", Params: []i18n.Param{{Name: "summary", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsRemedyRegion", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsRemedySignIn", Params: []i18n.Param{{Name: "site", Kind: i18n.ParamString}, {Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsStepRunning", Params: []i18n.Param{{Name: "step", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsStorageLapsed", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsStorageKeys", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsStorageDenied", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsStorageNoBucket", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsStorageFull", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsPercent", Params: []i18n.Param{{Name: "percent", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsRefused", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}, {Name: "message", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsRemedyDesktop", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsRemedySetup", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}, {Name: "message", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsRemedyUpdate", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsSent", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsSentExisting", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsSentPending", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsStepPercent", Params: []i18n.Param{{Name: "step", Kind: i18n.ParamString}, {Name: "percent", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "jobsWaitingFor", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "jobsWaitingSuffix", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "learnDaysUnit", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnGoalLeft", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnGoalOf", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnGoalOfShort", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnHeroFacts", Params: []i18n.Param{{Name: "days", Kind: i18n.ParamInt}, {Name: "week", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "learnHoursMinutes", Params: []i18n.Param{{Name: "hours", Kind: i18n.ParamInt}, {Name: "minutes", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnItemOptions", Params: []i18n.Param{{Name: "text", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "learnLearningCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnLineCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnMasteredCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnMinutes", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnNewCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnReminderBody", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnReminderCaption", Params: []i18n.Param{{Name: "time", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "learnReviewDue", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnReviewDueDetail", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnReviewDueWords", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnReviewNext", Params: []i18n.Param{{Name: "days", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnShowAll", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnWeekBars", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnWordsDue", Params: []i18n.Param{{Name: "total", Kind: i18n.ParamInt}, {Name: "due", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "learnWordsUnit", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "onboardingAdded", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "onboardingPaired", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "onboardingPairedFilms", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "onboardingStep", Params: []i18n.Param{{Name: "step", Kind: i18n.ParamInt}, {Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "pairErrLocalNetwork", Params: []i18n.Param{{Name: "address", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "pairErrUnreachable", Params: []i18n.Param{{Name: "address", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerAsking", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerSourceFailed", Params: []i18n.Param{{Name: "source", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerSourceFileGone", Params: []i18n.Param{{Name: "source", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerCardPlace", Params: []i18n.Param{{Name: "index", Kind: i18n.ParamInt}, {Name: "count", Kind: i18n.ParamInt}, {Name: "time", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerDelayPill", Params: []i18n.Param{{Name: "seconds", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerDelayReset", Params: []i18n.Param{{Name: "seconds", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerDelaySeconds", Params: []i18n.Param{{Name: "seconds", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerExplainBy", Params: []i18n.Param{{Name: "model", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerExplainVia", Params: []i18n.Param{{Name: "model", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerInfoLengthValue", Params: []i18n.Param{{Name: "time", Kind: i18n.ParamString}, {Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "playerModePill", Params: []i18n.Param{{Name: "mode", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerNoteFor", Params: []i18n.Param{{Name: "index", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "playerNoteHeading", Params: []i18n.Param{{Name: "index", Kind: i18n.ParamInt}, {Name: "count", Kind: i18n.ParamInt}, {Name: "time", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerPart", Params: []i18n.Param{{Name: "index", Kind: i18n.ParamInt}, {Name: "from", Kind: i18n.ParamString}, {Name: "to", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapBusy", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapContinue", Params: []i18n.Param{{Name: "at", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapExcerptsFailed", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapExcerptsNoAI", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapExcerptsUnreachable", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapJump", Params: []i18n.Param{{Name: "at", Kind: i18n.ParamString}, {Name: "text", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapNote", Params: []i18n.Param{{Name: "model", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapNoteOn", Params: []i18n.Param{{Name: "model", Kind: i18n.ParamString}, {Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerRecapStoppedAt", Params: []i18n.Param{{Name: "at", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerSleepMinutes", Params: []i18n.Param{{Name: "minutes", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "playerSleepPillIn", Params: []i18n.Param{{Name: "time", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerStudyFailed", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerStudyNoAI", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerStudyNote", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerStudyUnreachable", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordAppears", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "reviewDoneSummary", Params: []i18n.Param{{Name: "total", Kind: i18n.ParamInt}, {Name: "again", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "reviewKnown", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "reviewProgress", Params: []i18n.Param{{Name: "at", Kind: i18n.ParamInt}, {Name: "total", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "revokedBody", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "revokedPending", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "revokedTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordSourceAI", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordSourcePlugin", Params: []i18n.Param{{Name: "plugin", Kind: i18n.ParamString}, {Name: "lookup", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordSourceDict", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordSourceDictCredit", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}, {Name: "credit", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsConflictDate", Params: []i18n.Param{{Name: "when", Kind: i18n.ParamTime}}},
+		i18n.MessageSpec{Key: "settingsConflictReadOnly", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsConflictToday", Params: []i18n.Param{{Name: "when", Kind: i18n.ParamTime}}},
+		i18n.MessageSpec{Key: "settingsConflictUnpaired", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsConflictUnreachable", Params: []i18n.Param{{Name: "computer", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsConflictUseLabel", Params: []i18n.Param{{Name: "device", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsConflictWord", Params: []i18n.Param{{Name: "word", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsConflictYesterday", Params: []i18n.Param{{Name: "when", Kind: i18n.ParamTime}}},
+		i18n.MessageSpec{Key: "settingsConflictsCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "settingsGoalValue", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "settingsOfflineCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "settingsOfflineDelete", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsOfflineFree", Params: []i18n.Param{{Name: "size", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsProfileDetail", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}, {Name: "target", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsProfileUnpaired", Params: []i18n.Param{{Name: "target", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "settingsRemindDetail", Params: []i18n.Param{{Name: "hour", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "settingsWidgetsHow", Params: []i18n.Param{{Name: "app", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "vocabRemoveTitle", Params: []i18n.Param{{Name: "word", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "widgetContinuePercent", Params: []i18n.Param{{Name: "percent", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "widgetDays", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "widgetDue", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "widgetFoot", Params: []i18n.Param{{Name: "due", Kind: i18n.ParamInt}, {Name: "streak", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "playerMiniOpen", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordAddNamed", Params: []i18n.Param{{Name: "word", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordAdded", Params: []i18n.Param{{Name: "word", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordRemoveNamed", Params: []i18n.Param{{Name: "word", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordRemoved", Params: []i18n.Param{{Name: "word", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "playerWordTimes", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "playerNextIn", Params: []i18n.Param{{Name: "seconds", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "sourcesCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "sourceSummary", Params: []i18n.Param{{Name: "kind", Kind: i18n.ParamString}, {Name: "place", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourcePortHint", Params: []i18n.Param{{Name: "port", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceShares", Params: []i18n.Param{{Name: "names", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceFailNoShare", Params: []i18n.Param{{Name: "share", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceFailUnreachable", Params: []i18n.Param{{Name: "host", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceFailTimeout", Params: []i18n.Param{{Name: "host", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceFailCertificate", Params: []i18n.Param{{Name: "host", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceTrustTitle", Params: []i18n.Param{{Name: "host", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceTrustMessage", Params: []i18n.Param{{Name: "fingerprint", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceCertTrustMessage", Params: []i18n.Param{{Name: "fingerprint", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceKeyChangedTitle", Params: []i18n.Param{{Name: "host", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceKeyChangedMessage", Params: []i18n.Param{{Name: "trusted", Kind: i18n.ParamString}, {Name: "offered", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceCertChangedTitle", Params: []i18n.Param{{Name: "host", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceCertChangedMessage", Params: []i18n.Param{{Name: "trusted", Kind: i18n.ParamString}, {Name: "offered", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceRemoveTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourceDownload", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "sourcePause", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+	)
+}
+
 // Supply adds the messages t has in lang to the catalog, over its own.
 // nsgo writes the calls, in the package that supplies them, which runs
 // them as it initializes.
 func Supply(lang string, t Translation) {
+	supplyMu.Lock()
+	defer supplyMu.Unlock()
 	if len(t.Texts) > 0 {
-		st := suppliedTexts[lang]
-		if st == nil {
-			st = new([numTexts]string)
-			suppliedTexts[lang] = st
+		next := map[string]*[numTexts]string{}
+		if old := suppliedTexts.Load(); old != nil {
+			next = make(map[string]*[numTexts]string, len(*old)+1)
+			maps.Copy(next, *old)
+		}
+		var st [numTexts]string
+		if prev := next[lang]; prev != nil {
+			st = *prev
 		}
 		for i, key := range keyOfText {
 			if s, ok := t.Texts[key]; ok {
 				st[i] = s
 			}
 		}
+		next[lang] = &st
+		suppliedTexts.Store(&next)
 	}
-	s := supplied[lang]
+	next := map[string]Translation{}
+	if old := supplied.Load(); old != nil {
+		next = make(map[string]Translation, len(*old)+1)
+		maps.Copy(next, *old)
+	}
+	s := next[lang]
 	if t.AddAsComputer != nil {
 		s.AddAsComputer = t.AddAsComputer
 	}
@@ -9948,7 +7070,8 @@ func Supply(lang string, t Translation) {
 	if t.SourcePause != nil {
 		s.SourcePause = t.SourcePause
 	}
-	supplied[lang] = s
+	next[lang] = s
+	supplied.Store(&next)
 	Catalog.Add(lang)
 }
 
@@ -9972,9 +7095,30 @@ func (msgs Messages) AddAsComputer(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddAsComputer(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddAsComputer; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addAsComputer", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddAsComputer; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addAsComputer", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddAsComputer; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -9995,7 +7139,7 @@ func (msgs Messages) AddAsComputer(name string) string {
 // in the language the app shows under cx.
 //
 // Add sheet: the chip in the link field for a link to a channel or a playlist, which becomes a subscription.
-func AddChannel(cx *core.Scope) string { return For(cx).AddChannel() }
+func AddChannel(cx *core.Scope) string { return textFor(cx, textAddChannel) }
 
 // AddChannel is the package's AddChannel in the language of msgs.
 func (msgs Messages) AddChannel() string { return msgs.text(textAddChannel) }
@@ -10004,7 +7148,7 @@ func (msgs Messages) AddChannel() string { return msgs.text(textAddChannel) }
 // in the language the app shows under cx.
 //
 // Add sheet: label over the computers to send the link to, when several are paired.
-func AddComputer(cx *core.Scope) string { return For(cx).AddComputer() }
+func AddComputer(cx *core.Scope) string { return textFor(cx, textAddComputer) }
 
 // AddComputer is the package's AddComputer in the language of msgs.
 func (msgs Messages) AddComputer() string { return msgs.text(textAddComputer) }
@@ -10013,7 +7157,7 @@ func (msgs Messages) AddComputer() string { return msgs.text(textAddComputer) }
 // in the language the app shows under cx.
 //
 // Add sheet: label of the field for the video's link.
-func AddLinkLabel(cx *core.Scope) string { return For(cx).AddLinkLabel() }
+func AddLinkLabel(cx *core.Scope) string { return textFor(cx, textAddLinkLabel) }
 
 // AddLinkLabel is the package's AddLinkLabel in the language of msgs.
 func (msgs Messages) AddLinkLabel() string { return msgs.text(textAddLinkLabel) }
@@ -10022,7 +7166,7 @@ func (msgs Messages) AddLinkLabel() string { return msgs.text(textAddLinkLabel) 
 // in the language the app shows under cx.
 //
 // Add sheet: placeholder of the link field.
-func AddLinkPlaceholder(cx *core.Scope) string { return For(cx).AddLinkPlaceholder() }
+func AddLinkPlaceholder(cx *core.Scope) string { return textFor(cx, textAddLinkPlaceholder) }
 
 // AddLinkPlaceholder is the package's AddLinkPlaceholder in the language of msgs.
 func (msgs Messages) AddLinkPlaceholder() string { return msgs.text(textAddLinkPlaceholder) }
@@ -10038,9 +7182,30 @@ func (msgs Messages) AddNoLinks(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddNoLinks(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddNoLinks; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addNoLinks", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddNoLinks; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addNoLinks", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddNoLinks; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10061,7 +7226,7 @@ func (msgs Messages) AddNoLinks(name string) string {
 // in the language the app shows under cx.
 //
 // Add sheet: what is in the field is not a web link.
-func AddNotALink(cx *core.Scope) string { return For(cx).AddNotALink() }
+func AddNotALink(cx *core.Scope) string { return textFor(cx, textAddNotALink) }
 
 // AddNotALink is the package's AddNotALink in the language of msgs.
 func (msgs Messages) AddNotALink() string { return msgs.text(textAddNotALink) }
@@ -10077,9 +7242,30 @@ func (msgs Messages) AddNote(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddNote(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddNote; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addNote", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddNote; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addNote", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddNote; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10107,9 +7293,30 @@ func (msgs Messages) AddNoteOffline(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddNoteOffline(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddNoteOffline; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addNoteOffline", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddNoteOffline; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addNoteOffline", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddNoteOffline; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10139,9 +7346,30 @@ func (msgs Messages) AddNoteOfflineRelay(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddNoteOfflineRelay(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddNoteOfflineRelay; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addNoteOfflineRelay", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddNoteOfflineRelay; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addNoteOfflineRelay", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddNoteOfflineRelay; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10169,9 +7397,30 @@ func (msgs Messages) AddNoteRelay(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddNoteRelay(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddNoteRelay; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addNoteRelay", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddNoteRelay; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addNoteRelay", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddNoteRelay; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10192,7 +7441,7 @@ func (msgs Messages) AddNoteRelay(name string) string {
 // in the language the app shows under cx.
 //
 // Add sheet: button that puts the clipboard's link in the field.
-func AddPaste(cx *core.Scope) string { return For(cx).AddPaste() }
+func AddPaste(cx *core.Scope) string { return textFor(cx, textAddPaste) }
 
 // AddPaste is the package's AddPaste in the language of msgs.
 func (msgs Messages) AddPaste() string { return msgs.text(textAddPaste) }
@@ -10201,7 +7450,7 @@ func (msgs Messages) AddPaste() string { return msgs.text(textAddPaste) }
 // in the language the app shows under cx.
 //
 // Toast when another app shares only a file, such as a picture or a video file, to the app, which takes links alone.
-func AddSharedFile(cx *core.Scope) string { return For(cx).AddSharedFile() }
+func AddSharedFile(cx *core.Scope) string { return textFor(cx, textAddSharedFile) }
 
 // AddSharedFile is the package's AddSharedFile in the language of msgs.
 func (msgs Messages) AddSharedFile() string { return msgs.text(textAddSharedFile) }
@@ -10210,7 +7459,7 @@ func (msgs Messages) AddSharedFile() string { return msgs.text(textAddSharedFile
 // in the language the app shows under cx.
 //
 // Add sheet: label over the choices of the picture the computer downloads.
-func AddQuality(cx *core.Scope) string { return For(cx).AddQuality() }
+func AddQuality(cx *core.Scope) string { return textFor(cx, textAddQuality) }
 
 // AddQuality is the package's AddQuality in the language of msgs.
 func (msgs Messages) AddQuality() string { return msgs.text(textAddQuality) }
@@ -10219,7 +7468,7 @@ func (msgs Messages) AddQuality() string { return msgs.text(textAddQuality) }
 // in the language the app shows under cx.
 //
 // Add sheet: the computer downloads the best picture no taller than 720 lines.
-func AddQuality720(cx *core.Scope) string { return For(cx).AddQuality720() }
+func AddQuality720(cx *core.Scope) string { return textFor(cx, textAddQuality720) }
 
 // AddQuality720 is the package's AddQuality720 in the language of msgs.
 func (msgs Messages) AddQuality720() string { return msgs.text(textAddQuality720) }
@@ -10228,7 +7477,7 @@ func (msgs Messages) AddQuality720() string { return msgs.text(textAddQuality720
 // in the language the app shows under cx.
 //
 // Add sheet: the computer downloads the best picture the site has.
-func AddQualityBest(cx *core.Scope) string { return For(cx).AddQualityBest() }
+func AddQualityBest(cx *core.Scope) string { return textFor(cx, textAddQualityBest) }
 
 // AddQualityBest is the package's AddQualityBest in the language of msgs.
 func (msgs Messages) AddQualityBest() string { return msgs.text(textAddQualityBest) }
@@ -10237,7 +7486,7 @@ func (msgs Messages) AddQualityBest() string { return msgs.text(textAddQualityBe
 // in the language the app shows under cx.
 //
 // Add sheet: the segment that leaves the picture the computer downloads to the computer's own setting; the note under the form names the computer, so the narrow segment does not.
-func AddQualityDefault(cx *core.Scope) string { return For(cx).AddQualityDefault() }
+func AddQualityDefault(cx *core.Scope) string { return textFor(cx, textAddQualityDefault) }
 
 // AddQualityDefault is the package's AddQualityDefault in the language of msgs.
 func (msgs Messages) AddQualityDefault() string { return msgs.text(textAddQualityDefault) }
@@ -10246,7 +7495,7 @@ func (msgs Messages) AddQualityDefault() string { return msgs.text(textAddQualit
 // in the language the app shows under cx.
 //
 // Add sheet: button that sends the link to the computer.
-func AddSend(cx *core.Scope) string { return For(cx).AddSend() }
+func AddSend(cx *core.Scope) string { return textFor(cx, textAddSend) }
 
 // AddSend is the package's AddSend in the language of msgs.
 func (msgs Messages) AddSend() string { return msgs.text(textAddSend) }
@@ -10262,9 +7511,30 @@ func (msgs Messages) AddSubscribeNote(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddSubscribeNote(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddSubscribeNote; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addSubscribeNote", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddSubscribeNote; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addSubscribeNote", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddSubscribeNote; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10294,9 +7564,30 @@ func (msgs Messages) AddSubscribeOffline(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddSubscribeOffline(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddSubscribeOffline; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addSubscribeOffline", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddSubscribeOffline; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addSubscribeOffline", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddSubscribeOffline; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10326,9 +7617,30 @@ func (msgs Messages) AddSubscribeReadOnly(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddSubscribeReadOnly(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddSubscribeReadOnly; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addSubscribeReadOnly", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddSubscribeReadOnly; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addSubscribeReadOnly", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddSubscribeReadOnly; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10358,9 +7670,30 @@ func (msgs Messages) AddSubscribed(title string, name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddSubscribed(title, name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddSubscribed; f != nil {
-			return f(title, name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addSubscribed", title, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddSubscribed; f != nil {
+					return f(title, name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addSubscribed", title, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddSubscribed; f != nil {
+					return f(title, name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10390,9 +7723,30 @@ func (msgs Messages) AddSubscribedExisting(title string, name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddSubscribedExisting(title, name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddSubscribedExisting; f != nil {
-			return f(title, name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addSubscribedExisting", title, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddSubscribedExisting; f != nil {
+					return f(title, name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addSubscribedExisting", title, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddSubscribedExisting; f != nil {
+					return f(title, name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10413,7 +7767,7 @@ func (msgs Messages) AddSubscribedExisting(title string, name string) string {
 // in the language the app shows under cx.
 //
 // Add sheet: label over the choices of where the video's original lines come from.
-func AddSubtitles(cx *core.Scope) string { return For(cx).AddSubtitles() }
+func AddSubtitles(cx *core.Scope) string { return textFor(cx, textAddSubtitles) }
 
 // AddSubtitles is the package's AddSubtitles in the language of msgs.
 func (msgs Messages) AddSubtitles() string { return msgs.text(textAddSubtitles) }
@@ -10422,7 +7776,7 @@ func (msgs Messages) AddSubtitles() string { return msgs.text(textAddSubtitles) 
 // in the language the app shows under cx.
 //
 // Add sheet: the original lines are the subtitles the uploader put on the site, where they match the speech.
-func AddSubtitlesPlatform(cx *core.Scope) string { return For(cx).AddSubtitlesPlatform() }
+func AddSubtitlesPlatform(cx *core.Scope) string { return textFor(cx, textAddSubtitlesPlatform) }
 
 // AddSubtitlesPlatform is the package's AddSubtitlesPlatform in the language of msgs.
 func (msgs Messages) AddSubtitlesPlatform() string { return msgs.text(textAddSubtitlesPlatform) }
@@ -10431,7 +7785,9 @@ func (msgs Messages) AddSubtitlesPlatform() string { return msgs.text(textAddSub
 // in the language the app shows under cx.
 //
 // Add sheet: under The Uploader's Subtitles.
-func AddSubtitlesPlatformNote(cx *core.Scope) string { return For(cx).AddSubtitlesPlatformNote() }
+func AddSubtitlesPlatformNote(cx *core.Scope) string {
+	return textFor(cx, textAddSubtitlesPlatformNote)
+}
 
 // AddSubtitlesPlatformNote is the package's AddSubtitlesPlatformNote in the language of msgs.
 func (msgs Messages) AddSubtitlesPlatformNote() string {
@@ -10442,7 +7798,7 @@ func (msgs Messages) AddSubtitlesPlatformNote() string {
 // in the language the app shows under cx.
 //
 // Add sheet: the original lines are what the computer's speech recognition hears.
-func AddSubtitlesRecognize(cx *core.Scope) string { return For(cx).AddSubtitlesRecognize() }
+func AddSubtitlesRecognize(cx *core.Scope) string { return textFor(cx, textAddSubtitlesRecognize) }
 
 // AddSubtitlesRecognize is the package's AddSubtitlesRecognize in the language of msgs.
 func (msgs Messages) AddSubtitlesRecognize() string { return msgs.text(textAddSubtitlesRecognize) }
@@ -10460,9 +7816,30 @@ func (msgs Messages) AddSubtitlesRecognizeNote(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AddSubtitlesRecognizeNote(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].AddSubtitlesRecognizeNote; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "addSubtitlesRecognizeNote", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AddSubtitlesRecognizeNote; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "addSubtitlesRecognizeNote", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AddSubtitlesRecognizeNote; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10483,7 +7860,7 @@ func (msgs Messages) AddSubtitlesRecognizeNote(name string) string {
 // in the language the app shows under cx.
 //
 // Title of the Add sheet, and the spoken name of the + button that opens it.
-func AddTitle(cx *core.Scope) string { return For(cx).AddTitle() }
+func AddTitle(cx *core.Scope) string { return textFor(cx, textAddTitle) }
 
 // AddTitle is the package's AddTitle in the language of msgs.
 func (msgs Messages) AddTitle() string { return msgs.text(textAddTitle) }
@@ -10492,7 +7869,7 @@ func (msgs Messages) AddTitle() string { return msgs.text(textAddTitle) }
 // in the language the app shows under cx.
 //
 // The app's name in this language, which the home screen and the system show.
-func AppName(cx *core.Scope) string { return For(cx).AppName() }
+func AppName(cx *core.Scope) string { return textFor(cx, textAppName) }
 
 // AppName is the package's AppName in the language of msgs.
 func (msgs Messages) AppName() string { return msgs.text(textAppName) }
@@ -10501,7 +7878,7 @@ func (msgs Messages) AppName() string { return msgs.text(textAppName) }
 // in the language the app shows under cx.
 //
 // Button that closes a dialog or a step without doing anything.
-func CommonCancel(cx *core.Scope) string { return For(cx).CommonCancel() }
+func CommonCancel(cx *core.Scope) string { return textFor(cx, textCommonCancel) }
 
 // CommonCancel is the package's CommonCancel in the language of msgs.
 func (msgs Messages) CommonCancel() string { return msgs.text(textCommonCancel) }
@@ -10510,7 +7887,7 @@ func (msgs Messages) CommonCancel() string { return msgs.text(textCommonCancel) 
 // in the language the app shows under cx.
 //
 // Button that closes an alert.
-func CommonOK(cx *core.Scope) string { return For(cx).CommonOK() }
+func CommonOK(cx *core.Scope) string { return textFor(cx, textCommonOK) }
 
 // CommonOK is the package's CommonOK in the language of msgs.
 func (msgs Messages) CommonOK() string { return msgs.text(textCommonOK) }
@@ -10519,7 +7896,7 @@ func (msgs Messages) CommonOK() string { return msgs.text(textCommonOK) }
 // in the language the app shows under cx.
 //
 // Row or button that asks the computer again after it could not be reached.
-func CommonRetry(cx *core.Scope) string { return For(cx).CommonRetry() }
+func CommonRetry(cx *core.Scope) string { return textFor(cx, textCommonRetry) }
 
 // CommonRetry is the package's CommonRetry in the language of msgs.
 func (msgs Messages) CommonRetry() string { return msgs.text(textCommonRetry) }
@@ -10528,7 +7905,7 @@ func (msgs Messages) CommonRetry() string { return msgs.text(textCommonRetry) }
 // in the language the app shows under cx.
 //
 // Row on the Processing Computer page saying how the phone reaches the computer.
-func ComputerConnection(cx *core.Scope) string { return For(cx).ComputerConnection() }
+func ComputerConnection(cx *core.Scope) string { return textFor(cx, textComputerConnection) }
 
 // ComputerConnection is the package's ComputerConnection in the language of msgs.
 func (msgs Messages) ComputerConnection() string { return msgs.text(textComputerConnection) }
@@ -10537,7 +7914,9 @@ func (msgs Messages) ComputerConnection() string { return msgs.text(textComputer
 // in the language the app shows under cx.
 //
 // Value of the Connection row while the phone reaches the computer on its network.
-func ComputerConnectionDirect(cx *core.Scope) string { return For(cx).ComputerConnectionDirect() }
+func ComputerConnectionDirect(cx *core.Scope) string {
+	return textFor(cx, textComputerConnectionDirect)
+}
 
 // ComputerConnectionDirect is the package's ComputerConnectionDirect in the language of msgs.
 func (msgs Messages) ComputerConnectionDirect() string {
@@ -10548,7 +7927,7 @@ func (msgs Messages) ComputerConnectionDirect() string {
 // in the language the app shows under cx.
 //
 // Under the Connection row on the Processing Computer page.
-func ComputerConnectionNote(cx *core.Scope) string { return For(cx).ComputerConnectionNote() }
+func ComputerConnectionNote(cx *core.Scope) string { return textFor(cx, textComputerConnectionNote) }
 
 // ComputerConnectionNote is the package's ComputerConnectionNote in the language of msgs.
 func (msgs Messages) ComputerConnectionNote() string { return msgs.text(textComputerConnectionNote) }
@@ -10557,7 +7936,9 @@ func (msgs Messages) ComputerConnectionNote() string { return msgs.text(textComp
 // in the language the app shows under cx.
 //
 // Value of the Connection row while the computer can't be reached.
-func ComputerConnectionOffline(cx *core.Scope) string { return For(cx).ComputerConnectionOffline() }
+func ComputerConnectionOffline(cx *core.Scope) string {
+	return textFor(cx, textComputerConnectionOffline)
+}
 
 // ComputerConnectionOffline is the package's ComputerConnectionOffline in the language of msgs.
 func (msgs Messages) ComputerConnectionOffline() string {
@@ -10568,7 +7949,7 @@ func (msgs Messages) ComputerConnectionOffline() string {
 // in the language the app shows under cx.
 //
 // Value of the Connection row while the phone follows the computer through the user's storage, away from its network.
-func ComputerConnectionRelay(cx *core.Scope) string { return For(cx).ComputerConnectionRelay() }
+func ComputerConnectionRelay(cx *core.Scope) string { return textFor(cx, textComputerConnectionRelay) }
 
 // ComputerConnectionRelay is the package's ComputerConnectionRelay in the language of msgs.
 func (msgs Messages) ComputerConnectionRelay() string { return msgs.text(textComputerConnectionRelay) }
@@ -10577,7 +7958,7 @@ func (msgs Messages) ComputerConnectionRelay() string { return msgs.text(textCom
 // in the language the app shows under cx.
 //
 // Switch on a computer's page: whether its translation sends the lines before each batch to the AI service.
-func ComputerContext(cx *core.Scope) string { return For(cx).ComputerContext() }
+func ComputerContext(cx *core.Scope) string { return textFor(cx, textComputerContext) }
 
 // ComputerContext is the package's ComputerContext in the language of msgs.
 func (msgs Messages) ComputerContext() string { return msgs.text(textComputerContext) }
@@ -10586,7 +7967,7 @@ func (msgs Messages) ComputerContext() string { return msgs.text(textComputerCon
 // in the language the app shows under cx.
 //
 // Detail under the Use Context When Translating switch.
-func ComputerContextDetail(cx *core.Scope) string { return For(cx).ComputerContextDetail() }
+func ComputerContextDetail(cx *core.Scope) string { return textFor(cx, textComputerContextDetail) }
 
 // ComputerContextDetail is the package's ComputerContextDetail in the language of msgs.
 func (msgs Messages) ComputerContextDetail() string { return msgs.text(textComputerContextDetail) }
@@ -10604,9 +7985,30 @@ func (msgs Messages) ComputerContextFailed(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ComputerContextFailed(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ComputerContextFailed; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "computerContextFailed", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ComputerContextFailed; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "computerContextFailed", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ComputerContextFailed; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10628,7 +8030,7 @@ func (msgs Messages) ComputerContextFailed(computer string) string {
 //
 // Message of the alert when the computer could not be reached to change a setting.
 func ComputerContextFailedMessage(cx *core.Scope) string {
-	return For(cx).ComputerContextFailedMessage()
+	return textFor(cx, textComputerContextFailedMessage)
 }
 
 // ComputerContextFailedMessage is the package's ComputerContextFailedMessage in the language of msgs.
@@ -10640,7 +8042,7 @@ func (msgs Messages) ComputerContextFailedMessage() string {
 // in the language the app shows under cx.
 //
 // Note under the computer's card on the Processing Computer page.
-func ComputerNote(cx *core.Scope) string { return For(cx).ComputerNote() }
+func ComputerNote(cx *core.Scope) string { return textFor(cx, textComputerNote) }
 
 // ComputerNote is the package's ComputerNote in the language of msgs.
 func (msgs Messages) ComputerNote() string { return msgs.text(textComputerNote) }
@@ -10649,7 +8051,7 @@ func (msgs Messages) ComputerNote() string { return msgs.text(textComputerNote) 
 // in the language the app shows under cx.
 //
 // Under a computer's name in the Send New Links To list, and on its card, while it can't be reached.
-func ComputerOffline(cx *core.Scope) string { return For(cx).ComputerOffline() }
+func ComputerOffline(cx *core.Scope) string { return textFor(cx, textComputerOffline) }
 
 // ComputerOffline is the package's ComputerOffline in the language of msgs.
 func (msgs Messages) ComputerOffline() string { return msgs.text(textComputerOffline) }
@@ -10658,7 +8060,7 @@ func (msgs Messages) ComputerOffline() string { return msgs.text(textComputerOff
 // in the language the app shows under cx.
 //
 // Heading on the Processing Computer page over the settings the computer keeps.
-func ComputerOnComputer(cx *core.Scope) string { return For(cx).ComputerOnComputer() }
+func ComputerOnComputer(cx *core.Scope) string { return textFor(cx, textComputerOnComputer) }
 
 // ComputerOnComputer is the package's ComputerOnComputer in the language of msgs.
 func (msgs Messages) ComputerOnComputer() string { return msgs.text(textComputerOnComputer) }
@@ -10667,7 +8069,7 @@ func (msgs Messages) ComputerOnComputer() string { return msgs.text(textComputer
 // in the language the app shows under cx.
 //
 // Under a computer's name in the Send New Links To list while it answers.
-func ComputerOnline(cx *core.Scope) string { return For(cx).ComputerOnline() }
+func ComputerOnline(cx *core.Scope) string { return textFor(cx, textComputerOnline) }
 
 // ComputerOnline is the package's ComputerOnline in the language of msgs.
 func (msgs Messages) ComputerOnline() string { return msgs.text(textComputerOnline) }
@@ -10676,7 +8078,7 @@ func (msgs Messages) ComputerOnline() string { return msgs.text(textComputerOnli
 // in the language the app shows under cx.
 //
 // Note on a computer's page when the computer made this device read-only.
-func ComputerReadOnly(cx *core.Scope) string { return For(cx).ComputerReadOnly() }
+func ComputerReadOnly(cx *core.Scope) string { return textFor(cx, textComputerReadOnly) }
 
 // ComputerReadOnly is the package's ComputerReadOnly in the language of msgs.
 func (msgs Messages) ComputerReadOnly() string { return msgs.text(textComputerReadOnly) }
@@ -10685,7 +8087,7 @@ func (msgs Messages) ComputerReadOnly() string { return msgs.text(textComputerRe
 // in the language the app shows under cx.
 //
 // Heading on the Processing Computer page over the paired computers, to pick the one new links go to.
-func ComputerSendTo(cx *core.Scope) string { return For(cx).ComputerSendTo() }
+func ComputerSendTo(cx *core.Scope) string { return textFor(cx, textComputerSendTo) }
 
 // ComputerSendTo is the package's ComputerSendTo in the language of msgs.
 func (msgs Messages) ComputerSendTo() string { return msgs.text(textComputerSendTo) }
@@ -10694,7 +8096,7 @@ func (msgs Messages) ComputerSendTo() string { return msgs.text(textComputerSend
 // in the language the app shows under cx.
 //
 // Row on a computer's page naming the AI service the computer translates and explains with.
-func ComputerService(cx *core.Scope) string { return For(cx).ComputerService() }
+func ComputerService(cx *core.Scope) string { return textFor(cx, textComputerService) }
 
 // ComputerService is the package's ComputerService in the language of msgs.
 func (msgs Messages) ComputerService() string { return msgs.text(textComputerService) }
@@ -10703,7 +8105,7 @@ func (msgs Messages) ComputerService() string { return msgs.text(textComputerSer
 // in the language the app shows under cx.
 //
 // Value of the Translation Service row when the computer has no AI service set up.
-func ComputerServiceNone(cx *core.Scope) string { return For(cx).ComputerServiceNone() }
+func ComputerServiceNone(cx *core.Scope) string { return textFor(cx, textComputerServiceNone) }
 
 // ComputerServiceNone is the package's ComputerServiceNone in the language of msgs.
 func (msgs Messages) ComputerServiceNone() string { return msgs.text(textComputerServiceNone) }
@@ -10712,7 +8114,7 @@ func (msgs Messages) ComputerServiceNone() string { return msgs.text(textCompute
 // in the language the app shows under cx.
 //
 // Note under a computer's translation settings: the AI service can only be changed on the computer.
-func ComputerServiceNote(cx *core.Scope) string { return For(cx).ComputerServiceNote() }
+func ComputerServiceNote(cx *core.Scope) string { return textFor(cx, textComputerServiceNote) }
 
 // ComputerServiceNote is the package's ComputerServiceNote in the language of msgs.
 func (msgs Messages) ComputerServiceNote() string { return msgs.text(textComputerServiceNote) }
@@ -10730,9 +8132,30 @@ func (msgs Messages) ComputerStatusOnline(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ComputerStatusOnline(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ComputerStatusOnline; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "computerStatusOnline", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ComputerStatusOnline; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "computerStatusOnline", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ComputerStatusOnline; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10817,7 +8240,7 @@ func (msgs Messages) ComputerStatusOnline(count int) string {
 // in the language the app shows under cx.
 //
 // Row on the Processing Computer page: whether the user's storage serves the phone.
-func ComputerStorage(cx *core.Scope) string { return For(cx).ComputerStorage() }
+func ComputerStorage(cx *core.Scope) string { return textFor(cx, textComputerStorage) }
 
 // ComputerStorage is the package's ComputerStorage in the language of msgs.
 func (msgs Messages) ComputerStorage() string { return msgs.text(textComputerStorage) }
@@ -10826,7 +8249,7 @@ func (msgs Messages) ComputerStorage() string { return msgs.text(textComputerSto
 // in the language the app shows under cx.
 //
 // Value of Storage Status: the storage refused the computer's key access to the bucket.
-func ComputerStorageDenied(cx *core.Scope) string { return For(cx).ComputerStorageDenied() }
+func ComputerStorageDenied(cx *core.Scope) string { return textFor(cx, textComputerStorageDenied) }
 
 // ComputerStorageDenied is the package's ComputerStorageDenied in the language of msgs.
 func (msgs Messages) ComputerStorageDenied() string { return msgs.text(textComputerStorageDenied) }
@@ -10835,7 +8258,7 @@ func (msgs Messages) ComputerStorageDenied() string { return msgs.text(textCompu
 // in the language the app shows under cx.
 //
 // Value of Storage Status: the storage takes nothing more.
-func ComputerStorageFull(cx *core.Scope) string { return For(cx).ComputerStorageFull() }
+func ComputerStorageFull(cx *core.Scope) string { return textFor(cx, textComputerStorageFull) }
 
 // ComputerStorageFull is the package's ComputerStorageFull in the language of msgs.
 func (msgs Messages) ComputerStorageFull() string { return msgs.text(textComputerStorageFull) }
@@ -10844,7 +8267,7 @@ func (msgs Messages) ComputerStorageFull() string { return msgs.text(textCompute
 // in the language the app shows under cx.
 //
 // Value of Storage Status: the storage refused the phone's links, as its key changed or they lapsed.
-func ComputerStorageKeys(cx *core.Scope) string { return For(cx).ComputerStorageKeys() }
+func ComputerStorageKeys(cx *core.Scope) string { return textFor(cx, textComputerStorageKeys) }
 
 // ComputerStorageKeys is the package's ComputerStorageKeys in the language of msgs.
 func (msgs Messages) ComputerStorageKeys() string { return msgs.text(textComputerStorageKeys) }
@@ -10853,7 +8276,7 @@ func (msgs Messages) ComputerStorageKeys() string { return msgs.text(textCompute
 // in the language the app shows under cx.
 //
 // Value of Storage Status: the bucket the computer set up for phones no longer exists.
-func ComputerStorageNoBucket(cx *core.Scope) string { return For(cx).ComputerStorageNoBucket() }
+func ComputerStorageNoBucket(cx *core.Scope) string { return textFor(cx, textComputerStorageNoBucket) }
 
 // ComputerStorageNoBucket is the package's ComputerStorageNoBucket in the language of msgs.
 func (msgs Messages) ComputerStorageNoBucket() string { return msgs.text(textComputerStorageNoBucket) }
@@ -10862,7 +8285,7 @@ func (msgs Messages) ComputerStorageNoBucket() string { return msgs.text(textCom
 // in the language the app shows under cx.
 //
 // Note under the Sync group on the Processing Computer page.
-func ComputerStorageNote(cx *core.Scope) string { return For(cx).ComputerStorageNote() }
+func ComputerStorageNote(cx *core.Scope) string { return textFor(cx, textComputerStorageNote) }
 
 // ComputerStorageNote is the package's ComputerStorageNote in the language of msgs.
 func (msgs Messages) ComputerStorageNote() string { return msgs.text(textComputerStorageNote) }
@@ -10871,7 +8294,7 @@ func (msgs Messages) ComputerStorageNote() string { return msgs.text(textCompute
 // in the language the app shows under cx.
 //
 // Value of Storage Status: the storage serves the phone.
-func ComputerStorageOK(cx *core.Scope) string { return For(cx).ComputerStorageOK() }
+func ComputerStorageOK(cx *core.Scope) string { return textFor(cx, textComputerStorageOK) }
 
 // ComputerStorageOK is the package's ComputerStorageOK in the language of msgs.
 func (msgs Messages) ComputerStorageOK() string { return msgs.text(textComputerStorageOK) }
@@ -10880,7 +8303,9 @@ func (msgs Messages) ComputerStorageOK() string { return msgs.text(textComputerS
 // in the language the app shows under cx.
 //
 // Value of Storage Status: the phone could not connect to the storage, or it failed.
-func ComputerStorageUnreachable(cx *core.Scope) string { return For(cx).ComputerStorageUnreachable() }
+func ComputerStorageUnreachable(cx *core.Scope) string {
+	return textFor(cx, textComputerStorageUnreachable)
+}
 
 // ComputerStorageUnreachable is the package's ComputerStorageUnreachable in the language of msgs.
 func (msgs Messages) ComputerStorageUnreachable() string {
@@ -10891,7 +8316,7 @@ func (msgs Messages) ComputerStorageUnreachable() string {
 // in the language the app shows under cx.
 //
 // Row on the Processing Computer page: how many films the computer lists.
-func ComputerSynced(cx *core.Scope) string { return For(cx).ComputerSynced() }
+func ComputerSynced(cx *core.Scope) string { return textFor(cx, textComputerSynced) }
 
 // ComputerSynced is the package's ComputerSynced in the language of msgs.
 func (msgs Messages) ComputerSynced() string { return msgs.text(textComputerSynced) }
@@ -10907,9 +8332,30 @@ func (msgs Messages) ComputerSyncedCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ComputerSyncedCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ComputerSyncedCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "computerSyncedCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ComputerSyncedCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "computerSyncedCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ComputerSyncedCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -10964,7 +8410,7 @@ func (msgs Messages) ComputerSyncedCount(count int) string {
 // in the language the app shows under cx.
 //
 // Note on a computer's page when the computer's Kando is too old to share its AI service and context switch.
-func ComputerTooOld(cx *core.Scope) string { return For(cx).ComputerTooOld() }
+func ComputerTooOld(cx *core.Scope) string { return textFor(cx, textComputerTooOld) }
 
 // ComputerTooOld is the package's ComputerTooOld in the language of msgs.
 func (msgs Messages) ComputerTooOld() string { return msgs.text(textComputerTooOld) }
@@ -10973,7 +8419,7 @@ func (msgs Messages) ComputerTooOld() string { return msgs.text(textComputerTooO
 // in the language the app shows under cx.
 //
 // Note on a computer's page before a sync reached it, so its settings are not known yet.
-func ComputerUnknown(cx *core.Scope) string { return For(cx).ComputerUnknown() }
+func ComputerUnknown(cx *core.Scope) string { return textFor(cx, textComputerUnknown) }
 
 // ComputerUnknown is the package's ComputerUnknown in the language of msgs.
 func (msgs Messages) ComputerUnknown() string { return msgs.text(textComputerUnknown) }
@@ -10991,9 +8437,30 @@ func (msgs Messages) ComputersCertificate(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ComputersCertificate(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ComputersCertificate; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "computersCertificate", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ComputersCertificate; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "computersCertificate", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ComputersCertificate; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11014,7 +8481,7 @@ func (msgs Messages) ComputersCertificate(name string) string {
 // in the language the app shows under cx.
 //
 // Row under a computer that no longer takes this phone: opens pairing.
-func ComputersPairAgain(cx *core.Scope) string { return For(cx).ComputersPairAgain() }
+func ComputersPairAgain(cx *core.Scope) string { return textFor(cx, textComputersPairAgain) }
 
 // ComputersPairAgain is the package's ComputersPairAgain in the language of msgs.
 func (msgs Messages) ComputersPairAgain() string { return msgs.text(textComputersPairAgain) }
@@ -11023,7 +8490,7 @@ func (msgs Messages) ComputersPairAgain() string { return msgs.text(textComputer
 // in the language the app shows under cx.
 //
 // Action sheet button that confirms unpairing a computer.
-func ComputersUnpair(cx *core.Scope) string { return For(cx).ComputersUnpair() }
+func ComputersUnpair(cx *core.Scope) string { return textFor(cx, textComputersUnpair) }
 
 // ComputersUnpair is the package's ComputersUnpair in the language of msgs.
 func (msgs Messages) ComputersUnpair() string { return msgs.text(textComputersUnpair) }
@@ -11032,7 +8499,7 @@ func (msgs Messages) ComputersUnpair() string { return msgs.text(textComputersUn
 // in the language the app shows under cx.
 //
 // Message of the action sheet that confirms unpairing.
-func ComputersUnpairMessage(cx *core.Scope) string { return For(cx).ComputersUnpairMessage() }
+func ComputersUnpairMessage(cx *core.Scope) string { return textFor(cx, textComputersUnpairMessage) }
 
 // ComputersUnpairMessage is the package's ComputersUnpairMessage in the language of msgs.
 func (msgs Messages) ComputersUnpairMessage() string { return msgs.text(textComputersUnpairMessage) }
@@ -11050,9 +8517,30 @@ func (msgs Messages) ComputersUnpairTitle(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ComputersUnpairTitle(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ComputersUnpairTitle; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "computersUnpairTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ComputersUnpairTitle; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "computersUnpairTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ComputersUnpairTitle; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11080,9 +8568,30 @@ func (msgs Messages) ComputersUnpaired(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ComputersUnpaired(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ComputersUnpaired; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "computersUnpaired", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ComputersUnpaired; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "computersUnpaired", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ComputersUnpaired; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11112,9 +8621,30 @@ func (msgs Messages) ComputersUnreachable(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ComputersUnreachable(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ComputersUnreachable; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "computersUnreachable", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ComputersUnreachable; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "computersUnreachable", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ComputersUnreachable; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11135,7 +8665,7 @@ func (msgs Messages) ComputersUnreachable(name string) string {
 // in the language the app shows under cx.
 //
 // Under the dictation card's heading when the film's sound could not be played.
-func DictationCantPlay(cx *core.Scope) string { return For(cx).DictationCantPlay() }
+func DictationCantPlay(cx *core.Scope) string { return textFor(cx, textDictationCantPlay) }
 
 // DictationCantPlay is the package's DictationCantPlay in the language of msgs.
 func (msgs Messages) DictationCantPlay() string { return msgs.text(textDictationCantPlay) }
@@ -11144,7 +8674,7 @@ func (msgs Messages) DictationCantPlay() string { return msgs.text(textDictation
 // in the language the app shows under cx.
 //
 // Button of the review that checks what the learner typed in a dictation.
-func DictationCheck(cx *core.Scope) string { return For(cx).DictationCheck() }
+func DictationCheck(cx *core.Scope) string { return textFor(cx, textDictationCheck) }
 
 // DictationCheck is the package's DictationCheck in the language of msgs.
 func (msgs Messages) DictationCheck() string { return msgs.text(textDictationCheck) }
@@ -11153,7 +8683,7 @@ func (msgs Messages) DictationCheck() string { return msgs.text(textDictationChe
 // in the language the app shows under cx.
 //
 // Under the dictation card's heading.
-func DictationHint(cx *core.Scope) string { return For(cx).DictationHint() }
+func DictationHint(cx *core.Scope) string { return textFor(cx, textDictationHint) }
 
 // DictationHint is the package's DictationHint in the language of msgs.
 func (msgs Messages) DictationHint() string { return msgs.text(textDictationHint) }
@@ -11162,7 +8692,7 @@ func (msgs Messages) DictationHint() string { return msgs.text(textDictationHint
 // in the language the app shows under cx.
 //
 // Accessibility label of the dictation card's text box.
-func DictationLabel(cx *core.Scope) string { return For(cx).DictationLabel() }
+func DictationLabel(cx *core.Scope) string { return textFor(cx, textDictationLabel) }
 
 // DictationLabel is the package's DictationLabel in the language of msgs.
 func (msgs Messages) DictationLabel() string { return msgs.text(textDictationLabel) }
@@ -11171,7 +8701,7 @@ func (msgs Messages) DictationLabel() string { return msgs.text(textDictationLab
 // in the language the app shows under cx.
 //
 // Under a review card in dictation mode when the film is not kept on the phone, so the line cannot be played.
-func DictationNoFilm(cx *core.Scope) string { return For(cx).DictationNoFilm() }
+func DictationNoFilm(cx *core.Scope) string { return textFor(cx, textDictationNoFilm) }
 
 // DictationNoFilm is the package's DictationNoFilm in the language of msgs.
 func (msgs Messages) DictationNoFilm() string { return msgs.text(textDictationNoFilm) }
@@ -11180,7 +8710,7 @@ func (msgs Messages) DictationNoFilm() string { return msgs.text(textDictationNo
 // in the language the app shows under cx.
 //
 // Placeholder of the dictation card's text box.
-func DictationPlaceholder(cx *core.Scope) string { return For(cx).DictationPlaceholder() }
+func DictationPlaceholder(cx *core.Scope) string { return textFor(cx, textDictationPlaceholder) }
 
 // DictationPlaceholder is the package's DictationPlaceholder in the language of msgs.
 func (msgs Messages) DictationPlaceholder() string { return msgs.text(textDictationPlaceholder) }
@@ -11189,7 +8719,7 @@ func (msgs Messages) DictationPlaceholder() string { return msgs.text(textDictat
 // in the language the app shows under cx.
 //
 // Accessibility label of the dictation card's play button.
-func DictationPlay(cx *core.Scope) string { return For(cx).DictationPlay() }
+func DictationPlay(cx *core.Scope) string { return textFor(cx, textDictationPlay) }
 
 // DictationPlay is the package's DictationPlay in the language of msgs.
 func (msgs Messages) DictationPlay() string { return msgs.text(textDictationPlay) }
@@ -11207,9 +8737,30 @@ func (msgs Messages) DictationScore(hit int, total int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DictationScore(hit, total))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].DictationScore; f != nil {
-			return f(hit, total)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "dictationScore", hit, total); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DictationScore; f != nil {
+					return f(hit, total)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "dictationScore", hit, total); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DictationScore; f != nil {
+					return f(hit, total)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11254,9 +8805,30 @@ func (msgs Messages) DictationScoreChars(hit int, total int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DictationScoreChars(hit, total))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].DictationScoreChars; f != nil {
-			return f(hit, total)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "dictationScoreChars", hit, total); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DictationScoreChars; f != nil {
+					return f(hit, total)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "dictationScoreChars", hit, total); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DictationScoreChars; f != nil {
+					return f(hit, total)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11292,7 +8864,7 @@ func (msgs Messages) DictationScoreChars(hit int, total int) string {
 // in the language the app shows under cx.
 //
 // Accessibility label of the dictation card's play button while the line plays.
-func DictationStop(cx *core.Scope) string { return For(cx).DictationStop() }
+func DictationStop(cx *core.Scope) string { return textFor(cx, textDictationStop) }
 
 // DictationStop is the package's DictationStop in the language of msgs.
 func (msgs Messages) DictationStop() string { return msgs.text(textDictationStop) }
@@ -11301,7 +8873,7 @@ func (msgs Messages) DictationStop() string { return msgs.text(textDictationStop
 // in the language the app shows under cx.
 //
 // Heading of the dictation card in the review.
-func DictationTitle(cx *core.Scope) string { return For(cx).DictationTitle() }
+func DictationTitle(cx *core.Scope) string { return textFor(cx, textDictationTitle) }
 
 // DictationTitle is the package's DictationTitle in the language of msgs.
 func (msgs Messages) DictationTitle() string { return msgs.text(textDictationTitle) }
@@ -11310,7 +8882,7 @@ func (msgs Messages) DictationTitle() string { return msgs.text(textDictationTit
 // in the language the app shows under cx.
 //
 // Export page: the format of notes Anki's File › Import reads.
-func ExportAnki(cx *core.Scope) string { return For(cx).ExportAnki() }
+func ExportAnki(cx *core.Scope) string { return textFor(cx, textExportAnki) }
 
 // ExportAnki is the package's ExportAnki in the language of msgs.
 func (msgs Messages) ExportAnki() string { return msgs.text(textExportAnki) }
@@ -11319,7 +8891,7 @@ func (msgs Messages) ExportAnki() string { return msgs.text(textExportAnki) }
 // in the language the app shows under cx.
 //
 // Export page: what the Anki format writes.
-func ExportAnkiDetail(cx *core.Scope) string { return For(cx).ExportAnkiDetail() }
+func ExportAnkiDetail(cx *core.Scope) string { return textFor(cx, textExportAnkiDetail) }
 
 // ExportAnkiDetail is the package's ExportAnkiDetail in the language of msgs.
 func (msgs Messages) ExportAnkiDetail() string { return msgs.text(textExportAnkiDetail) }
@@ -11328,7 +8900,7 @@ func (msgs Messages) ExportAnkiDetail() string { return msgs.text(textExportAnki
 // in the language the app shows under cx.
 //
 // Export page: a CSV table, which spreadsheets open.
-func ExportCSV(cx *core.Scope) string { return For(cx).ExportCSV() }
+func ExportCSV(cx *core.Scope) string { return textFor(cx, textExportCSV) }
 
 // ExportCSV is the package's ExportCSV in the language of msgs.
 func (msgs Messages) ExportCSV() string { return msgs.text(textExportCSV) }
@@ -11337,7 +8909,7 @@ func (msgs Messages) ExportCSV() string { return msgs.text(textExportCSV) }
 // in the language the app shows under cx.
 //
 // Export page: what the CSV format writes.
-func ExportCSVDetail(cx *core.Scope) string { return For(cx).ExportCSVDetail() }
+func ExportCSVDetail(cx *core.Scope) string { return textFor(cx, textExportCSVDetail) }
 
 // ExportCSVDetail is the package's ExportCSVDetail in the language of msgs.
 func (msgs Messages) ExportCSVDetail() string { return msgs.text(textExportCSVDetail) }
@@ -11355,9 +8927,30 @@ func (msgs Messages) ExportCount(words int, lines int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ExportCount(words, lines))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ExportCount; f != nil {
-			return f(words, lines)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "exportCount", words, lines); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ExportCount; f != nil {
+					return f(words, lines)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "exportCount", words, lines); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ExportCount; f != nil {
+					return f(words, lines)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11397,7 +8990,7 @@ func (msgs Messages) ExportCount(words int, lines int) string {
 // in the language the app shows under cx.
 //
 // Export page: heading of the formats.
-func ExportFormat(cx *core.Scope) string { return For(cx).ExportFormat() }
+func ExportFormat(cx *core.Scope) string { return textFor(cx, textExportFormat) }
 
 // ExportFormat is the package's ExportFormat in the language of msgs.
 func (msgs Messages) ExportFormat() string { return msgs.text(textExportFormat) }
@@ -11406,7 +8999,7 @@ func (msgs Messages) ExportFormat() string { return msgs.text(textExportFormat) 
 // in the language the app shows under cx.
 //
 // Export page: plain text with a tab between the fields.
-func ExportTSV(cx *core.Scope) string { return For(cx).ExportTSV() }
+func ExportTSV(cx *core.Scope) string { return textFor(cx, textExportTSV) }
 
 // ExportTSV is the package's ExportTSV in the language of msgs.
 func (msgs Messages) ExportTSV() string { return msgs.text(textExportTSV) }
@@ -11415,7 +9008,7 @@ func (msgs Messages) ExportTSV() string { return msgs.text(textExportTSV) }
 // in the language the app shows under cx.
 //
 // Export page: what the plain text format is for.
-func ExportTSVDetail(cx *core.Scope) string { return For(cx).ExportTSVDetail() }
+func ExportTSVDetail(cx *core.Scope) string { return textFor(cx, textExportTSVDetail) }
 
 // ExportTSVDetail is the package's ExportTSVDetail in the language of msgs.
 func (msgs Messages) ExportTSVDetail() string { return msgs.text(textExportTSVDetail) }
@@ -11424,7 +9017,7 @@ func (msgs Messages) ExportTSVDetail() string { return msgs.text(textExportTSVDe
 // in the language the app shows under cx.
 //
 // Spoken name of the sheet that exports the word list, and the saved lines when asked, through the share sheet.
-func ExportTitle(cx *core.Scope) string { return For(cx).ExportTitle() }
+func ExportTitle(cx *core.Scope) string { return textFor(cx, textExportTitle) }
 
 // ExportTitle is the package's ExportTitle in the language of msgs.
 func (msgs Messages) ExportTitle() string { return msgs.text(textExportTitle) }
@@ -11433,7 +9026,7 @@ func (msgs Messages) ExportTitle() string { return msgs.text(textExportTitle) }
 // in the language the app shows under cx.
 //
 // Export page: switch that adds the saved lines after the words.
-func ExportWithLines(cx *core.Scope) string { return For(cx).ExportWithLines() }
+func ExportWithLines(cx *core.Scope) string { return textFor(cx, textExportWithLines) }
 
 // ExportWithLines is the package's ExportWithLines in the language of msgs.
 func (msgs Messages) ExportWithLines() string { return msgs.text(textExportWithLines) }
@@ -11442,7 +9035,7 @@ func (msgs Messages) ExportWithLines() string { return msgs.text(textExportWithL
 // in the language the app shows under cx.
 //
 // Export page: switch that writes with each word the line it was looked up in.
-func ExportWithSentence(cx *core.Scope) string { return For(cx).ExportWithSentence() }
+func ExportWithSentence(cx *core.Scope) string { return textFor(cx, textExportWithSentence) }
 
 // ExportWithSentence is the package's ExportWithSentence in the language of msgs.
 func (msgs Messages) ExportWithSentence() string { return msgs.text(textExportWithSentence) }
@@ -11451,7 +9044,7 @@ func (msgs Messages) ExportWithSentence() string { return msgs.text(textExportWi
 // in the language the app shows under cx.
 //
 // Export page: switch that writes with each word the translation of the line it was looked up in.
-func ExportWithTranslation(cx *core.Scope) string { return For(cx).ExportWithTranslation() }
+func ExportWithTranslation(cx *core.Scope) string { return textFor(cx, textExportWithTranslation) }
 
 // ExportWithTranslation is the package's ExportWithTranslation in the language of msgs.
 func (msgs Messages) ExportWithTranslation() string { return msgs.text(textExportWithTranslation) }
@@ -11460,7 +9053,7 @@ func (msgs Messages) ExportWithTranslation() string { return msgs.text(textExpor
 // in the language the app shows under cx.
 //
 // Row in the Offline group of a film's page that stops its download and deletes what was downloaded.
-func FilmCancel(cx *core.Scope) string { return For(cx).FilmCancel() }
+func FilmCancel(cx *core.Scope) string { return textFor(cx, textFilmCancel) }
 
 // FilmCancel is the package's FilmCancel in the language of msgs.
 func (msgs Messages) FilmCancel() string { return msgs.text(textFilmCancel) }
@@ -11469,7 +9062,7 @@ func (msgs Messages) FilmCancel() string { return msgs.text(textFilmCancel) }
 // in the language the app shows under cx.
 //
 // Label of the row in the Offline group of a downloaded film's page, and of the row in the Library's film options sheet: deletes the film's files from the phone after asking, keeping it in the computer's library; the page's row shows the space it frees at its end.
-func FilmDelete(cx *core.Scope) string { return For(cx).FilmDelete() }
+func FilmDelete(cx *core.Scope) string { return textFor(cx, textFilmDelete) }
 
 // FilmDelete is the package's FilmDelete in the language of msgs.
 func (msgs Messages) FilmDelete() string { return msgs.text(textFilmDelete) }
@@ -11478,7 +9071,7 @@ func (msgs Messages) FilmDelete() string { return msgs.text(textFilmDelete) }
 // in the language the app shows under cx.
 //
 // Row in the Offline group of the page of a film kept on the phone by its lines alone, without its video, and option of the Library's film options sheet for it: deletes the lines saved on the phone after asking, keeping the film in the computer's library.
-func FilmDeleteLines(cx *core.Scope) string { return For(cx).FilmDeleteLines() }
+func FilmDeleteLines(cx *core.Scope) string { return textFor(cx, textFilmDeleteLines) }
 
 // FilmDeleteLines is the package's FilmDeleteLines in the language of msgs.
 func (msgs Messages) FilmDeleteLines() string { return msgs.text(textFilmDeleteLines) }
@@ -11487,7 +9080,7 @@ func (msgs Messages) FilmDeleteLines() string { return msgs.text(textFilmDeleteL
 // in the language the app shows under cx.
 //
 // Option of the Library's film options sheet for a film the phone keeps no video or lines of its own for, only because it was streamed, and that no computer lists any more: takes it off the phone, and so off the Library, after asking.
-func FilmRemove(cx *core.Scope) string { return For(cx).FilmRemove() }
+func FilmRemove(cx *core.Scope) string { return textFor(cx, textFilmRemove) }
 
 // FilmRemove is the package's FilmRemove in the language of msgs.
 func (msgs Messages) FilmRemove() string { return msgs.text(textFilmRemove) }
@@ -11496,7 +9089,7 @@ func (msgs Messages) FilmRemove() string { return msgs.text(textFilmRemove) }
 // in the language the app shows under cx.
 //
 // The alert's button that confirms deleting a downloaded film.
-func FilmDeleteConfirm(cx *core.Scope) string { return For(cx).FilmDeleteConfirm() }
+func FilmDeleteConfirm(cx *core.Scope) string { return textFor(cx, textFilmDeleteConfirm) }
 
 // FilmDeleteConfirm is the package's FilmDeleteConfirm in the language of msgs.
 func (msgs Messages) FilmDeleteConfirm() string { return msgs.text(textFilmDeleteConfirm) }
@@ -11512,9 +9105,30 @@ func (msgs Messages) FilmDeleteTitle(title string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmDeleteTitle(title))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmDeleteTitle; f != nil {
-			return f(title)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmDeleteTitle", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmDeleteTitle; f != nil {
+					return f(title)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmDeleteTitle", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmDeleteTitle; f != nil {
+					return f(title)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11535,7 +9149,7 @@ func (msgs Messages) FilmDeleteTitle(title string) string {
 // in the language the app shows under cx.
 //
 // Button on a film's page that downloads it to the phone to watch offline, and the name of its progress bar.
-func FilmDownload(cx *core.Scope) string { return For(cx).FilmDownload() }
+func FilmDownload(cx *core.Scope) string { return textFor(cx, textFilmDownload) }
 
 // FilmDownload is the package's FilmDownload in the language of msgs.
 func (msgs Messages) FilmDownload() string { return msgs.text(textFilmDownload) }
@@ -11544,7 +9158,7 @@ func (msgs Messages) FilmDownload() string { return msgs.text(textFilmDownload) 
 // in the language the app shows under cx.
 //
 // Where a film stands: it is on the phone and plays offline.
-func FilmDownloaded(cx *core.Scope) string { return For(cx).FilmDownloaded() }
+func FilmDownloaded(cx *core.Scope) string { return textFor(cx, textFilmDownloaded) }
 
 // FilmDownloaded is the package's FilmDownloaded in the language of msgs.
 func (msgs Messages) FilmDownloaded() string { return msgs.text(textFilmDownloaded) }
@@ -11560,9 +9174,30 @@ func (msgs Messages) FilmDownloading(percent int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmDownloading(percent))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmDownloading; f != nil {
-			return f(percent)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmDownloading", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmDownloading; f != nil {
+					return f(percent)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmDownloading", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmDownloading; f != nil {
+					return f(percent)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11583,7 +9218,7 @@ func (msgs Messages) FilmDownloading(percent int) string {
 // in the language the app shows under cx.
 //
 // Why a download stopped: the computer no longer serves the film.
-func FilmGone(cx *core.Scope) string { return For(cx).FilmGone() }
+func FilmGone(cx *core.Scope) string { return textFor(cx, textFilmGone) }
 
 // FilmGone is the package's FilmGone in the language of msgs.
 func (msgs Messages) FilmGone() string { return msgs.text(textFilmGone) }
@@ -11592,7 +9227,7 @@ func (msgs Messages) FilmGone() string { return msgs.text(textFilmGone) }
 // in the language the app shows under cx.
 //
 // Header of the group of a film's facts on its page (source, languages, length, size, library), as the player's Info tab.
-func FilmInfo(cx *core.Scope) string { return For(cx).FilmInfo() }
+func FilmInfo(cx *core.Scope) string { return textFor(cx, textFilmInfo) }
 
 // FilmInfo is the package's FilmInfo in the language of msgs.
 func (msgs Messages) FilmInfo() string { return msgs.text(textFilmInfo) }
@@ -11601,7 +9236,7 @@ func (msgs Messages) FilmInfo() string { return msgs.text(textFilmInfo) }
 // in the language the app shows under cx.
 //
 // Film page, Info group: the row of the film's spoken language and the language it is translated into, as 日本語 → 简体中文.
-func FilmInfoLanguages(cx *core.Scope) string { return For(cx).FilmInfoLanguages() }
+func FilmInfoLanguages(cx *core.Scope) string { return textFor(cx, textFilmInfoLanguages) }
 
 // FilmInfoLanguages is the package's FilmInfoLanguages in the language of msgs.
 func (msgs Messages) FilmInfoLanguages() string { return msgs.text(textFilmInfoLanguages) }
@@ -11610,7 +9245,7 @@ func (msgs Messages) FilmInfoLanguages() string { return msgs.text(textFilmInfoL
 // in the language the app shows under cx.
 //
 // Film page, Info group: the row of how long the film plays.
-func FilmInfoLength(cx *core.Scope) string { return For(cx).FilmInfoLength() }
+func FilmInfoLength(cx *core.Scope) string { return textFor(cx, textFilmInfoLength) }
 
 // FilmInfoLength is the package's FilmInfoLength in the language of msgs.
 func (msgs Messages) FilmInfoLength() string { return msgs.text(textFilmInfoLength) }
@@ -11619,7 +9254,7 @@ func (msgs Messages) FilmInfoLength() string { return msgs.text(textFilmInfoLeng
 // in the language the app shows under cx.
 //
 // Film page, Info group: the row of the library on the computer the film is in.
-func FilmInfoLibrary(cx *core.Scope) string { return For(cx).FilmInfoLibrary() }
+func FilmInfoLibrary(cx *core.Scope) string { return textFor(cx, textFilmInfoLibrary) }
 
 // FilmInfoLibrary is the package's FilmInfoLibrary in the language of msgs.
 func (msgs Messages) FilmInfoLibrary() string { return msgs.text(textFilmInfoLibrary) }
@@ -11628,7 +9263,7 @@ func (msgs Messages) FilmInfoLibrary() string { return msgs.text(textFilmInfoLib
 // in the language the app shows under cx.
 //
 // Film page, Info group: the row of how much space the film's video takes.
-func FilmInfoSize(cx *core.Scope) string { return For(cx).FilmInfoSize() }
+func FilmInfoSize(cx *core.Scope) string { return textFor(cx, textFilmInfoSize) }
 
 // FilmInfoSize is the package's FilmInfoSize in the language of msgs.
 func (msgs Messages) FilmInfoSize() string { return msgs.text(textFilmInfoSize) }
@@ -11637,7 +9272,7 @@ func (msgs Messages) FilmInfoSize() string { return msgs.text(textFilmInfoSize) 
 // in the language the app shows under cx.
 //
 // Film page, Info group: the row of the site the film came from (YouTube, Bilibili, another site, a file on the computer).
-func FilmInfoSource(cx *core.Scope) string { return For(cx).FilmInfoSource() }
+func FilmInfoSource(cx *core.Scope) string { return textFor(cx, textFilmInfoSource) }
 
 // FilmInfoSource is the package's FilmInfoSource in the language of msgs.
 func (msgs Messages) FilmInfoSource() string { return msgs.text(textFilmInfoSource) }
@@ -11646,7 +9281,7 @@ func (msgs Messages) FilmInfoSource() string { return msgs.text(textFilmInfoSour
 // in the language the app shows under cx.
 //
 // Why a download stopped: the phone's storage is full.
-func FilmNoSpace(cx *core.Scope) string { return For(cx).FilmNoSpace() }
+func FilmNoSpace(cx *core.Scope) string { return textFor(cx, textFilmNoSpace) }
 
 // FilmNoSpace is the package's FilmNoSpace in the language of msgs.
 func (msgs Messages) FilmNoSpace() string { return msgs.text(textFilmNoSpace) }
@@ -11655,7 +9290,7 @@ func (msgs Messages) FilmNoSpace() string { return msgs.text(textFilmNoSpace) }
 // in the language the app shows under cx.
 //
 // Header of the group on a film's page about what the phone keeps of it to watch offline: where its download stands, and the row that cancels it or deletes it from the phone.
-func FilmOffline(cx *core.Scope) string { return For(cx).FilmOffline() }
+func FilmOffline(cx *core.Scope) string { return textFor(cx, textFilmOffline) }
 
 // FilmOffline is the package's FilmOffline in the language of msgs.
 func (msgs Messages) FilmOffline() string { return msgs.text(textFilmOffline) }
@@ -11664,7 +9299,7 @@ func (msgs Messages) FilmOffline() string { return msgs.text(textFilmOffline) }
 // in the language the app shows under cx.
 //
 // Button on a film's page that pauses its download.
-func FilmPause(cx *core.Scope) string { return For(cx).FilmPause() }
+func FilmPause(cx *core.Scope) string { return textFor(cx, textFilmPause) }
 
 // FilmPause is the package's FilmPause in the language of msgs.
 func (msgs Messages) FilmPause() string { return msgs.text(textFilmPause) }
@@ -11680,9 +9315,30 @@ func (msgs Messages) FilmPaused(percent int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmPaused(percent))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmPaused; f != nil {
-			return f(percent)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmPaused", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmPaused; f != nil {
+					return f(percent)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmPaused", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmPaused; f != nil {
+					return f(percent)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11703,7 +9359,7 @@ func (msgs Messages) FilmPaused(percent int) string {
 // in the language the app shows under cx.
 //
 // Button on a downloaded film's page that plays it.
-func FilmPlay(cx *core.Scope) string { return For(cx).FilmPlay() }
+func FilmPlay(cx *core.Scope) string { return textFor(cx, textFilmPlay) }
 
 // FilmPlay is the package's FilmPlay in the language of msgs.
 func (msgs Messages) FilmPlay() string { return msgs.text(textFilmPlay) }
@@ -11712,7 +9368,7 @@ func (msgs Messages) FilmPlay() string { return msgs.text(textFilmPlay) }
 // in the language the app shows under cx.
 //
 // Button on the page of a film whose video is not in the user's storage, away from the computer: it opens the film's lines alone.
-func FilmLines(cx *core.Scope) string { return For(cx).FilmLines() }
+func FilmLines(cx *core.Scope) string { return textFor(cx, textFilmLines) }
 
 // FilmLines is the package's FilmLines in the language of msgs.
 func (msgs Messages) FilmLines() string { return msgs.text(textFilmLines) }
@@ -11721,7 +9377,7 @@ func (msgs Messages) FilmLines() string { return msgs.text(textFilmLines) }
 // in the language the app shows under cx.
 //
 // Shown on a film's page when its lines could not be read from the user's storage, away from the computer; and as a toast when a done job's Open finds its film not yet in the storage.
-func FilmStorageFailed(cx *core.Scope) string { return For(cx).FilmStorageFailed() }
+func FilmStorageFailed(cx *core.Scope) string { return textFor(cx, textFilmStorageFailed) }
 
 // FilmStorageFailed is the package's FilmStorageFailed in the language of msgs.
 func (msgs Messages) FilmStorageFailed() string { return msgs.text(textFilmStorageFailed) }
@@ -11739,9 +9395,30 @@ func (msgs Messages) FilmStreamFailed(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmStreamFailed(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmStreamFailed; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmStreamFailed", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmStreamFailed; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmStreamFailed", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmStreamFailed; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11762,7 +9439,7 @@ func (msgs Messages) FilmStreamFailed(computer string) string {
 // in the language the app shows under cx.
 //
 // Button on a film's page that goes on with a paused or stopped download.
-func FilmResume(cx *core.Scope) string { return For(cx).FilmResume() }
+func FilmResume(cx *core.Scope) string { return textFor(cx, textFilmResume) }
 
 // FilmResume is the package's FilmResume in the language of msgs.
 func (msgs Messages) FilmResume() string { return msgs.text(textFilmResume) }
@@ -11771,7 +9448,7 @@ func (msgs Messages) FilmResume() string { return msgs.text(textFilmResume) }
 // in the language the app shows under cx.
 //
 // Why a download stopped: the computer could not be reached.
-func FilmStopped(cx *core.Scope) string { return For(cx).FilmStopped() }
+func FilmStopped(cx *core.Scope) string { return textFor(cx, textFilmStopped) }
 
 // FilmStopped is the package's FilmStopped in the language of msgs.
 func (msgs Messages) FilmStopped() string { return msgs.text(textFilmStopped) }
@@ -11780,7 +9457,7 @@ func (msgs Messages) FilmStopped() string { return msgs.text(textFilmStopped) }
 // in the language the app shows under cx.
 //
 // Why a download stopped: the computer no longer takes this phone, or answers with another certificate.
-func FilmUnpaired(cx *core.Scope) string { return For(cx).FilmUnpaired() }
+func FilmUnpaired(cx *core.Scope) string { return textFor(cx, textFilmUnpaired) }
 
 // FilmUnpaired is the package's FilmUnpaired in the language of msgs.
 func (msgs Messages) FilmUnpaired() string { return msgs.text(textFilmUnpaired) }
@@ -11796,9 +9473,30 @@ func (msgs Messages) FilmsAboutSize(size string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsAboutSize(size))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsAboutSize; f != nil {
-			return f(size)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsAboutSize", size); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsAboutSize; f != nil {
+					return f(size)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsAboutSize", size); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsAboutSize; f != nil {
+					return f(size)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11819,7 +9517,7 @@ func (msgs Messages) FilmsAboutSize(size string) string {
 // in the language the app shows under cx.
 //
 // Heading of the Library's list of every film, from every computer and the phone.
-func FilmsAll(cx *core.Scope) string { return For(cx).FilmsAll() }
+func FilmsAll(cx *core.Scope) string { return textFor(cx, textFilmsAll) }
 
 // FilmsAll is the package's FilmsAll in the language of msgs.
 func (msgs Messages) FilmsAll() string { return msgs.text(textFilmsAll) }
@@ -11828,7 +9526,7 @@ func (msgs Messages) FilmsAll() string { return msgs.text(textFilmsAll) }
 // in the language the app shows under cx.
 //
 // In the Library's switcher: the films of every library of every computer.
-func FilmsAllLibraries(cx *core.Scope) string { return For(cx).FilmsAllLibraries() }
+func FilmsAllLibraries(cx *core.Scope) string { return textFor(cx, textFilmsAllLibraries) }
 
 // FilmsAllLibraries is the package's FilmsAllLibraries in the language of msgs.
 func (msgs Messages) FilmsAllLibraries() string { return msgs.text(textFilmsAllLibraries) }
@@ -11837,7 +9535,7 @@ func (msgs Messages) FilmsAllLibraries() string { return msgs.text(textFilmsAllL
 // in the language the app shows under cx.
 //
 // Heading of the Library's row of films left partway, on this phone or another device.
-func FilmsContinue(cx *core.Scope) string { return For(cx).FilmsContinue() }
+func FilmsContinue(cx *core.Scope) string { return textFor(cx, textFilmsContinue) }
 
 // FilmsContinue is the package's FilmsContinue in the language of msgs.
 func (msgs Messages) FilmsContinue() string { return msgs.text(textFilmsContinue) }
@@ -11853,9 +9551,30 @@ func (msgs Messages) FilmsCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11910,7 +9629,7 @@ func (msgs Messages) FilmsCount(count int) string {
 // in the language the app shows under cx.
 //
 // The Library's list when the computers have no film done processing.
-func FilmsEmpty(cx *core.Scope) string { return For(cx).FilmsEmpty() }
+func FilmsEmpty(cx *core.Scope) string { return textFor(cx, textFilmsEmpty) }
 
 // FilmsEmpty is the package's FilmsEmpty in the language of msgs.
 func (msgs Messages) FilmsEmpty() string { return msgs.text(textFilmsEmpty) }
@@ -11926,9 +9645,30 @@ func (msgs Messages) FilmsHit(time_ string, line string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsHit(time_, line))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsHit; f != nil {
-			return f(time_, line)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsHit", time_, line); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsHit; f != nil {
+					return f(time_, line)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsHit", time_, line); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsHit; f != nil {
+					return f(time_, line)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11956,9 +9696,30 @@ func (msgs Messages) FilmsJobsCardFailed(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsJobsCardFailed(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsJobsCardFailed; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsJobsCardFailed", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsJobsCardFailed; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsJobsCardFailed", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsJobsCardFailed; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -11997,9 +9758,30 @@ func (msgs Messages) FilmsJobsCardNeedsYou(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsJobsCardNeedsYou(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsJobsCardNeedsYou; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsJobsCardNeedsYou", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsJobsCardNeedsYou; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsJobsCardNeedsYou", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsJobsCardNeedsYou; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12038,9 +9820,30 @@ func (msgs Messages) FilmsJobsCardOffline(computer string, count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsJobsCardOffline(computer, count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsJobsCardOffline; f != nil {
-			return f(computer, count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsJobsCardOffline", computer, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsJobsCardOffline; f != nil {
+					return f(computer, count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsJobsCardOffline", computer, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsJobsCardOffline; f != nil {
+					return f(computer, count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12070,9 +9873,30 @@ func (msgs Messages) FilmsJobsCardTitle(computer string, count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsJobsCardTitle(computer, count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsJobsCardTitle; f != nil {
-			return f(computer, count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsJobsCardTitle", computer, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsJobsCardTitle; f != nil {
+					return f(computer, count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsJobsCardTitle", computer, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsJobsCardTitle; f != nil {
+					return f(computer, count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12113,9 +9937,30 @@ func (msgs Messages) FilmsJobsCardTitleAll(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsJobsCardTitleAll(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsJobsCardTitleAll; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsJobsCardTitleAll", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsJobsCardTitleAll; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsJobsCardTitleAll", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsJobsCardTitleAll; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12153,9 +9998,30 @@ func (msgs Messages) FilmsJobsTile(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsJobsTile(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsJobsTile; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsJobsTile", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsJobsTile; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsJobsTile", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsJobsTile; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12185,9 +10051,30 @@ func (msgs Messages) FilmsJobsTileNeeds(active int, failed int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsJobsTileNeeds(active, failed))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsJobsTileNeeds; f != nil {
-			return f(active, failed)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsJobsTileNeeds", active, failed); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsJobsTileNeeds; f != nil {
+					return f(active, failed)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsJobsTileNeeds", active, failed); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsJobsTileNeeds; f != nil {
+					return f(active, failed)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12217,9 +10104,30 @@ func (msgs Messages) FilmsJobsTileOn(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsJobsTileOn(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsJobsTileOn; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsJobsTileOn", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsJobsTileOn; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsJobsTileOn", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsJobsTileOn; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12247,9 +10155,30 @@ func (msgs Messages) FilmsLeft(time_ string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsLeft(time_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsLeft; f != nil {
-			return f(time_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsLeft", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsLeft; f != nil {
+					return f(time_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsLeft", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsLeft; f != nil {
+					return f(time_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12277,9 +10206,30 @@ func (msgs Messages) FilmsLeftHere(device string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsLeftHere(device))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsLeftHere; f != nil {
-			return f(device)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsLeftHere", device); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsLeftHere; f != nil {
+					return f(device)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsLeftHere", device); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsLeftHere; f != nil {
+					return f(device)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12309,9 +10259,30 @@ func (msgs Messages) FilmsLeftOn(device string, time_ string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsLeftOn(device, time_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsLeftOn; f != nil {
-			return f(device, time_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsLeftOn", device, time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsLeftOn; f != nil {
+					return f(device, time_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsLeftOn", device, time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsLeftOn; f != nil {
+					return f(device, time_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12332,7 +10303,7 @@ func (msgs Messages) FilmsLeftOn(device string, time_ string) string {
 // in the language the app shows under cx.
 //
 // Title of the Library's switcher, which picks the library the list shows.
-func FilmsLibraries(cx *core.Scope) string { return For(cx).FilmsLibraries() }
+func FilmsLibraries(cx *core.Scope) string { return textFor(cx, textFilmsLibraries) }
 
 // FilmsLibraries is the package's FilmsLibraries in the language of msgs.
 func (msgs Messages) FilmsLibraries() string { return msgs.text(textFilmsLibraries) }
@@ -12348,9 +10319,30 @@ func (msgs Messages) FilmsLibrary(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsLibrary(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsLibrary; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsLibrary", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsLibrary; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsLibrary", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsLibrary; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12371,7 +10363,7 @@ func (msgs Messages) FilmsLibrary(name string) string {
 // in the language the app shows under cx.
 //
 // Library switcher sheet: subtitle tag on a password-protected library that is currently locked.
-func FilmsLibraryLocked(cx *core.Scope) string { return For(cx).FilmsLibraryLocked() }
+func FilmsLibraryLocked(cx *core.Scope) string { return textFor(cx, textFilmsLibraryLocked) }
 
 // FilmsLibraryLocked is the package's FilmsLibraryLocked in the language of msgs.
 func (msgs Messages) FilmsLibraryLocked() string { return msgs.text(textFilmsLibraryLocked) }
@@ -12389,9 +10381,30 @@ func (msgs Messages) FilmsLibraryLockAction(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsLibraryLockAction(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsLibraryLockAction; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsLibraryLockAction", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsLibraryLockAction; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsLibraryLockAction", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsLibraryLockAction; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12419,9 +10432,30 @@ func (msgs Messages) FilmsUnlockTitle(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsUnlockTitle(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsUnlockTitle; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsUnlockTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsUnlockTitle; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsUnlockTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsUnlockTitle; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12451,9 +10485,30 @@ func (msgs Messages) FilmsUnlockNote(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsUnlockNote(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsUnlockNote; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsUnlockNote", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsUnlockNote; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsUnlockNote", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsUnlockNote; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12474,7 +10529,7 @@ func (msgs Messages) FilmsUnlockNote(computer string) string {
 // in the language the app shows under cx.
 //
 // Label and placeholder of the password field in the library unlock sheet.
-func FilmsUnlockPassword(cx *core.Scope) string { return For(cx).FilmsUnlockPassword() }
+func FilmsUnlockPassword(cx *core.Scope) string { return textFor(cx, textFilmsUnlockPassword) }
 
 // FilmsUnlockPassword is the package's FilmsUnlockPassword in the language of msgs.
 func (msgs Messages) FilmsUnlockPassword() string { return msgs.text(textFilmsUnlockPassword) }
@@ -12483,7 +10538,7 @@ func (msgs Messages) FilmsUnlockPassword() string { return msgs.text(textFilmsUn
 // in the language the app shows under cx.
 //
 // Cancel button in the library unlock sheet.
-func FilmsUnlockCancel(cx *core.Scope) string { return For(cx).FilmsUnlockCancel() }
+func FilmsUnlockCancel(cx *core.Scope) string { return textFor(cx, textFilmsUnlockCancel) }
 
 // FilmsUnlockCancel is the package's FilmsUnlockCancel in the language of msgs.
 func (msgs Messages) FilmsUnlockCancel() string { return msgs.text(textFilmsUnlockCancel) }
@@ -12492,7 +10547,7 @@ func (msgs Messages) FilmsUnlockCancel() string { return msgs.text(textFilmsUnlo
 // in the language the app shows under cx.
 //
 // Confirm button in the library unlock sheet.
-func FilmsUnlockConfirm(cx *core.Scope) string { return For(cx).FilmsUnlockConfirm() }
+func FilmsUnlockConfirm(cx *core.Scope) string { return textFor(cx, textFilmsUnlockConfirm) }
 
 // FilmsUnlockConfirm is the package's FilmsUnlockConfirm in the language of msgs.
 func (msgs Messages) FilmsUnlockConfirm() string { return msgs.text(textFilmsUnlockConfirm) }
@@ -12501,7 +10556,7 @@ func (msgs Messages) FilmsUnlockConfirm() string { return msgs.text(textFilmsUnl
 // in the language the app shows under cx.
 //
 // Error shown in the library unlock sheet when the password is wrong.
-func FilmsUnlockWrong(cx *core.Scope) string { return For(cx).FilmsUnlockWrong() }
+func FilmsUnlockWrong(cx *core.Scope) string { return textFor(cx, textFilmsUnlockWrong) }
 
 // FilmsUnlockWrong is the package's FilmsUnlockWrong in the language of msgs.
 func (msgs Messages) FilmsUnlockWrong() string { return msgs.text(textFilmsUnlockWrong) }
@@ -12510,7 +10565,7 @@ func (msgs Messages) FilmsUnlockWrong() string { return msgs.text(textFilmsUnloc
 // in the language the app shows under cx.
 //
 // Error shown in the library unlock sheet after too many wrong password attempts.
-func FilmsUnlockTooMany(cx *core.Scope) string { return For(cx).FilmsUnlockTooMany() }
+func FilmsUnlockTooMany(cx *core.Scope) string { return textFor(cx, textFilmsUnlockTooMany) }
 
 // FilmsUnlockTooMany is the package's FilmsUnlockTooMany in the language of msgs.
 func (msgs Messages) FilmsUnlockTooMany() string { return msgs.text(textFilmsUnlockTooMany) }
@@ -12519,7 +10574,7 @@ func (msgs Messages) FilmsUnlockTooMany() string { return msgs.text(textFilmsUnl
 // in the language the app shows under cx.
 //
 // Error shown in the library unlock sheet when the computer could not be reached or failed to open the library.
-func FilmsUnlockFailed(cx *core.Scope) string { return For(cx).FilmsUnlockFailed() }
+func FilmsUnlockFailed(cx *core.Scope) string { return textFor(cx, textFilmsUnlockFailed) }
 
 // FilmsUnlockFailed is the package's FilmsUnlockFailed in the language of msgs.
 func (msgs Messages) FilmsUnlockFailed() string { return msgs.text(textFilmsUnlockFailed) }
@@ -12537,9 +10592,30 @@ func (msgs Messages) FilmsLibraryOn(library string, computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsLibraryOn(library, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsLibraryOn; f != nil {
-			return f(library, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsLibraryOn", library, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsLibraryOn; f != nil {
+					return f(library, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsLibraryOn", library, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsLibraryOn; f != nil {
+					return f(library, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12560,7 +10636,7 @@ func (msgs Messages) FilmsLibraryOn(library string, computer string) string {
 // in the language the app shows under cx.
 //
 // Button on the Library's card that opens the page where the desktop app is downloaded.
-func FilmsNoDesktop(cx *core.Scope) string { return For(cx).FilmsNoDesktop() }
+func FilmsNoDesktop(cx *core.Scope) string { return textFor(cx, textFilmsNoDesktop) }
 
 // FilmsNoDesktop is the package's FilmsNoDesktop in the language of msgs.
 func (msgs Messages) FilmsNoDesktop() string { return msgs.text(textFilmsNoDesktop) }
@@ -12576,9 +10652,30 @@ func (msgs Messages) FilmsNoResults(query string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsNoResults(query))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsNoResults; f != nil {
-			return f(query)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsNoResults", query); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsNoResults; f != nil {
+					return f(query)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsNoResults", query); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsNoResults; f != nil {
+					return f(query)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12599,7 +10696,7 @@ func (msgs Messages) FilmsNoResults(query string) string {
 // in the language the app shows under cx.
 //
 // The Library's list when the chosen source has no film.
-func FilmsNoSource(cx *core.Scope) string { return For(cx).FilmsNoSource() }
+func FilmsNoSource(cx *core.Scope) string { return textFor(cx, textFilmsNoSource) }
 
 // FilmsNoSource is the package's FilmsNoSource in the language of msgs.
 func (msgs Messages) FilmsNoSource() string { return msgs.text(textFilmsNoSource) }
@@ -12615,9 +10712,30 @@ func (msgs Messages) FilmsOptions(title string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsOptions(title))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsOptions; f != nil {
-			return f(title)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsOptions", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsOptions; f != nil {
+					return f(title)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsOptions", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsOptions; f != nil {
+					return f(title)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12638,7 +10756,7 @@ func (msgs Messages) FilmsOptions(title string) string {
 // in the language the app shows under cx.
 //
 // Button on the Library's card that opens pairing with a computer.
-func FilmsPair(cx *core.Scope) string { return For(cx).FilmsPair() }
+func FilmsPair(cx *core.Scope) string { return textFor(cx, textFilmsPair) }
 
 // FilmsPair is the package's FilmsPair in the language of msgs.
 func (msgs Messages) FilmsPair() string { return msgs.text(textFilmsPair) }
@@ -12647,7 +10765,7 @@ func (msgs Messages) FilmsPair() string { return msgs.text(textFilmsPair) }
 // in the language the app shows under cx.
 //
 // In a film's options: plays it from its start rather than where it was left.
-func FilmsPlayFromStart(cx *core.Scope) string { return For(cx).FilmsPlayFromStart() }
+func FilmsPlayFromStart(cx *core.Scope) string { return textFor(cx, textFilmsPlayFromStart) }
 
 // FilmsPlayFromStart is the package's FilmsPlayFromStart in the language of msgs.
 func (msgs Messages) FilmsPlayFromStart() string { return msgs.text(textFilmsPlayFromStart) }
@@ -12656,7 +10774,7 @@ func (msgs Messages) FilmsPlayFromStart() string { return msgs.text(textFilmsPla
 // in the language the app shows under cx.
 //
 // Heading of the Library's list while a search is typed.
-func FilmsResults(cx *core.Scope) string { return For(cx).FilmsResults() }
+func FilmsResults(cx *core.Scope) string { return textFor(cx, textFilmsResults) }
 
 // FilmsResults is the package's FilmsResults in the language of msgs.
 func (msgs Messages) FilmsResults() string { return msgs.text(textFilmsResults) }
@@ -12665,7 +10783,7 @@ func (msgs Messages) FilmsResults() string { return msgs.text(textFilmsResults) 
 // in the language the app shows under cx.
 //
 // Film options sheet: downloads the film to the phone to watch offline; its size is shown at the row end.
-func FilmsSaveOffline(cx *core.Scope) string { return For(cx).FilmsSaveOffline() }
+func FilmsSaveOffline(cx *core.Scope) string { return textFor(cx, textFilmsSaveOffline) }
 
 // FilmsSaveOffline is the package's FilmsSaveOffline in the language of msgs.
 func (msgs Messages) FilmsSaveOffline() string { return msgs.text(textFilmsSaveOffline) }
@@ -12674,7 +10792,7 @@ func (msgs Messages) FilmsSaveOffline() string { return msgs.text(textFilmsSaveO
 // in the language the app shows under cx.
 //
 // Placeholder and spoken name of the Library's search field, which finds titles and the lines of the films on the phone.
-func FilmsSearch(cx *core.Scope) string { return For(cx).FilmsSearch() }
+func FilmsSearch(cx *core.Scope) string { return textFor(cx, textFilmsSearch) }
 
 // FilmsSearch is the package's FilmsSearch in the language of msgs.
 func (msgs Messages) FilmsSearch() string { return msgs.text(textFilmsSearch) }
@@ -12683,7 +10801,7 @@ func (msgs Messages) FilmsSearch() string { return msgs.text(textFilmsSearch) }
 // in the language the app shows under cx.
 //
 // Spoken name of the Library's chips, which narrow the list to where the films come from.
-func FilmsSource(cx *core.Scope) string { return For(cx).FilmsSource() }
+func FilmsSource(cx *core.Scope) string { return textFor(cx, textFilmsSource) }
 
 // FilmsSource is the package's FilmsSource in the language of msgs.
 func (msgs Messages) FilmsSource() string { return msgs.text(textFilmsSource) }
@@ -12692,7 +10810,7 @@ func (msgs Messages) FilmsSource() string { return msgs.text(textFilmsSource) }
 // in the language the app shows under cx.
 //
 // Library chip: films from every source.
-func FilmsSourceAll(cx *core.Scope) string { return For(cx).FilmsSourceAll() }
+func FilmsSourceAll(cx *core.Scope) string { return textFor(cx, textFilmsSourceAll) }
 
 // FilmsSourceAll is the package's FilmsSourceAll in the language of msgs.
 func (msgs Messages) FilmsSourceAll() string { return msgs.text(textFilmsSourceAll) }
@@ -12701,7 +10819,7 @@ func (msgs Messages) FilmsSourceAll() string { return msgs.text(textFilmsSourceA
 // in the language the app shows under cx.
 //
 // Library chip and a film's source: films from Bilibili.
-func FilmsSourceBilibili(cx *core.Scope) string { return For(cx).FilmsSourceBilibili() }
+func FilmsSourceBilibili(cx *core.Scope) string { return textFor(cx, textFilmsSourceBilibili) }
 
 // FilmsSourceBilibili is the package's FilmsSourceBilibili in the language of msgs.
 func (msgs Messages) FilmsSourceBilibili() string { return msgs.text(textFilmsSourceBilibili) }
@@ -12710,7 +10828,7 @@ func (msgs Messages) FilmsSourceBilibili() string { return msgs.text(textFilmsSo
 // in the language the app shows under cx.
 //
 // Library chip and a film's source: films added from files on the computer.
-func FilmsSourceLocal(cx *core.Scope) string { return For(cx).FilmsSourceLocal() }
+func FilmsSourceLocal(cx *core.Scope) string { return textFor(cx, textFilmsSourceLocal) }
 
 // FilmsSourceLocal is the package's FilmsSourceLocal in the language of msgs.
 func (msgs Messages) FilmsSourceLocal() string { return msgs.text(textFilmsSourceLocal) }
@@ -12719,7 +10837,7 @@ func (msgs Messages) FilmsSourceLocal() string { return msgs.text(textFilmsSourc
 // in the language the app shows under cx.
 //
 // Library chip and a film's source: films from sites other than YouTube and Bilibili.
-func FilmsSourceWeb(cx *core.Scope) string { return For(cx).FilmsSourceWeb() }
+func FilmsSourceWeb(cx *core.Scope) string { return textFor(cx, textFilmsSourceWeb) }
 
 // FilmsSourceWeb is the package's FilmsSourceWeb in the language of msgs.
 func (msgs Messages) FilmsSourceWeb() string { return msgs.text(textFilmsSourceWeb) }
@@ -12728,7 +10846,7 @@ func (msgs Messages) FilmsSourceWeb() string { return msgs.text(textFilmsSourceW
 // in the language the app shows under cx.
 //
 // Library chip and a film's source: films from YouTube.
-func FilmsSourceYoutube(cx *core.Scope) string { return For(cx).FilmsSourceYoutube() }
+func FilmsSourceYoutube(cx *core.Scope) string { return textFor(cx, textFilmsSourceYoutube) }
 
 // FilmsSourceYoutube is the package's FilmsSourceYoutube in the language of msgs.
 func (msgs Messages) FilmsSourceYoutube() string { return msgs.text(textFilmsSourceYoutube) }
@@ -12744,9 +10862,30 @@ func (msgs Messages) FilmsStatDays(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsStatDays(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsStatDays; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsStatDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsStatDays; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsStatDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsStatDays; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12776,7 +10915,7 @@ func (msgs Messages) FilmsStatDays(count int) string {
 // in the language the app shows under cx.
 //
 // Library stats tile: label under the days in a row.
-func FilmsStatStreak(cx *core.Scope) string { return For(cx).FilmsStatStreak() }
+func FilmsStatStreak(cx *core.Scope) string { return textFor(cx, textFilmsStatStreak) }
 
 // FilmsStatStreak is the package's FilmsStatStreak in the language of msgs.
 func (msgs Messages) FilmsStatStreak() string { return msgs.text(textFilmsStatStreak) }
@@ -12785,7 +10924,7 @@ func (msgs Messages) FilmsStatStreak() string { return msgs.text(textFilmsStatSt
 // in the language the app shows under cx.
 //
 // Library stats tile: label under the minutes of films played today, read on from the number and its unit ("12 min watched today"), so lower case in English.
-func FilmsStatToday(cx *core.Scope) string { return For(cx).FilmsStatToday() }
+func FilmsStatToday(cx *core.Scope) string { return textFor(cx, textFilmsStatToday) }
 
 // FilmsStatToday is the package's FilmsStatToday in the language of msgs.
 func (msgs Messages) FilmsStatToday() string { return msgs.text(textFilmsStatToday) }
@@ -12801,9 +10940,30 @@ func (msgs Messages) FilmsStatUnitDays(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsStatUnitDays(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsStatUnitDays; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsStatUnitDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsStatUnitDays; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsStatUnitDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsStatUnitDays; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12840,9 +11000,30 @@ func (msgs Messages) FilmsStatUnitMinutes(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsStatUnitMinutes(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsStatUnitMinutes; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsStatUnitMinutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsStatUnitMinutes; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsStatUnitMinutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsStatUnitMinutes; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12877,9 +11058,30 @@ func (msgs Messages) FilmsStatUnitWords(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsStatUnitWords(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsStatUnitWords; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsStatUnitWords", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsStatUnitWords; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsStatUnitWords", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsStatUnitWords; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12907,7 +11109,7 @@ func (msgs Messages) FilmsStatUnitWords(count int) string {
 // in the language the app shows under cx.
 //
 // Library stats tile: label under the count of words saved to the vocabulary.
-func FilmsStatVocabulary(cx *core.Scope) string { return For(cx).FilmsStatVocabulary() }
+func FilmsStatVocabulary(cx *core.Scope) string { return textFor(cx, textFilmsStatVocabulary) }
 
 // FilmsStatVocabulary is the package's FilmsStatVocabulary in the language of msgs.
 func (msgs Messages) FilmsStatVocabulary() string { return msgs.text(textFilmsStatVocabulary) }
@@ -12923,9 +11125,30 @@ func (msgs Messages) FilmsStatWords(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsStatWords(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsStatWords; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsStatWords", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsStatWords; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsStatWords", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsStatWords; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -12955,7 +11178,7 @@ func (msgs Messages) FilmsStatWords(count int) string {
 // in the language the app shows under cx.
 //
 // Library warning banner while the user's storage is full: what that means and what to do.
-func FilmsStorageFullBody(cx *core.Scope) string { return For(cx).FilmsStorageFullBody() }
+func FilmsStorageFullBody(cx *core.Scope) string { return textFor(cx, textFilmsStorageFullBody) }
 
 // FilmsStorageFullBody is the package's FilmsStorageFullBody in the language of msgs.
 func (msgs Messages) FilmsStorageFullBody() string { return msgs.text(textFilmsStorageFullBody) }
@@ -12964,7 +11187,7 @@ func (msgs Messages) FilmsStorageFullBody() string { return msgs.text(textFilmsS
 // in the language the app shows under cx.
 //
 // Library warning banner title: the user's storage takes nothing more.
-func FilmsStorageFullTitle(cx *core.Scope) string { return For(cx).FilmsStorageFullTitle() }
+func FilmsStorageFullTitle(cx *core.Scope) string { return textFor(cx, textFilmsStorageFullTitle) }
 
 // FilmsStorageFullTitle is the package's FilmsStorageFullTitle in the language of msgs.
 func (msgs Messages) FilmsStorageFullTitle() string { return msgs.text(textFilmsStorageFullTitle) }
@@ -12973,7 +11196,7 @@ func (msgs Messages) FilmsStorageFullTitle() string { return msgs.text(textFilms
 // in the language the app shows under cx.
 //
 // Library warning banner while the storage refuses the computer's key: what to do. Account & Upload is the computer's settings section of that name.
-func FilmsStorageKeysBody(cx *core.Scope) string { return For(cx).FilmsStorageKeysBody() }
+func FilmsStorageKeysBody(cx *core.Scope) string { return textFor(cx, textFilmsStorageKeysBody) }
 
 // FilmsStorageKeysBody is the package's FilmsStorageKeysBody in the language of msgs.
 func (msgs Messages) FilmsStorageKeysBody() string { return msgs.text(textFilmsStorageKeysBody) }
@@ -12982,7 +11205,7 @@ func (msgs Messages) FilmsStorageKeysBody() string { return msgs.text(textFilmsS
 // in the language the app shows under cx.
 //
 // Library warning banner title: the user's storage refuses the computer's key.
-func FilmsStorageKeysTitle(cx *core.Scope) string { return For(cx).FilmsStorageKeysTitle() }
+func FilmsStorageKeysTitle(cx *core.Scope) string { return textFor(cx, textFilmsStorageKeysTitle) }
 
 // FilmsStorageKeysTitle is the package's FilmsStorageKeysTitle in the language of msgs.
 func (msgs Messages) FilmsStorageKeysTitle() string { return msgs.text(textFilmsStorageKeysTitle) }
@@ -12991,7 +11214,7 @@ func (msgs Messages) FilmsStorageKeysTitle() string { return msgs.text(textFilms
 // in the language the app shows under cx.
 //
 // Subscription sheet: switch that has the computer queue the new videos by themselves rather than wait for the user.
-func FilmsSubscriptionAuto(cx *core.Scope) string { return For(cx).FilmsSubscriptionAuto() }
+func FilmsSubscriptionAuto(cx *core.Scope) string { return textFor(cx, textFilmsSubscriptionAuto) }
 
 // FilmsSubscriptionAuto is the package's FilmsSubscriptionAuto in the language of msgs.
 func (msgs Messages) FilmsSubscriptionAuto() string { return msgs.text(textFilmsSubscriptionAuto) }
@@ -13000,7 +11223,9 @@ func (msgs Messages) FilmsSubscriptionAuto() string { return msgs.text(textFilms
 // in the language the app shows under cx.
 //
 // Subscription sheet: what a subscription follows, a channel.
-func FilmsSubscriptionChannel(cx *core.Scope) string { return For(cx).FilmsSubscriptionChannel() }
+func FilmsSubscriptionChannel(cx *core.Scope) string {
+	return textFor(cx, textFilmsSubscriptionChannel)
+}
 
 // FilmsSubscriptionChannel is the package's FilmsSubscriptionChannel in the language of msgs.
 func (msgs Messages) FilmsSubscriptionChannel() string {
@@ -13011,7 +11236,9 @@ func (msgs Messages) FilmsSubscriptionChannel() string {
 // in the language the app shows under cx.
 //
 // Subscription sheet: what a subscription follows, a Bilibili collection.
-func FilmsSubscriptionCollection(cx *core.Scope) string { return For(cx).FilmsSubscriptionCollection() }
+func FilmsSubscriptionCollection(cx *core.Scope) string {
+	return textFor(cx, textFilmsSubscriptionCollection)
+}
 
 // FilmsSubscriptionCollection is the package's FilmsSubscriptionCollection in the language of msgs.
 func (msgs Messages) FilmsSubscriptionCollection() string {
@@ -13022,7 +11249,7 @@ func (msgs Messages) FilmsSubscriptionCollection() string {
 // in the language the app shows under cx.
 //
 // Subscription sheet: button that closes it.
-func FilmsSubscriptionDone(cx *core.Scope) string { return For(cx).FilmsSubscriptionDone() }
+func FilmsSubscriptionDone(cx *core.Scope) string { return textFor(cx, textFilmsSubscriptionDone) }
 
 // FilmsSubscriptionDone is the package's FilmsSubscriptionDone in the language of msgs.
 func (msgs Messages) FilmsSubscriptionDone() string { return msgs.text(textFilmsSubscriptionDone) }
@@ -13040,9 +11267,30 @@ func (msgs Messages) FilmsSubscriptionFailed(error_ string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionFailed(error_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionFailed; f != nil {
-			return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionFailed; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionFailed; f != nil {
+					return f(error_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13072,9 +11320,30 @@ func (msgs Messages) FilmsSubscriptionGone(site string, computer string) string 
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionGone(site, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionGone; f != nil {
-			return f(site, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionGone", site, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionGone; f != nil {
+					return f(site, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionGone", site, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionGone; f != nil {
+					return f(site, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13104,9 +11373,30 @@ func (msgs Messages) FilmsSubscriptionGoneLabel(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionGoneLabel(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionGoneLabel; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionGoneLabel", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionGoneLabel; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionGoneLabel", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionGoneLabel; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13136,9 +11426,30 @@ func (msgs Messages) FilmsSubscriptionLabel(name string, count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionLabel(name, count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionLabel; f != nil {
-			return f(name, count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionLabel", name, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionLabel; f != nil {
+					return f(name, count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionLabel", name, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionLabel; f != nil {
+					return f(name, count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13184,9 +11495,30 @@ func (msgs Messages) FilmsSubscriptionMeta(site string, kind string, computer st
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionMeta(site, kind, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionMeta; f != nil {
-			return f(site, kind, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionMeta", site, kind, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionMeta; f != nil {
+					return f(site, kind, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionMeta", site, kind, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionMeta; f != nil {
+					return f(site, kind, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13216,9 +11548,30 @@ func (msgs Messages) FilmsSubscriptionNew(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionNew(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionNew; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionNew", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionNew; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionNew", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionNew; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13239,7 +11592,7 @@ func (msgs Messages) FilmsSubscriptionNew(count int) string {
 // in the language the app shows under cx.
 //
 // Subscription sheet: no new video waits, for a subscription that asks first.
-func FilmsSubscriptionNone(cx *core.Scope) string { return For(cx).FilmsSubscriptionNone() }
+func FilmsSubscriptionNone(cx *core.Scope) string { return textFor(cx, textFilmsSubscriptionNone) }
 
 // FilmsSubscriptionNone is the package's FilmsSubscriptionNone in the language of msgs.
 func (msgs Messages) FilmsSubscriptionNone() string { return msgs.text(textFilmsSubscriptionNone) }
@@ -13248,7 +11601,9 @@ func (msgs Messages) FilmsSubscriptionNone() string { return msgs.text(textFilms
 // in the language the app shows under cx.
 //
 // Subscription sheet: no new video waits, for a subscription that adds them by itself.
-func FilmsSubscriptionNoneAuto(cx *core.Scope) string { return For(cx).FilmsSubscriptionNoneAuto() }
+func FilmsSubscriptionNoneAuto(cx *core.Scope) string {
+	return textFor(cx, textFilmsSubscriptionNoneAuto)
+}
 
 // FilmsSubscriptionNoneAuto is the package's FilmsSubscriptionNoneAuto in the language of msgs.
 func (msgs Messages) FilmsSubscriptionNoneAuto() string {
@@ -13268,9 +11623,30 @@ func (msgs Messages) FilmsSubscriptionPaused(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionPaused(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionPaused; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionPaused", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionPaused; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionPaused", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionPaused; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13300,9 +11676,30 @@ func (msgs Messages) FilmsSubscriptionPausedLabel(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionPausedLabel(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionPausedLabel; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionPausedLabel", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionPausedLabel; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionPausedLabel", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionPausedLabel; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13323,7 +11720,9 @@ func (msgs Messages) FilmsSubscriptionPausedLabel(name string) string {
 // in the language the app shows under cx.
 //
 // Subscription sheet: what a subscription follows, a playlist.
-func FilmsSubscriptionPlaylist(cx *core.Scope) string { return For(cx).FilmsSubscriptionPlaylist() }
+func FilmsSubscriptionPlaylist(cx *core.Scope) string {
+	return textFor(cx, textFilmsSubscriptionPlaylist)
+}
 
 // FilmsSubscriptionPlaylist is the package's FilmsSubscriptionPlaylist in the language of msgs.
 func (msgs Messages) FilmsSubscriptionPlaylist() string {
@@ -13343,9 +11742,30 @@ func (msgs Messages) FilmsSubscriptionReadOnly(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionReadOnly(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionReadOnly; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionReadOnly", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionReadOnly; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionReadOnly", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionReadOnly; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13366,7 +11786,7 @@ func (msgs Messages) FilmsSubscriptionReadOnly(computer string) string {
 // in the language the app shows under cx.
 //
 // Subscription sheet: what a subscription follows, a Bilibili uploader's space.
-func FilmsSubscriptionSpace(cx *core.Scope) string { return For(cx).FilmsSubscriptionSpace() }
+func FilmsSubscriptionSpace(cx *core.Scope) string { return textFor(cx, textFilmsSubscriptionSpace) }
 
 // FilmsSubscriptionSpace is the package's FilmsSubscriptionSpace in the language of msgs.
 func (msgs Messages) FilmsSubscriptionSpace() string { return msgs.text(textFilmsSubscriptionSpace) }
@@ -13375,7 +11795,7 @@ func (msgs Messages) FilmsSubscriptionSpace() string { return msgs.text(textFilm
 // in the language the app shows under cx.
 //
 // Subscription sheet: button that sends every new video waiting on it to the computer's queue.
-func FilmsSubscriptionTake(cx *core.Scope) string { return For(cx).FilmsSubscriptionTake() }
+func FilmsSubscriptionTake(cx *core.Scope) string { return textFor(cx, textFilmsSubscriptionTake) }
 
 // FilmsSubscriptionTake is the package's FilmsSubscriptionTake in the language of msgs.
 func (msgs Messages) FilmsSubscriptionTake() string { return msgs.text(textFilmsSubscriptionTake) }
@@ -13393,9 +11813,30 @@ func (msgs Messages) FilmsSubscriptionWaiting(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsSubscriptionWaiting(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsSubscriptionWaiting; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsSubscriptionWaiting", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsSubscriptionWaiting; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsSubscriptionWaiting", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsSubscriptionWaiting; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13476,7 +11917,7 @@ func (msgs Messages) FilmsSubscriptionWaiting(count int) string {
 // in the language the app shows under cx.
 //
 // Library: heading of the computers' subscriptions.
-func FilmsSubscriptions(cx *core.Scope) string { return For(cx).FilmsSubscriptions() }
+func FilmsSubscriptions(cx *core.Scope) string { return textFor(cx, textFilmsSubscriptions) }
 
 // FilmsSubscriptions is the package's FilmsSubscriptions in the language of msgs.
 func (msgs Messages) FilmsSubscriptions() string { return msgs.text(textFilmsSubscriptions) }
@@ -13485,7 +11926,7 @@ func (msgs Messages) FilmsSubscriptions() string { return msgs.text(textFilmsSub
 // in the language the app shows under cx.
 //
 // Library: beside the subscriptions' heading, opens the Add sheet, which takes a channel or playlist link.
-func FilmsSubscriptionsAdd(cx *core.Scope) string { return For(cx).FilmsSubscriptionsAdd() }
+func FilmsSubscriptionsAdd(cx *core.Scope) string { return textFor(cx, textFilmsSubscriptionsAdd) }
 
 // FilmsSubscriptionsAdd is the package's FilmsSubscriptionsAdd in the language of msgs.
 func (msgs Messages) FilmsSubscriptionsAdd() string { return msgs.text(textFilmsSubscriptionsAdd) }
@@ -13494,7 +11935,9 @@ func (msgs Messages) FilmsSubscriptionsAdd() string { return msgs.text(textFilms
 // in the language the app shows under cx.
 //
 // Library: what assistive technology reads for the subscriptions' Add button.
-func FilmsSubscriptionsAddLabel(cx *core.Scope) string { return For(cx).FilmsSubscriptionsAddLabel() }
+func FilmsSubscriptionsAddLabel(cx *core.Scope) string {
+	return textFor(cx, textFilmsSubscriptionsAddLabel)
+}
 
 // FilmsSubscriptionsAddLabel is the package's FilmsSubscriptionsAddLabel in the language of msgs.
 func (msgs Messages) FilmsSubscriptionsAddLabel() string {
@@ -13505,7 +11948,7 @@ func (msgs Messages) FilmsSubscriptionsAddLabel() string {
 // in the language the app shows under cx.
 //
 // Tab and title of the Library: the films on the phone and the computers' libraries.
-func FilmsTitle(cx *core.Scope) string { return For(cx).FilmsTitle() }
+func FilmsTitle(cx *core.Scope) string { return textFor(cx, textFilmsTitle) }
 
 // FilmsTitle is the package's FilmsTitle in the language of msgs.
 func (msgs Messages) FilmsTitle() string { return msgs.text(textFilmsTitle) }
@@ -13514,7 +11957,7 @@ func (msgs Messages) FilmsTitle() string { return msgs.text(textFilmsTitle) }
 // in the language the app shows under cx.
 //
 // Body of the Library's card while no computer is paired.
-func FilmsUnpairedBody(cx *core.Scope) string { return For(cx).FilmsUnpairedBody() }
+func FilmsUnpairedBody(cx *core.Scope) string { return textFor(cx, textFilmsUnpairedBody) }
 
 // FilmsUnpairedBody is the package's FilmsUnpairedBody in the language of msgs.
 func (msgs Messages) FilmsUnpairedBody() string { return msgs.text(textFilmsUnpairedBody) }
@@ -13523,7 +11966,7 @@ func (msgs Messages) FilmsUnpairedBody() string { return msgs.text(textFilmsUnpa
 // in the language the app shows under cx.
 //
 // Title of the Library's card while no computer is paired.
-func FilmsUnpairedTitle(cx *core.Scope) string { return For(cx).FilmsUnpairedTitle() }
+func FilmsUnpairedTitle(cx *core.Scope) string { return textFor(cx, textFilmsUnpairedTitle) }
 
 // FilmsUnpairedTitle is the package's FilmsUnpairedTitle in the language of msgs.
 func (msgs Messages) FilmsUnpairedTitle() string { return msgs.text(textFilmsUnpairedTitle) }
@@ -13532,7 +11975,7 @@ func (msgs Messages) FilmsUnpairedTitle() string { return msgs.text(textFilmsUnp
 // in the language the app shows under cx.
 //
 // Subscription sheet: the row that removes the subscription, and its confirmation's button.
-func FilmsUnsubscribe(cx *core.Scope) string { return For(cx).FilmsUnsubscribe() }
+func FilmsUnsubscribe(cx *core.Scope) string { return textFor(cx, textFilmsUnsubscribe) }
 
 // FilmsUnsubscribe is the package's FilmsUnsubscribe in the language of msgs.
 func (msgs Messages) FilmsUnsubscribe() string { return msgs.text(textFilmsUnsubscribe) }
@@ -13550,9 +11993,30 @@ func (msgs Messages) FilmsUnsubscribeMessage(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsUnsubscribeMessage(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsUnsubscribeMessage; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsUnsubscribeMessage", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsUnsubscribeMessage; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsUnsubscribeMessage", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsUnsubscribeMessage; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13582,9 +12046,30 @@ func (msgs Messages) FilmsUnsubscribeTitle(title string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsUnsubscribeTitle(title))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsUnsubscribeTitle; f != nil {
-			return f(title)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsUnsubscribeTitle", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsUnsubscribeTitle; f != nil {
+					return f(title)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsUnsubscribeTitle", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsUnsubscribeTitle; f != nil {
+					return f(title)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13605,7 +12090,7 @@ func (msgs Messages) FilmsUnsubscribeTitle(title string) string {
 // in the language the app shows under cx.
 //
 // Button and option that open the player of a film kept on the phone by its lines alone, as its computer keeps no video of it.
-func FilmStudyLines(cx *core.Scope) string { return For(cx).FilmStudyLines() }
+func FilmStudyLines(cx *core.Scope) string { return textFor(cx, textFilmStudyLines) }
 
 // FilmStudyLines is the package's FilmStudyLines in the language of msgs.
 func (msgs Messages) FilmStudyLines() string { return msgs.text(textFilmStudyLines) }
@@ -13614,7 +12099,7 @@ func (msgs Messages) FilmStudyLines() string { return msgs.text(textFilmStudyLin
 // in the language the app shows under cx.
 //
 // Button and option that keep the lines of a film whose computer keeps no video of it on the phone, to study them.
-func FilmSaveLines(cx *core.Scope) string { return For(cx).FilmSaveLines() }
+func FilmSaveLines(cx *core.Scope) string { return textFor(cx, textFilmSaveLines) }
 
 // FilmSaveLines is the package's FilmSaveLines in the language of msgs.
 func (msgs Messages) FilmSaveLines() string { return msgs.text(textFilmSaveLines) }
@@ -13623,7 +12108,7 @@ func (msgs Messages) FilmSaveLines() string { return msgs.text(textFilmSaveLines
 // in the language the app shows under cx.
 //
 // Where a film stands: its lines are on the phone, without its video, which its computer does not keep.
-func FilmLinesSaved(cx *core.Scope) string { return For(cx).FilmLinesSaved() }
+func FilmLinesSaved(cx *core.Scope) string { return textFor(cx, textFilmLinesSaved) }
 
 // FilmLinesSaved is the package's FilmLinesSaved in the language of msgs.
 func (msgs Messages) FilmLinesSaved() string { return msgs.text(textFilmLinesSaved) }
@@ -13632,7 +12117,7 @@ func (msgs Messages) FilmLinesSaved() string { return msgs.text(textFilmLinesSav
 // in the language the app shows under cx.
 //
 // A film whose computer kept its subtitles but not its video; heading where its video would play, and a tag in its row.
-func FilmSubtitlesOnly(cx *core.Scope) string { return For(cx).FilmSubtitlesOnly() }
+func FilmSubtitlesOnly(cx *core.Scope) string { return textFor(cx, textFilmSubtitlesOnly) }
 
 // FilmSubtitlesOnly is the package's FilmSubtitlesOnly in the language of msgs.
 func (msgs Messages) FilmSubtitlesOnly() string { return msgs.text(textFilmSubtitlesOnly) }
@@ -13648,9 +12133,30 @@ func (msgs Messages) FilmNoVideo(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmNoVideo(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmNoVideo; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmNoVideo", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmNoVideo; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmNoVideo", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmNoVideo; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13671,7 +12177,7 @@ func (msgs Messages) FilmNoVideo(computer string) string {
 // in the language the app shows under cx.
 //
 // Tag in the row of a film whose computer is still making its subtitles; it can be played meanwhile.
-func FilmMaking(cx *core.Scope) string { return For(cx).FilmMaking() }
+func FilmMaking(cx *core.Scope) string { return textFor(cx, textFilmMaking) }
 
 // FilmMaking is the package's FilmMaking in the language of msgs.
 func (msgs Messages) FilmMaking() string { return msgs.text(textFilmMaking) }
@@ -13687,9 +12193,30 @@ func (msgs Messages) FilmMakingNote(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmMakingNote(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmMakingNote; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmMakingNote", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmMakingNote; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmMakingNote", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmMakingNote; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13719,9 +12246,30 @@ func (msgs Messages) PlayerMakingWait(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerMakingWait(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerMakingWait; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerMakingWait", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerMakingWait; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerMakingWait", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerMakingWait; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13751,9 +12299,30 @@ func (msgs Messages) FilmVideoComing(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmVideoComing(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmVideoComing; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmVideoComing", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmVideoComing; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmVideoComing", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmVideoComing; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13783,9 +12352,30 @@ func (msgs Messages) FilmVideoAtHome(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmVideoAtHome(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmVideoAtHome; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmVideoAtHome", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmVideoAtHome; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmVideoAtHome", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmVideoAtHome; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13813,9 +12403,30 @@ func (msgs Messages) FilmVideoReady(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmVideoReady(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmVideoReady; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmVideoReady", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmVideoReady; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmVideoReady", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmVideoReady; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13836,7 +12447,7 @@ func (msgs Messages) FilmVideoReady(computer string) string {
 // in the language the app shows under cx.
 //
 // Button that downloads to the phone the video of a film it kept by its lines, once its computer has it.
-func FilmDownloadVideo(cx *core.Scope) string { return For(cx).FilmDownloadVideo() }
+func FilmDownloadVideo(cx *core.Scope) string { return textFor(cx, textFilmDownloadVideo) }
 
 // FilmDownloadVideo is the package's FilmDownloadVideo in the language of msgs.
 func (msgs Messages) FilmDownloadVideo() string { return msgs.text(textFilmDownloadVideo) }
@@ -13854,9 +12465,30 @@ func (msgs Messages) FilmVideoOnComputer(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmVideoOnComputer(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmVideoOnComputer; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmVideoOnComputer", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmVideoOnComputer; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmVideoOnComputer", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmVideoOnComputer; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13886,9 +12518,30 @@ func (msgs Messages) FilmVideoAsked(title string, computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmVideoAsked(title, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmVideoAsked; f != nil {
-			return f(title, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmVideoAsked", title, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmVideoAsked; f != nil {
+					return f(title, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmVideoAsked", title, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmVideoAsked; f != nil {
+					return f(title, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13909,7 +12562,7 @@ func (msgs Messages) FilmVideoAsked(title string, computer string) string {
 // in the language the app shows under cx.
 //
 // In a film’s options: takes its subtitles from the computer as a file and shares it.
-func FilmsExportSubtitles(cx *core.Scope) string { return For(cx).FilmsExportSubtitles() }
+func FilmsExportSubtitles(cx *core.Scope) string { return textFor(cx, textFilmsExportSubtitles) }
 
 // FilmsExportSubtitles is the package's FilmsExportSubtitles in the language of msgs.
 func (msgs Messages) FilmsExportSubtitles() string { return msgs.text(textFilmsExportSubtitles) }
@@ -13918,7 +12571,7 @@ func (msgs Messages) FilmsExportSubtitles() string { return msgs.text(textFilmsE
 // in the language the app shows under cx.
 //
 // In a film’s options: has the computer translate every line of the film again.
-func FilmsRetranslate(cx *core.Scope) string { return For(cx).FilmsRetranslate() }
+func FilmsRetranslate(cx *core.Scope) string { return textFor(cx, textFilmsRetranslate) }
 
 // FilmsRetranslate is the package's FilmsRetranslate in the language of msgs.
 func (msgs Messages) FilmsRetranslate() string { return msgs.text(textFilmsRetranslate) }
@@ -13936,9 +12589,30 @@ func (msgs Messages) FilmsRetranslating(title string, computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsRetranslating(title, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsRetranslating; f != nil {
-			return f(title, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsRetranslating", title, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsRetranslating; f != nil {
+					return f(title, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsRetranslating", title, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsRetranslating; f != nil {
+					return f(title, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -13959,7 +12633,7 @@ func (msgs Messages) FilmsRetranslating(title string, computer string) string {
 // in the language the app shows under cx.
 //
 // In a film’s options: deletes it from the computer’s library.
-func FilmsDeleteFromLibrary(cx *core.Scope) string { return For(cx).FilmsDeleteFromLibrary() }
+func FilmsDeleteFromLibrary(cx *core.Scope) string { return textFor(cx, textFilmsDeleteFromLibrary) }
 
 // FilmsDeleteFromLibrary is the package's FilmsDeleteFromLibrary in the language of msgs.
 func (msgs Messages) FilmsDeleteFromLibrary() string { return msgs.text(textFilmsDeleteFromLibrary) }
@@ -13977,9 +12651,30 @@ func (msgs Messages) FilmsDeleteFromLibraryTitle(title string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsDeleteFromLibraryTitle(title))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsDeleteFromLibraryTitle; f != nil {
-			return f(title)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsDeleteFromLibraryTitle", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsDeleteFromLibraryTitle; f != nil {
+					return f(title)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsDeleteFromLibraryTitle", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsDeleteFromLibraryTitle; f != nil {
+					return f(title)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14009,9 +12704,30 @@ func (msgs Messages) FilmsDeleteFromLibraryMessage(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsDeleteFromLibraryMessage(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsDeleteFromLibraryMessage; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsDeleteFromLibraryMessage", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsDeleteFromLibraryMessage; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsDeleteFromLibraryMessage", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsDeleteFromLibraryMessage; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14041,9 +12757,30 @@ func (msgs Messages) FilmsDeletedFromLibrary(title string, computer string) stri
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsDeletedFromLibrary(title, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsDeletedFromLibrary; f != nil {
-			return f(title, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsDeletedFromLibrary", title, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsDeletedFromLibrary; f != nil {
+					return f(title, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsDeletedFromLibrary", title, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsDeletedFromLibrary; f != nil {
+					return f(title, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14064,7 +12801,7 @@ func (msgs Messages) FilmsDeletedFromLibrary(title string, computer string) stri
 // in the language the app shows under cx.
 //
 // Jobs page, under a computer's card when it has no jobs and no links wait for it.
-func JobsEmpty(cx *core.Scope) string { return For(cx).JobsEmpty() }
+func JobsEmpty(cx *core.Scope) string { return textFor(cx, textJobsEmpty) }
 
 // JobsEmpty is the package's JobsEmpty in the language of msgs.
 func (msgs Messages) JobsEmpty() string { return msgs.text(textJobsEmpty) }
@@ -14080,9 +12817,30 @@ func (msgs Messages) JobsReadOnly(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsReadOnly(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsReadOnly; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsReadOnly", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsReadOnly; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsReadOnly", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsReadOnly; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14110,9 +12868,30 @@ func (msgs Messages) LearnDueIn(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnDueIn(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnDueIn; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnDueIn", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnDueIn; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnDueIn", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnDueIn; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14144,7 +12923,7 @@ func (msgs Messages) LearnDueIn(count int) string {
 // in the language the app shows under cx.
 //
 // Badge of a word or a line that is due for review now.
-func LearnDueNow(cx *core.Scope) string { return For(cx).LearnDueNow() }
+func LearnDueNow(cx *core.Scope) string { return textFor(cx, textLearnDueNow) }
 
 // LearnDueNow is the package's LearnDueNow in the language of msgs.
 func (msgs Messages) LearnDueNow() string { return msgs.text(textLearnDueNow) }
@@ -14160,9 +12939,30 @@ func (msgs Messages) FilmsUsed(size string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsUsed(size))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsUsed; f != nil {
-			return f(size)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsUsed", size); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsUsed; f != nil {
+					return f(size)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsUsed", size); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsUsed; f != nil {
+					return f(size)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14190,9 +12990,30 @@ func (msgs Messages) FilmsWatchedTo(time_ string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWatchedTo(time_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWatchedTo; f != nil {
-			return f(time_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWatchedTo", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWatchedTo; f != nil {
+					return f(time_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWatchedTo", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWatchedTo; f != nil {
+					return f(time_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14220,9 +13041,30 @@ func (msgs Messages) FilmsWorkEpisodes(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWorkEpisodes(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWorkEpisodes; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWorkEpisodes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWorkEpisodes; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWorkEpisodes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWorkEpisodes; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14259,9 +13101,30 @@ func (msgs Messages) FilmsWorkVideos(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWorkVideos(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWorkVideos; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWorkVideos", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWorkVideos; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWorkVideos", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWorkVideos; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14300,9 +13163,30 @@ func (msgs Messages) FilmsWorkLabel(name string, count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWorkLabel(name, count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWorkLabel; f != nil {
-			return f(name, count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWorkLabel", name, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWorkLabel; f != nil {
+					return f(name, count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWorkLabel", name, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWorkLabel; f != nil {
+					return f(name, count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14341,9 +13225,30 @@ func (msgs Messages) FilmsWorkUnwatched(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWorkUnwatched(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWorkUnwatched; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWorkUnwatched", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWorkUnwatched; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWorkUnwatched", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWorkUnwatched; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14373,7 +13278,7 @@ func (msgs Messages) FilmsWorkUnwatched(count int) string {
 // in the language the app shows under cx.
 //
 // Spoken name of the check at the end of a work's row in the Library's list: every episode of it was watched to its end.
-func FilmsWorkAllWatched(cx *core.Scope) string { return For(cx).FilmsWorkAllWatched() }
+func FilmsWorkAllWatched(cx *core.Scope) string { return textFor(cx, textFilmsWorkAllWatched) }
 
 // FilmsWorkAllWatched is the package's FilmsWorkAllWatched in the language of msgs.
 func (msgs Messages) FilmsWorkAllWatched() string { return msgs.text(textFilmsWorkAllWatched) }
@@ -14391,9 +13296,30 @@ func (msgs Messages) FilmsWorkWatched(count int, watched int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWorkWatched(count, watched))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWorkWatched; f != nil {
-			return f(count, watched)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWorkWatched", count, watched); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWorkWatched; f != nil {
+					return f(count, watched)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWorkWatched", count, watched); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWorkWatched; f != nil {
+					return f(count, watched)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14433,9 +13359,30 @@ func (msgs Messages) FilmsWorkContinue(number int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWorkContinue(number))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWorkContinue; f != nil {
-			return f(number)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWorkContinue", number); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWorkContinue; f != nil {
+					return f(number)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWorkContinue", number); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWorkContinue; f != nil {
+					return f(number)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14463,9 +13410,30 @@ func (msgs Messages) FilmsWorkStart(number int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWorkStart(number))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWorkStart; f != nil {
-			return f(number)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWorkStart", number); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWorkStart; f != nil {
+					return f(number)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWorkStart", number); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWorkStart; f != nil {
+					return f(number)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14493,9 +13461,30 @@ func (msgs Messages) FilmsWorkAgain(number int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FilmsWorkAgain(number))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].FilmsWorkAgain; f != nil {
-			return f(number)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "filmsWorkAgain", number); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FilmsWorkAgain; f != nil {
+					return f(number)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "filmsWorkAgain", number); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FilmsWorkAgain; f != nil {
+					return f(number)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14523,9 +13512,30 @@ func (msgs Messages) JobsActionFailed(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsActionFailed(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsActionFailed; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsActionFailed", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsActionFailed; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsActionFailed", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsActionFailed; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14553,9 +13563,30 @@ func (msgs Messages) JobsActive(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsActive(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsActive; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsActive", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsActive; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsActive", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsActive; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14594,9 +13625,30 @@ func (msgs Messages) JobsPausedCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsPausedCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsPausedCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsPausedCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsPausedCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsPausedCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsPausedCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14635,9 +13687,30 @@ func (msgs Messages) JobsActiveFailed(active int, failed int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsActiveFailed(active, failed))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsActiveFailed; f != nil {
-			return f(active, failed)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsActiveFailed", active, failed); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsActiveFailed; f != nil {
+					return f(active, failed)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsActiveFailed", active, failed); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsActiveFailed; f != nil {
+					return f(active, failed)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14685,9 +13758,30 @@ func (msgs Messages) JobsAgoDays(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsAgoDays(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsAgoDays; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsAgoDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsAgoDays; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsAgoDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsAgoDays; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14724,9 +13818,30 @@ func (msgs Messages) JobsAgoHours(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsAgoHours(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsAgoHours; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsAgoHours", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsAgoHours; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsAgoHours", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsAgoHours; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14763,9 +13878,30 @@ func (msgs Messages) JobsAgoMinutes(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsAgoMinutes(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsAgoMinutes; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsAgoMinutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsAgoMinutes; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsAgoMinutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsAgoMinutes; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14786,7 +13922,7 @@ func (msgs Messages) JobsAgoMinutes(count int) string {
 // in the language the app shows under cx.
 //
 // Spoken name of a job's × button, which cancels it on the computer.
-func JobsCancel(cx *core.Scope) string { return For(cx).JobsCancel() }
+func JobsCancel(cx *core.Scope) string { return textFor(cx, textJobsCancel) }
 
 // JobsCancel is the package's JobsCancel in the language of msgs.
 func (msgs Messages) JobsCancel() string { return msgs.text(textJobsCancel) }
@@ -14795,7 +13931,7 @@ func (msgs Messages) JobsCancel() string { return msgs.text(textJobsCancel) }
 // in the language the app shows under cx.
 //
 // Action sheet button that confirms canceling a job.
-func JobsCancelConfirm(cx *core.Scope) string { return For(cx).JobsCancelConfirm() }
+func JobsCancelConfirm(cx *core.Scope) string { return textFor(cx, textJobsCancelConfirm) }
 
 // JobsCancelConfirm is the package's JobsCancelConfirm in the language of msgs.
 func (msgs Messages) JobsCancelConfirm() string { return msgs.text(textJobsCancelConfirm) }
@@ -14813,9 +13949,30 @@ func (msgs Messages) JobsCancelTitle(title string, name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsCancelTitle(title, name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsCancelTitle; f != nil {
-			return f(title, name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsCancelTitle", title, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsCancelTitle; f != nil {
+					return f(title, name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsCancelTitle", title, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsCancelTitle; f != nil {
+					return f(title, name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14836,7 +13993,7 @@ func (msgs Messages) JobsCancelTitle(title string, name string) string {
 // in the language the app shows under cx.
 //
 // Where a job stands: it was canceled.
-func JobsCanceled(cx *core.Scope) string { return For(cx).JobsCanceled() }
+func JobsCanceled(cx *core.Scope) string { return textFor(cx, textJobsCanceled) }
 
 // JobsCanceled is the package's JobsCanceled in the language of msgs.
 func (msgs Messages) JobsCanceled() string { return msgs.text(textJobsCanceled) }
@@ -14852,9 +14009,30 @@ func (msgs Messages) JobsCanceledTitle(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsCanceledTitle(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsCanceledTitle; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsCanceledTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsCanceledTitle; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsCanceledTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsCanceledTitle; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14875,7 +14053,7 @@ func (msgs Messages) JobsCanceledTitle(name string) string {
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card: before it answered.
-func JobsConnecting(cx *core.Scope) string { return For(cx).JobsConnecting() }
+func JobsConnecting(cx *core.Scope) string { return textFor(cx, textJobsConnecting) }
 
 // JobsConnecting is the package's JobsConnecting in the language of msgs.
 func (msgs Messages) JobsConnecting() string { return msgs.text(textJobsConnecting) }
@@ -14884,7 +14062,7 @@ func (msgs Messages) JobsConnecting() string { return msgs.text(textJobsConnecti
 // in the language the app shows under cx.
 //
 // Where a job stands: done.
-func JobsDone(cx *core.Scope) string { return For(cx).JobsDone() }
+func JobsDone(cx *core.Scope) string { return textFor(cx, textJobsDone) }
 
 // JobsDone is the package's JobsDone in the language of msgs.
 func (msgs Messages) JobsDone() string { return msgs.text(textJobsDone) }
@@ -14900,9 +14078,30 @@ func (msgs Messages) JobsDoneBody(title string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsDoneBody(title))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsDoneBody; f != nil {
-			return f(title)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsDoneBody", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsDoneBody; f != nil {
+					return f(title)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsDoneBody", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsDoneBody; f != nil {
+					return f(title)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14930,9 +14129,30 @@ func (msgs Messages) JobsDoneTitle(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsDoneTitle(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsDoneTitle; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsDoneTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsDoneTitle; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsDoneTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsDoneTitle; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -14953,7 +14173,7 @@ func (msgs Messages) JobsDoneTitle(name string) string {
 // in the language the app shows under cx.
 //
 // Why a job failed, when the AI service set up on the computer cannot be used for now. Never mentions payment, credit or prices.
-func JobsFailAIUnavailable(cx *core.Scope) string { return For(cx).JobsFailAIUnavailable() }
+func JobsFailAIUnavailable(cx *core.Scope) string { return textFor(cx, textJobsFailAIUnavailable) }
 
 // JobsFailAIUnavailable is the package's JobsFailAIUnavailable in the language of msgs.
 func (msgs Messages) JobsFailAIUnavailable() string { return msgs.text(textJobsFailAIUnavailable) }
@@ -14962,7 +14182,7 @@ func (msgs Messages) JobsFailAIUnavailable() string { return msgs.text(textJobsF
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailAge(cx *core.Scope) string { return For(cx).JobsFailAge() }
+func JobsFailAge(cx *core.Scope) string { return textFor(cx, textJobsFailAge) }
 
 // JobsFailAge is the package's JobsFailAge in the language of msgs.
 func (msgs Messages) JobsFailAge() string { return msgs.text(textJobsFailAge) }
@@ -14971,7 +14191,7 @@ func (msgs Messages) JobsFailAge() string { return msgs.text(textJobsFailAge) }
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailBadLink(cx *core.Scope) string { return For(cx).JobsFailBadLink() }
+func JobsFailBadLink(cx *core.Scope) string { return textFor(cx, textJobsFailBadLink) }
 
 // JobsFailBadLink is the package's JobsFailBadLink in the language of msgs.
 func (msgs Messages) JobsFailBadLink() string { return msgs.text(textJobsFailBadLink) }
@@ -14980,7 +14200,7 @@ func (msgs Messages) JobsFailBadLink() string { return msgs.text(textJobsFailBad
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailCookies(cx *core.Scope) string { return For(cx).JobsFailCookies() }
+func JobsFailCookies(cx *core.Scope) string { return textFor(cx, textJobsFailCookies) }
 
 // JobsFailCookies is the package's JobsFailCookies in the language of msgs.
 func (msgs Messages) JobsFailCookies() string { return msgs.text(textJobsFailCookies) }
@@ -14989,7 +14209,7 @@ func (msgs Messages) JobsFailCookies() string { return msgs.text(textJobsFailCoo
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailDRM(cx *core.Scope) string { return For(cx).JobsFailDRM() }
+func JobsFailDRM(cx *core.Scope) string { return textFor(cx, textJobsFailDRM) }
 
 // JobsFailDRM is the package's JobsFailDRM in the language of msgs.
 func (msgs Messages) JobsFailDRM() string { return msgs.text(textJobsFailDRM) }
@@ -14998,7 +14218,7 @@ func (msgs Messages) JobsFailDRM() string { return msgs.text(textJobsFailDRM) }
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailHidden(cx *core.Scope) string { return For(cx).JobsFailHidden() }
+func JobsFailHidden(cx *core.Scope) string { return textFor(cx, textJobsFailHidden) }
 
 // JobsFailHidden is the package's JobsFailHidden in the language of msgs.
 func (msgs Messages) JobsFailHidden() string { return msgs.text(textJobsFailHidden) }
@@ -15007,7 +14227,7 @@ func (msgs Messages) JobsFailHidden() string { return msgs.text(textJobsFailHidd
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailHost(cx *core.Scope) string { return For(cx).JobsFailHost() }
+func JobsFailHost(cx *core.Scope) string { return textFor(cx, textJobsFailHost) }
 
 // JobsFailHost is the package's JobsFailHost in the language of msgs.
 func (msgs Messages) JobsFailHost() string { return msgs.text(textJobsFailHost) }
@@ -15016,7 +14236,7 @@ func (msgs Messages) JobsFailHost() string { return msgs.text(textJobsFailHost) 
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailLogin(cx *core.Scope) string { return For(cx).JobsFailLogin() }
+func JobsFailLogin(cx *core.Scope) string { return textFor(cx, textJobsFailLogin) }
 
 // JobsFailLogin is the package's JobsFailLogin in the language of msgs.
 func (msgs Messages) JobsFailLogin() string { return msgs.text(textJobsFailLogin) }
@@ -15025,7 +14245,7 @@ func (msgs Messages) JobsFailLogin() string { return msgs.text(textJobsFailLogin
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailLoginExpired(cx *core.Scope) string { return For(cx).JobsFailLoginExpired() }
+func JobsFailLoginExpired(cx *core.Scope) string { return textFor(cx, textJobsFailLoginExpired) }
 
 // JobsFailLoginExpired is the package's JobsFailLoginExpired in the language of msgs.
 func (msgs Messages) JobsFailLoginExpired() string { return msgs.text(textJobsFailLoginExpired) }
@@ -15043,9 +14263,30 @@ func (msgs Messages) JobsFailLoginExpiredSite(site string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsFailLoginExpiredSite(site))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsFailLoginExpiredSite; f != nil {
-			return f(site)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsFailLoginExpiredSite", site); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsFailLoginExpiredSite; f != nil {
+					return f(site)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsFailLoginExpiredSite", site); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsFailLoginExpiredSite; f != nil {
+					return f(site)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15066,7 +14307,7 @@ func (msgs Messages) JobsFailLoginExpiredSite(site string) string {
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailMembers(cx *core.Scope) string { return For(cx).JobsFailMembers() }
+func JobsFailMembers(cx *core.Scope) string { return textFor(cx, textJobsFailMembers) }
 
 // JobsFailMembers is the package's JobsFailMembers in the language of msgs.
 func (msgs Messages) JobsFailMembers() string { return msgs.text(textJobsFailMembers) }
@@ -15075,7 +14316,7 @@ func (msgs Messages) JobsFailMembers() string { return msgs.text(textJobsFailMem
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailNetwork(cx *core.Scope) string { return For(cx).JobsFailNetwork() }
+func JobsFailNetwork(cx *core.Scope) string { return textFor(cx, textJobsFailNetwork) }
 
 // JobsFailNetwork is the package's JobsFailNetwork in the language of msgs.
 func (msgs Messages) JobsFailNetwork() string { return msgs.text(textJobsFailNetwork) }
@@ -15084,7 +14325,7 @@ func (msgs Messages) JobsFailNetwork() string { return msgs.text(textJobsFailNet
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailNoSpeech(cx *core.Scope) string { return For(cx).JobsFailNoSpeech() }
+func JobsFailNoSpeech(cx *core.Scope) string { return textFor(cx, textJobsFailNoSpeech) }
 
 // JobsFailNoSpeech is the package's JobsFailNoSpeech in the language of msgs.
 func (msgs Messages) JobsFailNoSpeech() string { return msgs.text(textJobsFailNoSpeech) }
@@ -15093,7 +14334,7 @@ func (msgs Messages) JobsFailNoSpeech() string { return msgs.text(textJobsFailNo
 // in the language the app shows under cx.
 //
 // Why a job failed, when the phone does not know the reason.
-func JobsFailOther(cx *core.Scope) string { return For(cx).JobsFailOther() }
+func JobsFailOther(cx *core.Scope) string { return textFor(cx, textJobsFailOther) }
 
 // JobsFailOther is the package's JobsFailOther in the language of msgs.
 func (msgs Messages) JobsFailOther() string { return msgs.text(textJobsFailOther) }
@@ -15102,7 +14343,7 @@ func (msgs Messages) JobsFailOther() string { return msgs.text(textJobsFailOther
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailOutdated(cx *core.Scope) string { return For(cx).JobsFailOutdated() }
+func JobsFailOutdated(cx *core.Scope) string { return textFor(cx, textJobsFailOutdated) }
 
 // JobsFailOutdated is the package's JobsFailOutdated in the language of msgs.
 func (msgs Messages) JobsFailOutdated() string { return msgs.text(textJobsFailOutdated) }
@@ -15120,9 +14361,30 @@ func (msgs Messages) JobsFailOutdatedSite(site string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsFailOutdatedSite(site))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsFailOutdatedSite; f != nil {
-			return f(site)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsFailOutdatedSite", site); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsFailOutdatedSite; f != nil {
+					return f(site)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsFailOutdatedSite", site); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsFailOutdatedSite; f != nil {
+					return f(site)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15143,7 +14405,7 @@ func (msgs Messages) JobsFailOutdatedSite(site string) string {
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailPrivate(cx *core.Scope) string { return For(cx).JobsFailPrivate() }
+func JobsFailPrivate(cx *core.Scope) string { return textFor(cx, textJobsFailPrivate) }
 
 // JobsFailPrivate is the package's JobsFailPrivate in the language of msgs.
 func (msgs Messages) JobsFailPrivate() string { return msgs.text(textJobsFailPrivate) }
@@ -15152,7 +14414,7 @@ func (msgs Messages) JobsFailPrivate() string { return msgs.text(textJobsFailPri
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailRateLimited(cx *core.Scope) string { return For(cx).JobsFailRateLimited() }
+func JobsFailRateLimited(cx *core.Scope) string { return textFor(cx, textJobsFailRateLimited) }
 
 // JobsFailRateLimited is the package's JobsFailRateLimited in the language of msgs.
 func (msgs Messages) JobsFailRateLimited() string { return msgs.text(textJobsFailRateLimited) }
@@ -15161,7 +14423,7 @@ func (msgs Messages) JobsFailRateLimited() string { return msgs.text(textJobsFai
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailRegion(cx *core.Scope) string { return For(cx).JobsFailRegion() }
+func JobsFailRegion(cx *core.Scope) string { return textFor(cx, textJobsFailRegion) }
 
 // JobsFailRegion is the package's JobsFailRegion in the language of msgs.
 func (msgs Messages) JobsFailRegion() string { return msgs.text(textJobsFailRegion) }
@@ -15170,7 +14432,7 @@ func (msgs Messages) JobsFailRegion() string { return msgs.text(textJobsFailRegi
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailSetup(cx *core.Scope) string { return For(cx).JobsFailSetup() }
+func JobsFailSetup(cx *core.Scope) string { return textFor(cx, textJobsFailSetup) }
 
 // JobsFailSetup is the package's JobsFailSetup in the language of msgs.
 func (msgs Messages) JobsFailSetup() string { return msgs.text(textJobsFailSetup) }
@@ -15179,7 +14441,7 @@ func (msgs Messages) JobsFailSetup() string { return msgs.text(textJobsFailSetup
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailTranslation(cx *core.Scope) string { return For(cx).JobsFailTranslation() }
+func JobsFailTranslation(cx *core.Scope) string { return textFor(cx, textJobsFailTranslation) }
 
 // JobsFailTranslation is the package's JobsFailTranslation in the language of msgs.
 func (msgs Messages) JobsFailTranslation() string { return msgs.text(textJobsFailTranslation) }
@@ -15188,7 +14450,7 @@ func (msgs Messages) JobsFailTranslation() string { return msgs.text(textJobsFai
 // in the language the app shows under cx.
 //
 // Why a job failed.
-func JobsFailUnsupported(cx *core.Scope) string { return For(cx).JobsFailUnsupported() }
+func JobsFailUnsupported(cx *core.Scope) string { return textFor(cx, textJobsFailUnsupported) }
 
 // JobsFailUnsupported is the package's JobsFailUnsupported in the language of msgs.
 func (msgs Messages) JobsFailUnsupported() string { return msgs.text(textJobsFailUnsupported) }
@@ -15197,7 +14459,7 @@ func (msgs Messages) JobsFailUnsupported() string { return msgs.text(textJobsFai
 // in the language the app shows under cx.
 //
 // Where a job or a step stands: it failed.
-func JobsFailed(cx *core.Scope) string { return For(cx).JobsFailed() }
+func JobsFailed(cx *core.Scope) string { return textFor(cx, textJobsFailed) }
 
 // JobsFailed is the package's JobsFailed in the language of msgs.
 func (msgs Messages) JobsFailed() string { return msgs.text(textJobsFailed) }
@@ -15213,9 +14475,30 @@ func (msgs Messages) JobsFailedCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsFailedCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsFailedCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsFailedCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsFailedCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsFailedCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsFailedCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15252,9 +14535,30 @@ func (msgs Messages) JobsFilmGone(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsFilmGone(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsFilmGone; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsFilmGone", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsFilmGone; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsFilmGone", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsFilmGone; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15275,7 +14579,7 @@ func (msgs Messages) JobsFilmGone(name string) string {
 // in the language the app shows under cx.
 //
 // Button of a job that failed for something fixed on the computer.
-func JobsFixedRetry(cx *core.Scope) string { return For(cx).JobsFixedRetry() }
+func JobsFixedRetry(cx *core.Scope) string { return textFor(cx, textJobsFixedRetry) }
 
 // JobsFixedRetry is the package's JobsFixedRetry in the language of msgs.
 func (msgs Messages) JobsFixedRetry() string { return msgs.text(textJobsFixedRetry) }
@@ -15284,7 +14588,7 @@ func (msgs Messages) JobsFixedRetry() string { return msgs.text(textJobsFixedRet
 // in the language the app shows under cx.
 //
 // Spoken name of the × of a link not taken yet, which drops it from the phone.
-func JobsForget(cx *core.Scope) string { return For(cx).JobsForget() }
+func JobsForget(cx *core.Scope) string { return textFor(cx, textJobsForget) }
 
 // JobsForget is the package's JobsForget in the language of msgs.
 func (msgs Messages) JobsForget() string { return msgs.text(textJobsForget) }
@@ -15302,9 +14606,30 @@ func (msgs Messages) JobsFrom(status string, device string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsFrom(status, device))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsFrom; f != nil {
-			return f(status, device)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsFrom", status, device); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsFrom; f != nil {
+					return f(status, device)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsFrom", status, device); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsFrom; f != nil {
+					return f(status, device)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15325,7 +14650,7 @@ func (msgs Messages) JobsFrom(status string, device string) string {
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card: no job runs or waits.
-func JobsIdle(cx *core.Scope) string { return For(cx).JobsIdle() }
+func JobsIdle(cx *core.Scope) string { return textFor(cx, textJobsIdle) }
 
 // JobsIdle is the package's JobsIdle in the language of msgs.
 func (msgs Messages) JobsIdle() string { return msgs.text(textJobsIdle) }
@@ -15334,7 +14659,7 @@ func (msgs Messages) JobsIdle() string { return msgs.text(textJobsIdle) }
 // in the language the app shows under cx.
 //
 // Action sheet button that keeps a job rather than cancel it.
-func JobsKeep(cx *core.Scope) string { return For(cx).JobsKeep() }
+func JobsKeep(cx *core.Scope) string { return textFor(cx, textJobsKeep) }
 
 // JobsKeep is the package's JobsKeep in the language of msgs.
 func (msgs Messages) JobsKeep() string { return msgs.text(textJobsKeep) }
@@ -15350,9 +14675,30 @@ func (msgs Messages) JobsLinksOff(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsLinksOff(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsLinksOff; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsLinksOff", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsLinksOff; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsLinksOff", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsLinksOff; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15380,9 +14726,30 @@ func (msgs Messages) JobsLockPhone(summary string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsLockPhone(summary))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsLockPhone; f != nil {
-			return f(summary)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsLockPhone", summary); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsLockPhone; f != nil {
+					return f(summary)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsLockPhone", summary); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsLockPhone; f != nil {
+					return f(summary)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15403,7 +14770,7 @@ func (msgs Messages) JobsLockPhone(summary string) string {
 // in the language the app shows under cx.
 //
 // Why a link was refused: not a video link.
-func JobsNotAVideo(cx *core.Scope) string { return For(cx).JobsNotAVideo() }
+func JobsNotAVideo(cx *core.Scope) string { return textFor(cx, textJobsNotAVideo) }
 
 // JobsNotAVideo is the package's JobsNotAVideo in the language of msgs.
 func (msgs Messages) JobsNotAVideo() string { return msgs.text(textJobsNotAVideo) }
@@ -15421,9 +14788,30 @@ func (msgs Messages) JobsNotReady(name string, message string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsNotReady(name, message))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsNotReady; f != nil {
-			return f(name, message)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsNotReady", name, message); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsNotReady; f != nil {
+					return f(name, message)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsNotReady", name, message); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsNotReady; f != nil {
+					return f(name, message)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15444,7 +14832,7 @@ func (msgs Messages) JobsNotReady(name string, message string) string {
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card: it cannot be reached.
-func JobsOffline(cx *core.Scope) string { return For(cx).JobsOffline() }
+func JobsOffline(cx *core.Scope) string { return textFor(cx, textJobsOffline) }
 
 // JobsOffline is the package's JobsOffline in the language of msgs.
 func (msgs Messages) JobsOffline() string { return msgs.text(textJobsOffline) }
@@ -15460,9 +14848,30 @@ func (msgs Messages) JobsOfflineSeen(ago string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsOfflineSeen(ago))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsOfflineSeen; f != nil {
-			return f(ago)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsOfflineSeen", ago); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsOfflineSeen; f != nil {
+					return f(ago)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsOfflineSeen", ago); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsOfflineSeen; f != nil {
+					return f(ago)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15483,7 +14892,7 @@ func (msgs Messages) JobsOfflineSeen(ago string) string {
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card while it cannot be reached.
-func JobsOfflineSummary(cx *core.Scope) string { return For(cx).JobsOfflineSummary() }
+func JobsOfflineSummary(cx *core.Scope) string { return textFor(cx, textJobsOfflineSummary) }
 
 // JobsOfflineSummary is the package's JobsOfflineSummary in the language of msgs.
 func (msgs Messages) JobsOfflineSummary() string { return msgs.text(textJobsOfflineSummary) }
@@ -15492,7 +14901,7 @@ func (msgs Messages) JobsOfflineSummary() string { return msgs.text(textJobsOffl
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card while it is reached through the user's storage away from its network but has not written there lately.
-func JobsOfflineRelay(cx *core.Scope) string { return For(cx).JobsOfflineRelay() }
+func JobsOfflineRelay(cx *core.Scope) string { return textFor(cx, textJobsOfflineRelay) }
 
 // JobsOfflineRelay is the package's JobsOfflineRelay in the language of msgs.
 func (msgs Messages) JobsOfflineRelay() string { return msgs.text(textJobsOfflineRelay) }
@@ -15508,9 +14917,30 @@ func (msgs Messages) JobsInStorage(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsInStorage(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsInStorage; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsInStorage", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsInStorage; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsInStorage", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsInStorage; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15538,9 +14968,30 @@ func (msgs Messages) JobsOfflineWaiting(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsOfflineWaiting(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsOfflineWaiting; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsOfflineWaiting", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsOfflineWaiting; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsOfflineWaiting", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsOfflineWaiting; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15572,7 +15023,7 @@ func (msgs Messages) JobsOfflineWaiting(count int) string {
 // in the language the app shows under cx.
 //
 // Button of a job that failed in a way trying again cannot fix, as a video restricted by region: opens the Add sheet.
-func JobsOtherLink(cx *core.Scope) string { return For(cx).JobsOtherLink() }
+func JobsOtherLink(cx *core.Scope) string { return textFor(cx, textJobsOtherLink) }
 
 // JobsOtherLink is the package's JobsOtherLink in the language of msgs.
 func (msgs Messages) JobsOtherLink() string { return msgs.text(textJobsOtherLink) }
@@ -15588,9 +15039,30 @@ func (msgs Messages) JobsRelayed(summary string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsRelayed(summary))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsRelayed; f != nil {
-			return f(summary)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsRelayed", summary); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsRelayed; f != nil {
+					return f(summary)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsRelayed", summary); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsRelayed; f != nil {
+					return f(summary)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15618,9 +15090,30 @@ func (msgs Messages) JobsRemedyRegion(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsRemedyRegion(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsRemedyRegion; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsRemedyRegion", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsRemedyRegion; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsRemedyRegion", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsRemedyRegion; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15650,9 +15143,30 @@ func (msgs Messages) JobsRemedySignIn(site string, name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsRemedySignIn(site, name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsRemedySignIn; f != nil {
-			return f(site, name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsRemedySignIn", site, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsRemedySignIn; f != nil {
+					return f(site, name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsRemedySignIn", site, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsRemedySignIn; f != nil {
+					return f(site, name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15673,7 +15187,7 @@ func (msgs Messages) JobsRemedySignIn(site string, name string) string {
 // in the language the app shows under cx.
 //
 // Button of a job that failed for a sign-in on the computer, once the user signed in again there.
-func JobsSignedInRetry(cx *core.Scope) string { return For(cx).JobsSignedInRetry() }
+func JobsSignedInRetry(cx *core.Scope) string { return textFor(cx, textJobsSignedInRetry) }
 
 // JobsSignedInRetry is the package's JobsSignedInRetry in the language of msgs.
 func (msgs Messages) JobsSignedInRetry() string { return msgs.text(textJobsSignedInRetry) }
@@ -15689,9 +15203,30 @@ func (msgs Messages) JobsStepRunning(step string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsStepRunning(step))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsStepRunning; f != nil {
-			return f(step)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsStepRunning", step); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsStepRunning; f != nil {
+					return f(step)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsStepRunning", step); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsStepRunning; f != nil {
+					return f(step)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15712,7 +15247,7 @@ func (msgs Messages) JobsStepRunning(step string) string {
 // in the language the app shows under cx.
 //
 // Over a job's picture while its computer cannot be reached.
-func JobsThumbWaiting(cx *core.Scope) string { return For(cx).JobsThumbWaiting() }
+func JobsThumbWaiting(cx *core.Scope) string { return textFor(cx, textJobsThumbWaiting) }
 
 // JobsThumbWaiting is the package's JobsThumbWaiting in the language of msgs.
 func (msgs Messages) JobsThumbWaiting() string { return msgs.text(textJobsThumbWaiting) }
@@ -15721,7 +15256,7 @@ func (msgs Messages) JobsThumbWaiting() string { return msgs.text(textJobsThumbW
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card: it answers through the user's storage, away from its network.
-func JobsViaStorage(cx *core.Scope) string { return For(cx).JobsViaStorage() }
+func JobsViaStorage(cx *core.Scope) string { return textFor(cx, textJobsViaStorage) }
 
 // JobsViaStorage is the package's JobsViaStorage in the language of msgs.
 func (msgs Messages) JobsViaStorage() string { return msgs.text(textJobsViaStorage) }
@@ -15737,9 +15272,30 @@ func (msgs Messages) JobsStorageLapsed(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsStorageLapsed(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsStorageLapsed; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsStorageLapsed", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsStorageLapsed; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsStorageLapsed", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsStorageLapsed; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15767,9 +15323,30 @@ func (msgs Messages) JobsStorageKeys(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsStorageKeys(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsStorageKeys; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsStorageKeys", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsStorageKeys; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsStorageKeys", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsStorageKeys; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15797,9 +15374,30 @@ func (msgs Messages) JobsStorageDenied(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsStorageDenied(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsStorageDenied; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsStorageDenied", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsStorageDenied; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsStorageDenied", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsStorageDenied; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15829,9 +15427,30 @@ func (msgs Messages) JobsStorageNoBucket(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsStorageNoBucket(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsStorageNoBucket; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsStorageNoBucket", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsStorageNoBucket; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsStorageNoBucket", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsStorageNoBucket; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15859,9 +15478,30 @@ func (msgs Messages) JobsStorageFull(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsStorageFull(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsStorageFull; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsStorageFull", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsStorageFull; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsStorageFull", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsStorageFull; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15882,7 +15522,7 @@ func (msgs Messages) JobsStorageFull(name string) string {
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card away from its network: the phone could not connect to the user's storage, as with no network.
-func JobsStorageUnreachable(cx *core.Scope) string { return For(cx).JobsStorageUnreachable() }
+func JobsStorageUnreachable(cx *core.Scope) string { return textFor(cx, textJobsStorageUnreachable) }
 
 // JobsStorageUnreachable is the package's JobsStorageUnreachable in the language of msgs.
 func (msgs Messages) JobsStorageUnreachable() string { return msgs.text(textJobsStorageUnreachable) }
@@ -15891,7 +15531,7 @@ func (msgs Messages) JobsStorageUnreachable() string { return msgs.text(textJobs
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card away from its network: the user's storage answered with another error, as a server error.
-func JobsStorageFailed(cx *core.Scope) string { return For(cx).JobsStorageFailed() }
+func JobsStorageFailed(cx *core.Scope) string { return textFor(cx, textJobsStorageFailed) }
 
 // JobsStorageFailed is the package's JobsStorageFailed in the language of msgs.
 func (msgs Messages) JobsStorageFailed() string { return msgs.text(textJobsStorageFailed) }
@@ -15900,7 +15540,7 @@ func (msgs Messages) JobsStorageFailed() string { return msgs.text(textJobsStora
 // in the language the app shows under cx.
 //
 // Jobs page: the computer speaks an older protocol.
-func JobsOlder(cx *core.Scope) string { return For(cx).JobsOlder() }
+func JobsOlder(cx *core.Scope) string { return textFor(cx, textJobsOlder) }
 
 // JobsOlder is the package's JobsOlder in the language of msgs.
 func (msgs Messages) JobsOlder() string { return msgs.text(textJobsOlder) }
@@ -15909,7 +15549,7 @@ func (msgs Messages) JobsOlder() string { return msgs.text(textJobsOlder) }
 // in the language the app shows under cx.
 //
 // Jobs page, a computer's card: it answers.
-func JobsOnline(cx *core.Scope) string { return For(cx).JobsOnline() }
+func JobsOnline(cx *core.Scope) string { return textFor(cx, textJobsOnline) }
 
 // JobsOnline is the package's JobsOnline in the language of msgs.
 func (msgs Messages) JobsOnline() string { return msgs.text(textJobsOnline) }
@@ -15918,7 +15558,7 @@ func (msgs Messages) JobsOnline() string { return msgs.text(textJobsOnline) }
 // in the language the app shows under cx.
 //
 // Button of a done job, and of the banner: opens the film's page.
-func JobsOpen(cx *core.Scope) string { return For(cx).JobsOpen() }
+func JobsOpen(cx *core.Scope) string { return textFor(cx, textJobsOpen) }
 
 // JobsOpen is the package's JobsOpen in the language of msgs.
 func (msgs Messages) JobsOpen() string { return msgs.text(textJobsOpen) }
@@ -15927,7 +15567,7 @@ func (msgs Messages) JobsOpen() string { return msgs.text(textJobsOpen) }
 // in the language the app shows under cx.
 //
 // Spoken name of a job's pause button.
-func JobsPause(cx *core.Scope) string { return For(cx).JobsPause() }
+func JobsPause(cx *core.Scope) string { return textFor(cx, textJobsPause) }
 
 // JobsPause is the package's JobsPause in the language of msgs.
 func (msgs Messages) JobsPause() string { return msgs.text(textJobsPause) }
@@ -15936,7 +15576,7 @@ func (msgs Messages) JobsPause() string { return msgs.text(textJobsPause) }
 // in the language the app shows under cx.
 //
 // Where a job stands: paused.
-func JobsPaused(cx *core.Scope) string { return For(cx).JobsPaused() }
+func JobsPaused(cx *core.Scope) string { return textFor(cx, textJobsPaused) }
 
 // JobsPaused is the package's JobsPaused in the language of msgs.
 func (msgs Messages) JobsPaused() string { return msgs.text(textJobsPaused) }
@@ -15952,9 +15592,30 @@ func (msgs Messages) JobsPercent(percent int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsPercent(percent))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsPercent; f != nil {
-			return f(percent)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsPercent", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsPercent; f != nil {
+					return f(percent)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsPercent", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsPercent; f != nil {
+					return f(percent)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -15975,7 +15636,7 @@ func (msgs Messages) JobsPercent(percent int) string {
 // in the language the app shows under cx.
 //
 // Button of a job that failed or was canceled, which takes it off the computer's queue as the × of its card there does; the download stays on the computer.
-func JobsRemove(cx *core.Scope) string { return For(cx).JobsRemove() }
+func JobsRemove(cx *core.Scope) string { return textFor(cx, textJobsRemove) }
 
 // JobsRemove is the package's JobsRemove in the language of msgs.
 func (msgs Messages) JobsRemove() string { return msgs.text(textJobsRemove) }
@@ -15993,9 +15654,30 @@ func (msgs Messages) JobsRefused(name string, message string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsRefused(name, message))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsRefused; f != nil {
-			return f(name, message)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsRefused", name, message); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsRefused; f != nil {
+					return f(name, message)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsRefused", name, message); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsRefused; f != nil {
+					return f(name, message)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16023,9 +15705,30 @@ func (msgs Messages) JobsRemedyDesktop(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsRemedyDesktop(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsRemedyDesktop; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsRemedyDesktop", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsRemedyDesktop; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsRemedyDesktop", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsRemedyDesktop; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16046,7 +15749,7 @@ func (msgs Messages) JobsRemedyDesktop(name string) string {
 // in the language the app shows under cx.
 //
 // What to do about a failure that may go away.
-func JobsRemedyRetry(cx *core.Scope) string { return For(cx).JobsRemedyRetry() }
+func JobsRemedyRetry(cx *core.Scope) string { return textFor(cx, textJobsRemedyRetry) }
 
 // JobsRemedyRetry is the package's JobsRemedyRetry in the language of msgs.
 func (msgs Messages) JobsRemedyRetry() string { return msgs.text(textJobsRemedyRetry) }
@@ -16064,9 +15767,30 @@ func (msgs Messages) JobsRemedySetup(name string, message string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsRemedySetup(name, message))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsRemedySetup; f != nil {
-			return f(name, message)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsRemedySetup", name, message); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsRemedySetup; f != nil {
+					return f(name, message)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsRemedySetup", name, message); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsRemedySetup; f != nil {
+					return f(name, message)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16094,9 +15818,30 @@ func (msgs Messages) JobsRemedyUpdate(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsRemedyUpdate(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsRemedyUpdate; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsRemedyUpdate", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsRemedyUpdate; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsRemedyUpdate", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsRemedyUpdate; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16117,7 +15862,7 @@ func (msgs Messages) JobsRemedyUpdate(name string) string {
 // in the language the app shows under cx.
 //
 // Spoken name of a paused job's resume button.
-func JobsResume(cx *core.Scope) string { return For(cx).JobsResume() }
+func JobsResume(cx *core.Scope) string { return textFor(cx, textJobsResume) }
 
 // JobsResume is the package's JobsResume in the language of msgs.
 func (msgs Messages) JobsResume() string { return msgs.text(textJobsResume) }
@@ -16126,7 +15871,7 @@ func (msgs Messages) JobsResume() string { return msgs.text(textJobsResume) }
 // in the language the app shows under cx.
 //
 // Where a job stands: running, before a step says how far.
-func JobsRunning(cx *core.Scope) string { return For(cx).JobsRunning() }
+func JobsRunning(cx *core.Scope) string { return textFor(cx, textJobsRunning) }
 
 // JobsRunning is the package's JobsRunning in the language of msgs.
 func (msgs Messages) JobsRunning() string { return msgs.text(textJobsRunning) }
@@ -16142,9 +15887,30 @@ func (msgs Messages) JobsSent(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsSent(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsSent; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsSent", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsSent; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsSent", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsSent; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16172,9 +15938,30 @@ func (msgs Messages) JobsSentExisting(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsSentExisting(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsSentExisting; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsSentExisting", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsSentExisting; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsSentExisting", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsSentExisting; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16202,9 +15989,30 @@ func (msgs Messages) JobsSentPending(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsSentPending(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsSentPending; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsSentPending", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsSentPending; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsSentPending", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsSentPending; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16225,7 +16033,7 @@ func (msgs Messages) JobsSentPending(name string) string {
 // in the language the app shows under cx.
 //
 // A step's state: done.
-func JobsStepDone(cx *core.Scope) string { return For(cx).JobsStepDone() }
+func JobsStepDone(cx *core.Scope) string { return textFor(cx, textJobsStepDone) }
 
 // JobsStepDone is the package's JobsStepDone in the language of msgs.
 func (msgs Messages) JobsStepDone() string { return msgs.text(textJobsStepDone) }
@@ -16234,7 +16042,7 @@ func (msgs Messages) JobsStepDone() string { return msgs.text(textJobsStepDone) 
 // in the language the app shows under cx.
 //
 // Name of a job's first step.
-func JobsStepDownload(cx *core.Scope) string { return For(cx).JobsStepDownload() }
+func JobsStepDownload(cx *core.Scope) string { return textFor(cx, textJobsStepDownload) }
 
 // JobsStepDownload is the package's JobsStepDownload in the language of msgs.
 func (msgs Messages) JobsStepDownload() string { return msgs.text(textJobsStepDownload) }
@@ -16252,9 +16060,30 @@ func (msgs Messages) JobsStepPercent(step string, percent int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsStepPercent(step, percent))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsStepPercent; f != nil {
-			return f(step, percent)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsStepPercent", step, percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsStepPercent; f != nil {
+					return f(step, percent)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsStepPercent", step, percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsStepPercent; f != nil {
+					return f(step, percent)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16275,7 +16104,7 @@ func (msgs Messages) JobsStepPercent(step string, percent int) string {
 // in the language the app shows under cx.
 //
 // A step's state: the job does not need it.
-func JobsStepSkipped(cx *core.Scope) string { return For(cx).JobsStepSkipped() }
+func JobsStepSkipped(cx *core.Scope) string { return textFor(cx, textJobsStepSkipped) }
 
 // JobsStepSkipped is the package's JobsStepSkipped in the language of msgs.
 func (msgs Messages) JobsStepSkipped() string { return msgs.text(textJobsStepSkipped) }
@@ -16284,7 +16113,7 @@ func (msgs Messages) JobsStepSkipped() string { return msgs.text(textJobsStepSki
 // in the language the app shows under cx.
 //
 // Name of a job's second step: speech recognition.
-func JobsStepTranscribe(cx *core.Scope) string { return For(cx).JobsStepTranscribe() }
+func JobsStepTranscribe(cx *core.Scope) string { return textFor(cx, textJobsStepTranscribe) }
 
 // JobsStepTranscribe is the package's JobsStepTranscribe in the language of msgs.
 func (msgs Messages) JobsStepTranscribe() string { return msgs.text(textJobsStepTranscribe) }
@@ -16293,7 +16122,7 @@ func (msgs Messages) JobsStepTranscribe() string { return msgs.text(textJobsStep
 // in the language the app shows under cx.
 //
 // Name of a job's third step.
-func JobsStepTranslate(cx *core.Scope) string { return For(cx).JobsStepTranslate() }
+func JobsStepTranslate(cx *core.Scope) string { return textFor(cx, textJobsStepTranslate) }
 
 // JobsStepTranslate is the package's JobsStepTranslate in the language of msgs.
 func (msgs Messages) JobsStepTranslate() string { return msgs.text(textJobsStepTranslate) }
@@ -16302,7 +16131,7 @@ func (msgs Messages) JobsStepTranslate() string { return msgs.text(textJobsStepT
 // in the language the app shows under cx.
 //
 // Title of the Jobs page, the computers' queues; the Library's button and the tablet's section that open it.
-func JobsTitle(cx *core.Scope) string { return For(cx).JobsTitle() }
+func JobsTitle(cx *core.Scope) string { return textFor(cx, textJobsTitle) }
 
 // JobsTitle is the package's JobsTitle in the language of msgs.
 func (msgs Messages) JobsTitle() string { return msgs.text(textJobsTitle) }
@@ -16311,7 +16140,7 @@ func (msgs Messages) JobsTitle() string { return msgs.text(textJobsTitle) }
 // in the language the app shows under cx.
 //
 // Jobs page while no computer is paired.
-func JobsUnpaired(cx *core.Scope) string { return For(cx).JobsUnpaired() }
+func JobsUnpaired(cx *core.Scope) string { return textFor(cx, textJobsUnpaired) }
 
 // JobsUnpaired is the package's JobsUnpaired in the language of msgs.
 func (msgs Messages) JobsUnpaired() string { return msgs.text(textJobsUnpaired) }
@@ -16320,7 +16149,7 @@ func (msgs Messages) JobsUnpaired() string { return msgs.text(textJobsUnpaired) 
 // in the language the app shows under cx.
 //
 // Button of a job that failed for a downloader too old for the site.
-func JobsUpdateRetry(cx *core.Scope) string { return For(cx).JobsUpdateRetry() }
+func JobsUpdateRetry(cx *core.Scope) string { return textFor(cx, textJobsUpdateRetry) }
 
 // JobsUpdateRetry is the package's JobsUpdateRetry in the language of msgs.
 func (msgs Messages) JobsUpdateRetry() string { return msgs.text(textJobsUpdateRetry) }
@@ -16329,7 +16158,7 @@ func (msgs Messages) JobsUpdateRetry() string { return msgs.text(textJobsUpdateR
 // in the language the app shows under cx.
 //
 // Where a job or a step stands: waiting for its turn.
-func JobsWaiting(cx *core.Scope) string { return For(cx).JobsWaiting() }
+func JobsWaiting(cx *core.Scope) string { return textFor(cx, textJobsWaiting) }
 
 // JobsWaiting is the package's JobsWaiting in the language of msgs.
 func (msgs Messages) JobsWaiting() string { return msgs.text(textJobsWaiting) }
@@ -16345,9 +16174,30 @@ func (msgs Messages) JobsWaitingFor(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsWaitingFor(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsWaitingFor; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsWaitingFor", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsWaitingFor; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsWaitingFor", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsWaitingFor; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16375,9 +16225,30 @@ func (msgs Messages) JobsWaitingSuffix(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.JobsWaitingSuffix(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].JobsWaitingSuffix; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "jobsWaitingSuffix", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].JobsWaitingSuffix; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "jobsWaitingSuffix", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].JobsWaitingSuffix; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16398,7 +16269,7 @@ func (msgs Messages) JobsWaitingSuffix(name string) string {
 // in the language the app shows under cx.
 //
 // Button of a word's sheet, from the word list, that plays the film where the word was looked up.
-func LearnBackToFilm(cx *core.Scope) string { return For(cx).LearnBackToFilm() }
+func LearnBackToFilm(cx *core.Scope) string { return textFor(cx, textLearnBackToFilm) }
 
 // LearnBackToFilm is the package's LearnBackToFilm in the language of msgs.
 func (msgs Messages) LearnBackToFilm() string { return msgs.text(textLearnBackToFilm) }
@@ -16407,7 +16278,7 @@ func (msgs Messages) LearnBackToFilm() string { return msgs.text(textLearnBackTo
 // in the language the app shows under cx.
 //
 // Button of Learn's review card while no computer is paired and nothing is saved, which opens pairing.
-func LearnConnect(cx *core.Scope) string { return For(cx).LearnConnect() }
+func LearnConnect(cx *core.Scope) string { return textFor(cx, textLearnConnect) }
 
 // LearnConnect is the package's LearnConnect in the language of msgs.
 func (msgs Messages) LearnConnect() string { return msgs.text(textLearnConnect) }
@@ -16423,9 +16294,30 @@ func (msgs Messages) LearnDaysUnit(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnDaysUnit(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnDaysUnit; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnDaysUnit", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnDaysUnit; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnDaysUnit", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnDaysUnit; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16453,7 +16345,7 @@ func (msgs Messages) LearnDaysUnit(count int) string {
 // in the language the app shows under cx.
 //
 // Learn's word list while it has no word.
-func LearnEmpty(cx *core.Scope) string { return For(cx).LearnEmpty() }
+func LearnEmpty(cx *core.Scope) string { return textFor(cx, textLearnEmpty) }
 
 // LearnEmpty is the package's LearnEmpty in the language of msgs.
 func (msgs Messages) LearnEmpty() string { return msgs.text(textLearnEmpty) }
@@ -16462,7 +16354,7 @@ func (msgs Messages) LearnEmpty() string { return msgs.text(textLearnEmpty) }
 // in the language the app shows under cx.
 //
 // Button of the export sheet that writes the file and opens the share sheet.
-func LearnExport(cx *core.Scope) string { return For(cx).LearnExport() }
+func LearnExport(cx *core.Scope) string { return textFor(cx, textLearnExport) }
 
 // LearnExport is the package's LearnExport in the language of msgs.
 func (msgs Messages) LearnExport() string { return msgs.text(textLearnExport) }
@@ -16471,7 +16363,7 @@ func (msgs Messages) LearnExport() string { return msgs.text(textLearnExport) }
 // in the language the app shows under cx.
 //
 // Alert when the export could not be written.
-func LearnExportFailed(cx *core.Scope) string { return For(cx).LearnExportFailed() }
+func LearnExportFailed(cx *core.Scope) string { return textFor(cx, textLearnExportFailed) }
 
 // LearnExportFailed is the package's LearnExportFailed in the language of msgs.
 func (msgs Messages) LearnExportFailed() string { return msgs.text(textLearnExportFailed) }
@@ -16480,7 +16372,7 @@ func (msgs Messages) LearnExportFailed() string { return msgs.text(textLearnExpo
 // in the language the app shows under cx.
 //
 // Button beside the word list's heading that opens the export of the words and the saved lines.
-func LearnExportShort(cx *core.Scope) string { return For(cx).LearnExportShort() }
+func LearnExportShort(cx *core.Scope) string { return textFor(cx, textLearnExportShort) }
 
 // LearnExportShort is the package's LearnExportShort in the language of msgs.
 func (msgs Messages) LearnExportShort() string { return msgs.text(textLearnExportShort) }
@@ -16489,7 +16381,7 @@ func (msgs Messages) LearnExportShort() string { return msgs.text(textLearnExpor
 // in the language the app shows under cx.
 //
 // Short name of Friday under its bar in the week's chart.
-func LearnFri(cx *core.Scope) string { return For(cx).LearnFri() }
+func LearnFri(cx *core.Scope) string { return textFor(cx, textLearnFri) }
 
 // LearnFri is the package's LearnFri in the language of msgs.
 func (msgs Messages) LearnFri() string { return msgs.text(textLearnFri) }
@@ -16505,9 +16397,30 @@ func (msgs Messages) LearnGoalLeft(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnGoalLeft(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnGoalLeft; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnGoalLeft", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnGoalLeft; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnGoalLeft", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnGoalLeft; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16528,7 +16441,7 @@ func (msgs Messages) LearnGoalLeft(count int) string {
 // in the language the app shows under cx.
 //
 // Under the day's goal once it is reached.
-func LearnGoalMet(cx *core.Scope) string { return For(cx).LearnGoalMet() }
+func LearnGoalMet(cx *core.Scope) string { return textFor(cx, textLearnGoalMet) }
 
 // LearnGoalMet is the package's LearnGoalMet in the language of msgs.
 func (msgs Messages) LearnGoalMet() string { return msgs.text(textLearnGoalMet) }
@@ -16544,9 +16457,30 @@ func (msgs Messages) LearnGoalOf(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnGoalOf(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnGoalOf; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnGoalOf", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnGoalOf; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnGoalOf", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnGoalOf; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16574,9 +16508,30 @@ func (msgs Messages) LearnGoalOfShort(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnGoalOfShort(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnGoalOfShort; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnGoalOfShort", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnGoalOfShort; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnGoalOfShort", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnGoalOfShort; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16606,9 +16561,30 @@ func (msgs Messages) LearnHeroFacts(days int, week string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnHeroFacts(days, week))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnHeroFacts; f != nil {
-			return f(days, week)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnHeroFacts", days, week); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnHeroFacts; f != nil {
+					return f(days, week)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnHeroFacts", days, week); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnHeroFacts; f != nil {
+					return f(days, week)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16711,9 +16687,30 @@ func (msgs Messages) LearnHoursMinutes(hours int, minutes int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnHoursMinutes(hours, minutes))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnHoursMinutes; f != nil {
-			return f(hours, minutes)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnHoursMinutes", hours, minutes); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnHoursMinutes; f != nil {
+					return f(hours, minutes)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnHoursMinutes", hours, minutes); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnHoursMinutes; f != nil {
+					return f(hours, minutes)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16734,7 +16731,7 @@ func (msgs Messages) LearnHoursMinutes(hours int, minutes int) string {
 // in the language the app shows under cx.
 //
 // Learn's week: the unit after the study time when it is in hours, as 1.7 hours.
-func LearnHoursUnit(cx *core.Scope) string { return For(cx).LearnHoursUnit() }
+func LearnHoursUnit(cx *core.Scope) string { return textFor(cx, textLearnHoursUnit) }
 
 // LearnHoursUnit is the package's LearnHoursUnit in the language of msgs.
 func (msgs Messages) LearnHoursUnit() string { return msgs.text(textLearnHoursUnit) }
@@ -16743,7 +16740,7 @@ func (msgs Messages) LearnHoursUnit() string { return msgs.text(textLearnHoursUn
 // in the language the app shows under cx.
 //
 // A word's sheet: heading of the line the word was looked up in.
-func LearnInThisLine(cx *core.Scope) string { return For(cx).LearnInThisLine() }
+func LearnInThisLine(cx *core.Scope) string { return textFor(cx, textLearnInThisLine) }
 
 // LearnInThisLine is the package's LearnInThisLine in the language of msgs.
 func (msgs Messages) LearnInThisLine() string { return msgs.text(textLearnInThisLine) }
@@ -16759,9 +16756,30 @@ func (msgs Messages) LearnItemOptions(text string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnItemOptions(text))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnItemOptions; f != nil {
-			return f(text)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnItemOptions", text); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnItemOptions; f != nil {
+					return f(text)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnItemOptions", text); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnItemOptions; f != nil {
+					return f(text)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16789,9 +16807,30 @@ func (msgs Messages) LearnLearningCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnLearningCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnLearningCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnLearningCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnLearningCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnLearningCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnLearningCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16819,9 +16858,30 @@ func (msgs Messages) LearnLineCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnLineCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnLineCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnLineCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnLineCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnLineCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnLineCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16851,7 +16911,7 @@ func (msgs Messages) LearnLineCount(count int) string {
 // in the language the app shows under cx.
 //
 // Spoken name of the play button on a saved line's card.
-func LearnLinePlay(cx *core.Scope) string { return For(cx).LearnLinePlay() }
+func LearnLinePlay(cx *core.Scope) string { return textFor(cx, textLearnLinePlay) }
 
 // LearnLinePlay is the package's LearnLinePlay in the language of msgs.
 func (msgs Messages) LearnLinePlay() string { return msgs.text(textLearnLinePlay) }
@@ -16860,7 +16920,7 @@ func (msgs Messages) LearnLinePlay() string { return msgs.text(textLearnLinePlay
 // in the language the app shows under cx.
 //
 // Under a word or a line known well enough.
-func LearnMastered(cx *core.Scope) string { return For(cx).LearnMastered() }
+func LearnMastered(cx *core.Scope) string { return textFor(cx, textLearnMastered) }
 
 // LearnMastered is the package's LearnMastered in the language of msgs.
 func (msgs Messages) LearnMastered() string { return msgs.text(textLearnMastered) }
@@ -16876,9 +16936,30 @@ func (msgs Messages) LearnMasteredCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnMasteredCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnMasteredCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnMasteredCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnMasteredCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnMasteredCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnMasteredCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16906,9 +16987,30 @@ func (msgs Messages) LearnMinutes(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnMinutes(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnMinutes; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnMinutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnMinutes; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnMinutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnMinutes; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16929,7 +17031,7 @@ func (msgs Messages) LearnMinutes(count int) string {
 // in the language the app shows under cx.
 //
 // Learn's week: the unit after the study time when it is in minutes.
-func LearnMinutesUnit(cx *core.Scope) string { return For(cx).LearnMinutesUnit() }
+func LearnMinutesUnit(cx *core.Scope) string { return textFor(cx, textLearnMinutesUnit) }
 
 // LearnMinutesUnit is the package's LearnMinutesUnit in the language of msgs.
 func (msgs Messages) LearnMinutesUnit() string { return msgs.text(textLearnMinutesUnit) }
@@ -16938,7 +17040,7 @@ func (msgs Messages) LearnMinutesUnit() string { return msgs.text(textLearnMinut
 // in the language the app shows under cx.
 //
 // Short name of Monday under its bar in the week's chart.
-func LearnMon(cx *core.Scope) string { return For(cx).LearnMon() }
+func LearnMon(cx *core.Scope) string { return textFor(cx, textLearnMon) }
 
 // LearnMon is the package's LearnMon in the language of msgs.
 func (msgs Messages) LearnMon() string { return msgs.text(textLearnMon) }
@@ -16954,9 +17056,30 @@ func (msgs Messages) LearnNewCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnNewCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnNewCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnNewCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnNewCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnNewCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnNewCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -16977,7 +17100,7 @@ func (msgs Messages) LearnNewCount(count int) string {
 // in the language the app shows under cx.
 //
 // Learn's week: label under how many words were put in the vocabulary in the last seven days.
-func LearnNewWords(cx *core.Scope) string { return For(cx).LearnNewWords() }
+func LearnNewWords(cx *core.Scope) string { return textFor(cx, textLearnNewWords) }
 
 // LearnNewWords is the package's LearnNewWords in the language of msgs.
 func (msgs Messages) LearnNewWords() string { return msgs.text(textLearnNewWords) }
@@ -16986,7 +17109,7 @@ func (msgs Messages) LearnNewWords() string { return msgs.text(textLearnNewWords
 // in the language the app shows under cx.
 //
 // Learn while no computer is paired.
-func LearnNoComputer(cx *core.Scope) string { return For(cx).LearnNoComputer() }
+func LearnNoComputer(cx *core.Scope) string { return textFor(cx, textLearnNoComputer) }
 
 // LearnNoComputer is the package's LearnNoComputer in the language of msgs.
 func (msgs Messages) LearnNoComputer() string { return msgs.text(textLearnNoComputer) }
@@ -16995,7 +17118,7 @@ func (msgs Messages) LearnNoComputer() string { return msgs.text(textLearnNoComp
 // in the language the app shows under cx.
 //
 // At the top of Learn when no paired computer answered.
-func LearnOffline(cx *core.Scope) string { return For(cx).LearnOffline() }
+func LearnOffline(cx *core.Scope) string { return textFor(cx, textLearnOffline) }
 
 // LearnOffline is the package's LearnOffline in the language of msgs.
 func (msgs Messages) LearnOffline() string { return msgs.text(textLearnOffline) }
@@ -17011,9 +17134,30 @@ func (msgs Messages) LearnReminderBody(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnReminderBody(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnReminderBody; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnReminderBody", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnReminderBody; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnReminderBody", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnReminderBody; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17052,9 +17196,30 @@ func (msgs Messages) LearnReminderCaption(time_ string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnReminderCaption(time_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnReminderCaption; f != nil {
-			return f(time_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnReminderCaption", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnReminderCaption; f != nil {
+					return f(time_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnReminderCaption", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnReminderCaption; f != nil {
+					return f(time_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17075,7 +17240,7 @@ func (msgs Messages) LearnReminderCaption(time_ string) string {
 // in the language the app shows under cx.
 //
 // Title of the evening's review reminder.
-func LearnReminderTitle(cx *core.Scope) string { return For(cx).LearnReminderTitle() }
+func LearnReminderTitle(cx *core.Scope) string { return textFor(cx, textLearnReminderTitle) }
 
 // LearnReminderTitle is the package's LearnReminderTitle in the language of msgs.
 func (msgs Messages) LearnReminderTitle() string { return msgs.text(textLearnReminderTitle) }
@@ -17084,7 +17249,7 @@ func (msgs Messages) LearnReminderTitle() string { return msgs.text(textLearnRem
 // in the language the app shows under cx.
 //
 // Destructive button of the alert that removes a word or a line.
-func LearnRemove(cx *core.Scope) string { return For(cx).LearnRemove() }
+func LearnRemove(cx *core.Scope) string { return textFor(cx, textLearnRemove) }
 
 // LearnRemove is the package's LearnRemove in the language of msgs.
 func (msgs Messages) LearnRemove() string { return msgs.text(textLearnRemove) }
@@ -17093,7 +17258,7 @@ func (msgs Messages) LearnRemove() string { return msgs.text(textLearnRemove) }
 // in the language the app shows under cx.
 //
 // Button of a word's sheet that removes the word from the word list.
-func LearnRemoveFromList(cx *core.Scope) string { return For(cx).LearnRemoveFromList() }
+func LearnRemoveFromList(cx *core.Scope) string { return textFor(cx, textLearnRemoveFromList) }
 
 // LearnRemoveFromList is the package's LearnRemoveFromList in the language of msgs.
 func (msgs Messages) LearnRemoveFromList() string { return msgs.text(textLearnRemoveFromList) }
@@ -17102,7 +17267,7 @@ func (msgs Messages) LearnRemoveFromList() string { return msgs.text(textLearnRe
 // in the language the app shows under cx.
 //
 // Review mode: a card that shows its answer on a press.
-func LearnReviewCards(cx *core.Scope) string { return For(cx).LearnReviewCards() }
+func LearnReviewCards(cx *core.Scope) string { return textFor(cx, textLearnReviewCards) }
 
 // LearnReviewCards is the package's LearnReviewCards in the language of msgs.
 func (msgs Messages) LearnReviewCards() string { return msgs.text(textLearnReviewCards) }
@@ -17111,7 +17276,7 @@ func (msgs Messages) LearnReviewCards() string { return msgs.text(textLearnRevie
 // in the language the app shows under cx.
 //
 // Review mode: the line is played and the learner types what they hear.
-func LearnReviewDictation(cx *core.Scope) string { return For(cx).LearnReviewDictation() }
+func LearnReviewDictation(cx *core.Scope) string { return textFor(cx, textLearnReviewDictation) }
 
 // LearnReviewDictation is the package's LearnReviewDictation in the language of msgs.
 func (msgs Messages) LearnReviewDictation() string { return msgs.text(textLearnReviewDictation) }
@@ -17120,7 +17285,7 @@ func (msgs Messages) LearnReviewDictation() string { return msgs.text(textLearnR
 // in the language the app shows under cx.
 //
 // Title of Learn's review card while words or lines are saved but none is due.
-func LearnReviewDone(cx *core.Scope) string { return For(cx).LearnReviewDone() }
+func LearnReviewDone(cx *core.Scope) string { return textFor(cx, textLearnReviewDone) }
 
 // LearnReviewDone is the package's LearnReviewDone in the language of msgs.
 func (msgs Messages) LearnReviewDone() string { return msgs.text(textLearnReviewDone) }
@@ -17136,9 +17301,30 @@ func (msgs Messages) LearnReviewDue(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnReviewDue(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnReviewDue; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnReviewDue", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnReviewDue; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnReviewDue", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnReviewDue; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17179,9 +17365,30 @@ func (msgs Messages) LearnReviewDueDetail(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnReviewDueDetail(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnReviewDueDetail; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnReviewDueDetail", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnReviewDueDetail; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnReviewDueDetail", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnReviewDueDetail; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17209,9 +17416,30 @@ func (msgs Messages) LearnReviewDueWords(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnReviewDueWords(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnReviewDueWords; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnReviewDueWords", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnReviewDueWords; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnReviewDueWords", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnReviewDueWords; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17243,7 +17471,7 @@ func (msgs Messages) LearnReviewDueWords(count int) string {
 // in the language the app shows under cx.
 //
 // Label beside Learn's choice of how the review goes: cards or dictation.
-func LearnReviewMode(cx *core.Scope) string { return For(cx).LearnReviewMode() }
+func LearnReviewMode(cx *core.Scope) string { return textFor(cx, textLearnReviewMode) }
 
 // LearnReviewMode is the package's LearnReviewMode in the language of msgs.
 func (msgs Messages) LearnReviewMode() string { return msgs.text(textLearnReviewMode) }
@@ -17259,9 +17487,30 @@ func (msgs Messages) LearnReviewNext(days int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnReviewNext(days))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnReviewNext; f != nil {
-			return f(days)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnReviewNext", days); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnReviewNext; f != nil {
+					return f(days)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnReviewNext", days); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnReviewNext; f != nil {
+					return f(days)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17356,7 +17605,7 @@ func (msgs Messages) LearnReviewNext(days int) string {
 // in the language the app shows under cx.
 //
 // Title of Learn's review card while nothing is due.
-func LearnReviewNone(cx *core.Scope) string { return For(cx).LearnReviewNone() }
+func LearnReviewNone(cx *core.Scope) string { return textFor(cx, textLearnReviewNone) }
 
 // LearnReviewNone is the package's LearnReviewNone in the language of msgs.
 func (msgs Messages) LearnReviewNone() string { return msgs.text(textLearnReviewNone) }
@@ -17365,7 +17614,7 @@ func (msgs Messages) LearnReviewNone() string { return msgs.text(textLearnReview
 // in the language the app shows under cx.
 //
 // Under the review card's title while nothing is due.
-func LearnReviewNoneDetail(cx *core.Scope) string { return For(cx).LearnReviewNoneDetail() }
+func LearnReviewNoneDetail(cx *core.Scope) string { return textFor(cx, textLearnReviewNoneDetail) }
 
 // LearnReviewNoneDetail is the package's LearnReviewNoneDetail in the language of msgs.
 func (msgs Messages) LearnReviewNoneDetail() string { return msgs.text(textLearnReviewNoneDetail) }
@@ -17374,7 +17623,7 @@ func (msgs Messages) LearnReviewNoneDetail() string { return msgs.text(textLearn
 // in the language the app shows under cx.
 //
 // Button of the review card that starts the review.
-func LearnReviewStart(cx *core.Scope) string { return For(cx).LearnReviewStart() }
+func LearnReviewStart(cx *core.Scope) string { return textFor(cx, textLearnReviewStart) }
 
 // LearnReviewStart is the package's LearnReviewStart in the language of msgs.
 func (msgs Messages) LearnReviewStart() string { return msgs.text(textLearnReviewStart) }
@@ -17383,7 +17632,7 @@ func (msgs Messages) LearnReviewStart() string { return msgs.text(textLearnRevie
 // in the language the app shows under cx.
 //
 // Short name of Saturday under its bar in the week's chart.
-func LearnSat(cx *core.Scope) string { return For(cx).LearnSat() }
+func LearnSat(cx *core.Scope) string { return textFor(cx, textLearnSat) }
 
 // LearnSat is the package's LearnSat in the language of msgs.
 func (msgs Messages) LearnSat() string { return msgs.text(textLearnSat) }
@@ -17392,7 +17641,7 @@ func (msgs Messages) LearnSat() string { return msgs.text(textLearnSat) }
 // in the language the app shows under cx.
 //
 // Heading of Learn's saved lines, and the title of its page.
-func LearnSavedLines(cx *core.Scope) string { return For(cx).LearnSavedLines() }
+func LearnSavedLines(cx *core.Scope) string { return textFor(cx, textLearnSavedLines) }
 
 // LearnSavedLines is the package's LearnSavedLines in the language of msgs.
 func (msgs Messages) LearnSavedLines() string { return msgs.text(textLearnSavedLines) }
@@ -17408,9 +17657,30 @@ func (msgs Messages) LearnShowAll(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnShowAll(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnShowAll; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnShowAll", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnShowAll; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnShowAll", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnShowAll; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17431,7 +17701,7 @@ func (msgs Messages) LearnShowAll(count int) string {
 // in the language the app shows under cx.
 //
 // Learn's week: label under the streak.
-func LearnStreakLabel(cx *core.Scope) string { return For(cx).LearnStreakLabel() }
+func LearnStreakLabel(cx *core.Scope) string { return textFor(cx, textLearnStreakLabel) }
 
 // LearnStreakLabel is the package's LearnStreakLabel in the language of msgs.
 func (msgs Messages) LearnStreakLabel() string { return msgs.text(textLearnStreakLabel) }
@@ -17440,7 +17710,7 @@ func (msgs Messages) LearnStreakLabel() string { return msgs.text(textLearnStrea
 // in the language the app shows under cx.
 //
 // Learn's week: label under the minutes watched in the last seven days.
-func LearnStudyTime(cx *core.Scope) string { return For(cx).LearnStudyTime() }
+func LearnStudyTime(cx *core.Scope) string { return textFor(cx, textLearnStudyTime) }
 
 // LearnStudyTime is the package's LearnStudyTime in the language of msgs.
 func (msgs Messages) LearnStudyTime() string { return msgs.text(textLearnStudyTime) }
@@ -17449,7 +17719,7 @@ func (msgs Messages) LearnStudyTime() string { return msgs.text(textLearnStudyTi
 // in the language the app shows under cx.
 //
 // Short name of Sunday under its bar in the week's chart.
-func LearnSun(cx *core.Scope) string { return For(cx).LearnSun() }
+func LearnSun(cx *core.Scope) string { return textFor(cx, textLearnSun) }
 
 // LearnSun is the package's LearnSun in the language of msgs.
 func (msgs Messages) LearnSun() string { return msgs.text(textLearnSun) }
@@ -17458,7 +17728,7 @@ func (msgs Messages) LearnSun() string { return msgs.text(textLearnSun) }
 // in the language the app shows under cx.
 //
 // Short name of Thursday under its bar in the week's chart.
-func LearnThu(cx *core.Scope) string { return For(cx).LearnThu() }
+func LearnThu(cx *core.Scope) string { return textFor(cx, textLearnThu) }
 
 // LearnThu is the package's LearnThu in the language of msgs.
 func (msgs Messages) LearnThu() string { return msgs.text(textLearnThu) }
@@ -17467,7 +17737,7 @@ func (msgs Messages) LearnThu() string { return msgs.text(textLearnThu) }
 // in the language the app shows under cx.
 //
 // Tab and title of Learn: the saved words and lines and their review.
-func LearnTitle(cx *core.Scope) string { return For(cx).LearnTitle() }
+func LearnTitle(cx *core.Scope) string { return textFor(cx, textLearnTitle) }
 
 // LearnTitle is the package's LearnTitle in the language of msgs.
 func (msgs Messages) LearnTitle() string { return msgs.text(textLearnTitle) }
@@ -17476,7 +17746,7 @@ func (msgs Messages) LearnTitle() string { return msgs.text(textLearnTitle) }
 // in the language the app shows under cx.
 //
 // Under today's bar in the week's chart, in place of its weekday.
-func LearnTodayShort(cx *core.Scope) string { return For(cx).LearnTodayShort() }
+func LearnTodayShort(cx *core.Scope) string { return textFor(cx, textLearnTodayShort) }
 
 // LearnTodayShort is the package's LearnTodayShort in the language of msgs.
 func (msgs Messages) LearnTodayShort() string { return msgs.text(textLearnTodayShort) }
@@ -17485,7 +17755,7 @@ func (msgs Messages) LearnTodayShort() string { return msgs.text(textLearnTodayS
 // in the language the app shows under cx.
 //
 // Short name of Tuesday under its bar in the week's chart.
-func LearnTue(cx *core.Scope) string { return For(cx).LearnTue() }
+func LearnTue(cx *core.Scope) string { return textFor(cx, textLearnTue) }
 
 // LearnTue is the package's LearnTue in the language of msgs.
 func (msgs Messages) LearnTue() string { return msgs.text(textLearnTue) }
@@ -17494,7 +17764,7 @@ func (msgs Messages) LearnTue() string { return msgs.text(textLearnTue) }
 // in the language the app shows under cx.
 //
 // Heading of Learn's list of the words saved, and the title of its page.
-func LearnVocabulary(cx *core.Scope) string { return For(cx).LearnVocabulary() }
+func LearnVocabulary(cx *core.Scope) string { return textFor(cx, textLearnVocabulary) }
 
 // LearnVocabulary is the package's LearnVocabulary in the language of msgs.
 func (msgs Messages) LearnVocabulary() string { return msgs.text(textLearnVocabulary) }
@@ -17503,7 +17773,7 @@ func (msgs Messages) LearnVocabulary() string { return msgs.text(textLearnVocabu
 // in the language the app shows under cx.
 //
 // Short name of Wednesday under its bar in the week's chart.
-func LearnWed(cx *core.Scope) string { return For(cx).LearnWed() }
+func LearnWed(cx *core.Scope) string { return textFor(cx, textLearnWed) }
 
 // LearnWed is the package's LearnWed in the language of msgs.
 func (msgs Messages) LearnWed() string { return msgs.text(textLearnWed) }
@@ -17512,7 +17782,7 @@ func (msgs Messages) LearnWed() string { return msgs.text(textLearnWed) }
 // in the language the app shows under cx.
 //
 // Heading of the card of the last seven days on every device: the streak, the minutes and the new words, and the chart of each day's minutes.
-func LearnWeek(cx *core.Scope) string { return For(cx).LearnWeek() }
+func LearnWeek(cx *core.Scope) string { return textFor(cx, textLearnWeek) }
 
 // LearnWeek is the package's LearnWeek in the language of msgs.
 func (msgs Messages) LearnWeek() string { return msgs.text(textLearnWeek) }
@@ -17521,7 +17791,7 @@ func (msgs Messages) LearnWeek() string { return msgs.text(textLearnWeek) }
 // in the language the app shows under cx.
 //
 // Beside This Week on Learn: the week's figures add up every device's.
-func LearnWeekAll(cx *core.Scope) string { return For(cx).LearnWeekAll() }
+func LearnWeekAll(cx *core.Scope) string { return textFor(cx, textLearnWeekAll) }
 
 // LearnWeekAll is the package's LearnWeekAll in the language of msgs.
 func (msgs Messages) LearnWeekAll() string { return msgs.text(textLearnWeekAll) }
@@ -17537,9 +17807,30 @@ func (msgs Messages) LearnWeekBars(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnWeekBars(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnWeekBars; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnWeekBars", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnWeekBars; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnWeekBars", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnWeekBars; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17560,7 +17851,7 @@ func (msgs Messages) LearnWeekBars(count int) string {
 // in the language the app shows under cx.
 //
 // Spoken name of the speaker button on a word's sheet, which says the word aloud.
-func LearnWordSay(cx *core.Scope) string { return For(cx).LearnWordSay() }
+func LearnWordSay(cx *core.Scope) string { return textFor(cx, textLearnWordSay) }
 
 // LearnWordSay is the package's LearnWordSay in the language of msgs.
 func (msgs Messages) LearnWordSay() string { return msgs.text(textLearnWordSay) }
@@ -17578,9 +17869,30 @@ func (msgs Messages) LearnWordsDue(total int, due int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnWordsDue(total, due))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnWordsDue; f != nil {
-			return f(total, due)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnWordsDue", total, due); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnWordsDue; f != nil {
+					return f(total, due)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnWordsDue", total, due); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnWordsDue; f != nil {
+					return f(total, due)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17608,9 +17920,30 @@ func (msgs Messages) LearnWordsUnit(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LearnWordsUnit(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LearnWordsUnit; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "learnWordsUnit", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LearnWordsUnit; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "learnWordsUnit", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LearnWordsUnit; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17638,7 +17971,7 @@ func (msgs Messages) LearnWordsUnit(count int) string {
 // in the language the app shows under cx.
 //
 // Saved Lines while none is saved.
-func LinesEmpty(cx *core.Scope) string { return For(cx).LinesEmpty() }
+func LinesEmpty(cx *core.Scope) string { return textFor(cx, textLinesEmpty) }
 
 // LinesEmpty is the package's LinesEmpty in the language of msgs.
 func (msgs Messages) LinesEmpty() string { return msgs.text(textLinesEmpty) }
@@ -17647,7 +17980,7 @@ func (msgs Messages) LinesEmpty() string { return msgs.text(textLinesEmpty) }
 // in the language the app shows under cx.
 //
 // Message of the alert that removes a saved line.
-func LinesRemoveMessage(cx *core.Scope) string { return For(cx).LinesRemoveMessage() }
+func LinesRemoveMessage(cx *core.Scope) string { return textFor(cx, textLinesRemoveMessage) }
 
 // LinesRemoveMessage is the package's LinesRemoveMessage in the language of msgs.
 func (msgs Messages) LinesRemoveMessage() string { return msgs.text(textLinesRemoveMessage) }
@@ -17656,7 +17989,7 @@ func (msgs Messages) LinesRemoveMessage() string { return msgs.text(textLinesRem
 // in the language the app shows under cx.
 //
 // Title of the alert that removes a saved line.
-func LinesRemoveTitle(cx *core.Scope) string { return For(cx).LinesRemoveTitle() }
+func LinesRemoveTitle(cx *core.Scope) string { return textFor(cx, textLinesRemoveTitle) }
 
 // LinesRemoveTitle is the package's LinesRemoveTitle in the language of msgs.
 func (msgs Messages) LinesRemoveTitle() string { return msgs.text(textLinesRemoveTitle) }
@@ -17665,7 +17998,9 @@ func (msgs Messages) LinesRemoveTitle() string { return msgs.text(textLinesRemov
 // in the language the app shows under cx.
 //
 // iOS: the reason the system shows as it asks to let the app use the camera (the Info.plist's NSCameraUsageDescription, which nsgo.yaml's apple.info gives in English); the pairing page takes a photo of the computer's pairing QR code.
-func NSCameraUsageDescription(cx *core.Scope) string { return For(cx).NSCameraUsageDescription() }
+func NSCameraUsageDescription(cx *core.Scope) string {
+	return textFor(cx, textNSCameraUsageDescription)
+}
 
 // NSCameraUsageDescription is the package's NSCameraUsageDescription in the language of msgs.
 func (msgs Messages) NSCameraUsageDescription() string {
@@ -17677,7 +18012,7 @@ func (msgs Messages) NSCameraUsageDescription() string {
 //
 // iOS: the reason the system shows as it asks to let the app reach devices on the local network (the Info.plist's NSLocalNetworkUsageDescription, which nsgo.yaml's apple.info gives in English); the app reaches the computers it is paired with that way, and the NAS shares and servers added in Settings › NAS & Servers.
 func NSLocalNetworkUsageDescription(cx *core.Scope) string {
-	return For(cx).NSLocalNetworkUsageDescription()
+	return textFor(cx, textNSLocalNetworkUsageDescription)
 }
 
 // NSLocalNetworkUsageDescription is the package's NSLocalNetworkUsageDescription in the language of msgs.
@@ -17689,7 +18024,7 @@ func (msgs Messages) NSLocalNetworkUsageDescription() string {
 // in the language the app shows under cx.
 //
 // Body of the introduction's step that adds a NAS or cloud drive, above its form.
-func OnboardingAddBody(cx *core.Scope) string { return For(cx).OnboardingAddBody() }
+func OnboardingAddBody(cx *core.Scope) string { return textFor(cx, textOnboardingAddBody) }
 
 // OnboardingAddBody is the package's OnboardingAddBody in the language of msgs.
 func (msgs Messages) OnboardingAddBody() string { return msgs.text(textOnboardingAddBody) }
@@ -17698,7 +18033,7 @@ func (msgs Messages) OnboardingAddBody() string { return msgs.text(textOnboardin
 // in the language the app shows under cx.
 //
 // Title of the introduction's step that adds a NAS or cloud drive.
-func OnboardingAddTitle(cx *core.Scope) string { return For(cx).OnboardingAddTitle() }
+func OnboardingAddTitle(cx *core.Scope) string { return textFor(cx, textOnboardingAddTitle) }
 
 // OnboardingAddTitle is the package's OnboardingAddTitle in the language of msgs.
 func (msgs Messages) OnboardingAddTitle() string { return msgs.text(textOnboardingAddTitle) }
@@ -17714,9 +18049,30 @@ func (msgs Messages) OnboardingAdded(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.OnboardingAdded(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].OnboardingAdded; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "onboardingAdded", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].OnboardingAdded; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "onboardingAdded", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].OnboardingAdded; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17737,7 +18093,7 @@ func (msgs Messages) OnboardingAdded(name string) string {
 // in the language the app shows under cx.
 //
 // Spoken name of the round button at the top of the introduction that goes to the step before.
-func OnboardingBack(cx *core.Scope) string { return For(cx).OnboardingBack() }
+func OnboardingBack(cx *core.Scope) string { return textFor(cx, textOnboardingBack) }
 
 // OnboardingBack is the package's OnboardingBack in the language of msgs.
 func (msgs Messages) OnboardingBack() string { return msgs.text(textOnboardingBack) }
@@ -17746,7 +18102,7 @@ func (msgs Messages) OnboardingBack() string { return msgs.text(textOnboardingBa
 // in the language the app shows under cx.
 //
 // Button that goes to the introduction's next step.
-func OnboardingContinue(cx *core.Scope) string { return For(cx).OnboardingContinue() }
+func OnboardingContinue(cx *core.Scope) string { return textFor(cx, textOnboardingContinue) }
 
 // OnboardingContinue is the package's OnboardingContinue in the language of msgs.
 func (msgs Messages) OnboardingContinue() string { return msgs.text(textOnboardingContinue) }
@@ -17755,7 +18111,7 @@ func (msgs Messages) OnboardingContinue() string { return msgs.text(textOnboardi
 // in the language the app shows under cx.
 //
 // Sample subtitle over the introduction's picture: the translation of the English line 'Every river begins as a trickle high in the mountains.', which shows under it. Translate it into this language; English keeps the Simplified Chinese, as the introduction shows English as the original.
-func OnboardingCue1(cx *core.Scope) string { return For(cx).OnboardingCue1() }
+func OnboardingCue1(cx *core.Scope) string { return textFor(cx, textOnboardingCue1) }
 
 // OnboardingCue1 is the package's OnboardingCue1 in the language of msgs.
 func (msgs Messages) OnboardingCue1() string { return msgs.text(textOnboardingCue1) }
@@ -17764,7 +18120,7 @@ func (msgs Messages) OnboardingCue1() string { return msgs.text(textOnboardingCu
 // in the language the app shows under cx.
 //
 // Sample subtitle over the introduction's picture: the translation of 'As water flows downhill, it picks up sand and stones.' English keeps the Simplified Chinese (see onboardingCue1).
-func OnboardingCue2(cx *core.Scope) string { return For(cx).OnboardingCue2() }
+func OnboardingCue2(cx *core.Scope) string { return textFor(cx, textOnboardingCue2) }
 
 // OnboardingCue2 is the package's OnboardingCue2 in the language of msgs.
 func (msgs Messages) OnboardingCue2() string { return msgs.text(textOnboardingCue2) }
@@ -17773,7 +18129,7 @@ func (msgs Messages) OnboardingCue2() string { return msgs.text(textOnboardingCu
 // in the language the app shows under cx.
 //
 // Sample subtitle over the introduction's picture: the translation of 'Those particles act like sandpaper on the riverbed.' English keeps the Simplified Chinese (see onboardingCue1).
-func OnboardingCue3(cx *core.Scope) string { return For(cx).OnboardingCue3() }
+func OnboardingCue3(cx *core.Scope) string { return textFor(cx, textOnboardingCue3) }
 
 // OnboardingCue3 is the package's OnboardingCue3 in the language of msgs.
 func (msgs Messages) OnboardingCue3() string { return msgs.text(textOnboardingCue3) }
@@ -17782,7 +18138,7 @@ func (msgs Messages) OnboardingCue3() string { return msgs.text(textOnboardingCu
 // in the language the app shows under cx.
 //
 // Sample subtitle over the introduction's picture: the translation of 'Over thousands of years, the channel cuts deeper.' English keeps the Simplified Chinese (see onboardingCue1).
-func OnboardingCue4(cx *core.Scope) string { return For(cx).OnboardingCue4() }
+func OnboardingCue4(cx *core.Scope) string { return textFor(cx, textOnboardingCue4) }
 
 // OnboardingCue4 is the package's OnboardingCue4 in the language of msgs.
 func (msgs Messages) OnboardingCue4() string { return msgs.text(textOnboardingCue4) }
@@ -17791,7 +18147,7 @@ func (msgs Messages) OnboardingCue4() string { return msgs.text(textOnboardingCu
 // in the language the app shows under cx.
 //
 // Sample subtitle over the introduction's picture: the translation of 'That is how steep V-shaped valleys are formed.' English keeps the Simplified Chinese (see onboardingCue1).
-func OnboardingCue5(cx *core.Scope) string { return For(cx).OnboardingCue5() }
+func OnboardingCue5(cx *core.Scope) string { return textFor(cx, textOnboardingCue5) }
 
 // OnboardingCue5 is the package's OnboardingCue5 in the language of msgs.
 func (msgs Messages) OnboardingCue5() string { return msgs.text(textOnboardingCue5) }
@@ -17800,7 +18156,7 @@ func (msgs Messages) OnboardingCue5() string { return msgs.text(textOnboardingCu
 // in the language the app shows under cx.
 //
 // Sample subtitle over the introduction's picture: the translation of 'Lower down, the land flattens and the river slows.' English keeps the Simplified Chinese (see onboardingCue1).
-func OnboardingCue6(cx *core.Scope) string { return For(cx).OnboardingCue6() }
+func OnboardingCue6(cx *core.Scope) string { return textFor(cx, textOnboardingCue6) }
 
 // OnboardingCue6 is the package's OnboardingCue6 in the language of msgs.
 func (msgs Messages) OnboardingCue6() string { return msgs.text(textOnboardingCue6) }
@@ -17809,7 +18165,7 @@ func (msgs Messages) OnboardingCue6() string { return msgs.text(textOnboardingCu
 // in the language the app shows under cx.
 //
 // Sample subtitle over the introduction's picture: the translation of 'Instead of cutting down, it starts to swing sideways.' English keeps the Simplified Chinese (see onboardingCue1).
-func OnboardingCue7(cx *core.Scope) string { return For(cx).OnboardingCue7() }
+func OnboardingCue7(cx *core.Scope) string { return textFor(cx, textOnboardingCue7) }
 
 // OnboardingCue7 is the package's OnboardingCue7 in the language of msgs.
 func (msgs Messages) OnboardingCue7() string { return msgs.text(textOnboardingCue7) }
@@ -17818,7 +18174,7 @@ func (msgs Messages) OnboardingCue7() string { return msgs.text(textOnboardingCu
 // in the language the app shows under cx.
 //
 // Sample subtitle over the introduction's picture: the translation of 'These sweeping curves are called meanders.' English keeps the Simplified Chinese (see onboardingCue1).
-func OnboardingCue8(cx *core.Scope) string { return For(cx).OnboardingCue8() }
+func OnboardingCue8(cx *core.Scope) string { return textFor(cx, textOnboardingCue8) }
 
 // OnboardingCue8 is the package's OnboardingCue8 in the language of msgs.
 func (msgs Messages) OnboardingCue8() string { return msgs.text(textOnboardingCue8) }
@@ -17827,7 +18183,7 @@ func (msgs Messages) OnboardingCue8() string { return msgs.text(textOnboardingCu
 // in the language the app shows under cx.
 //
 // Body of the introduction's first step.
-func OnboardingIntroBody(cx *core.Scope) string { return For(cx).OnboardingIntroBody() }
+func OnboardingIntroBody(cx *core.Scope) string { return textFor(cx, textOnboardingIntroBody) }
 
 // OnboardingIntroBody is the package's OnboardingIntroBody in the language of msgs.
 func (msgs Messages) OnboardingIntroBody() string { return msgs.text(textOnboardingIntroBody) }
@@ -17836,7 +18192,7 @@ func (msgs Messages) OnboardingIntroBody() string { return msgs.text(textOnboard
 // in the language the app shows under cx.
 //
 // Title of the introduction's first step.
-func OnboardingIntroTitle(cx *core.Scope) string { return For(cx).OnboardingIntroTitle() }
+func OnboardingIntroTitle(cx *core.Scope) string { return textFor(cx, textOnboardingIntroTitle) }
 
 // OnboardingIntroTitle is the package's OnboardingIntroTitle in the language of msgs.
 func (msgs Messages) OnboardingIntroTitle() string { return msgs.text(textOnboardingIntroTitle) }
@@ -17845,7 +18201,7 @@ func (msgs Messages) OnboardingIntroTitle() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Name of the language under its own name (Deutsch), on the introduction's languages step.
-func OnboardingLanguageDe(cx *core.Scope) string { return For(cx).OnboardingLanguageDe() }
+func OnboardingLanguageDe(cx *core.Scope) string { return textFor(cx, textOnboardingLanguageDe) }
 
 // OnboardingLanguageDe is the package's OnboardingLanguageDe in the language of msgs.
 func (msgs Messages) OnboardingLanguageDe() string { return msgs.text(textOnboardingLanguageDe) }
@@ -17854,7 +18210,7 @@ func (msgs Messages) OnboardingLanguageDe() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Name of the language under its own name (English), on the introduction's languages step.
-func OnboardingLanguageEn(cx *core.Scope) string { return For(cx).OnboardingLanguageEn() }
+func OnboardingLanguageEn(cx *core.Scope) string { return textFor(cx, textOnboardingLanguageEn) }
 
 // OnboardingLanguageEn is the package's OnboardingLanguageEn in the language of msgs.
 func (msgs Messages) OnboardingLanguageEn() string { return msgs.text(textOnboardingLanguageEn) }
@@ -17863,7 +18219,7 @@ func (msgs Messages) OnboardingLanguageEn() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Name of the language under its own name (Español), on the introduction's languages step.
-func OnboardingLanguageEs(cx *core.Scope) string { return For(cx).OnboardingLanguageEs() }
+func OnboardingLanguageEs(cx *core.Scope) string { return textFor(cx, textOnboardingLanguageEs) }
 
 // OnboardingLanguageEs is the package's OnboardingLanguageEs in the language of msgs.
 func (msgs Messages) OnboardingLanguageEs() string { return msgs.text(textOnboardingLanguageEs) }
@@ -17872,7 +18228,7 @@ func (msgs Messages) OnboardingLanguageEs() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Name of the language under its own name (Français), on the introduction's languages step.
-func OnboardingLanguageFr(cx *core.Scope) string { return For(cx).OnboardingLanguageFr() }
+func OnboardingLanguageFr(cx *core.Scope) string { return textFor(cx, textOnboardingLanguageFr) }
 
 // OnboardingLanguageFr is the package's OnboardingLanguageFr in the language of msgs.
 func (msgs Messages) OnboardingLanguageFr() string { return msgs.text(textOnboardingLanguageFr) }
@@ -17881,7 +18237,7 @@ func (msgs Messages) OnboardingLanguageFr() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Name of the language under its own name (日本語), on the introduction's languages step.
-func OnboardingLanguageJa(cx *core.Scope) string { return For(cx).OnboardingLanguageJa() }
+func OnboardingLanguageJa(cx *core.Scope) string { return textFor(cx, textOnboardingLanguageJa) }
 
 // OnboardingLanguageJa is the package's OnboardingLanguageJa in the language of msgs.
 func (msgs Messages) OnboardingLanguageJa() string { return msgs.text(textOnboardingLanguageJa) }
@@ -17890,7 +18246,7 @@ func (msgs Messages) OnboardingLanguageJa() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Name of the language under its own name (한국어), on the introduction's languages step.
-func OnboardingLanguageKo(cx *core.Scope) string { return For(cx).OnboardingLanguageKo() }
+func OnboardingLanguageKo(cx *core.Scope) string { return textFor(cx, textOnboardingLanguageKo) }
 
 // OnboardingLanguageKo is the package's OnboardingLanguageKo in the language of msgs.
 func (msgs Messages) OnboardingLanguageKo() string { return msgs.text(textOnboardingLanguageKo) }
@@ -17899,7 +18255,7 @@ func (msgs Messages) OnboardingLanguageKo() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Under the title of the introduction's languages step.
-func OnboardingLanguagesBody(cx *core.Scope) string { return For(cx).OnboardingLanguagesBody() }
+func OnboardingLanguagesBody(cx *core.Scope) string { return textFor(cx, textOnboardingLanguagesBody) }
 
 // OnboardingLanguagesBody is the package's OnboardingLanguagesBody in the language of msgs.
 func (msgs Messages) OnboardingLanguagesBody() string { return msgs.text(textOnboardingLanguagesBody) }
@@ -17908,7 +18264,9 @@ func (msgs Messages) OnboardingLanguagesBody() string { return msgs.text(textOnb
 // in the language the app shows under cx.
 //
 // Title of the introduction's step that asks for the languages the user watches.
-func OnboardingLanguagesTitle(cx *core.Scope) string { return For(cx).OnboardingLanguagesTitle() }
+func OnboardingLanguagesTitle(cx *core.Scope) string {
+	return textFor(cx, textOnboardingLanguagesTitle)
+}
 
 // OnboardingLanguagesTitle is the package's OnboardingLanguagesTitle in the language of msgs.
 func (msgs Messages) OnboardingLanguagesTitle() string {
@@ -17919,7 +18277,7 @@ func (msgs Messages) OnboardingLanguagesTitle() string {
 // in the language the app shows under cx.
 //
 // Link under the pairing form of the introduction, which opens the desktop app's page.
-func OnboardingNoDesktop(cx *core.Scope) string { return For(cx).OnboardingNoDesktop() }
+func OnboardingNoDesktop(cx *core.Scope) string { return textFor(cx, textOnboardingNoDesktop) }
 
 // OnboardingNoDesktop is the package's OnboardingNoDesktop in the language of msgs.
 func (msgs Messages) OnboardingNoDesktop() string { return msgs.text(textOnboardingNoDesktop) }
@@ -17928,7 +18286,7 @@ func (msgs Messages) OnboardingNoDesktop() string { return msgs.text(textOnboard
 // in the language the app shows under cx.
 //
 // Body of the introduction's pairing step.
-func OnboardingPairBody(cx *core.Scope) string { return For(cx).OnboardingPairBody() }
+func OnboardingPairBody(cx *core.Scope) string { return textFor(cx, textOnboardingPairBody) }
 
 // OnboardingPairBody is the package's OnboardingPairBody in the language of msgs.
 func (msgs Messages) OnboardingPairBody() string { return msgs.text(textOnboardingPairBody) }
@@ -17937,7 +18295,7 @@ func (msgs Messages) OnboardingPairBody() string { return msgs.text(textOnboardi
 // in the language the app shows under cx.
 //
 // Title of the introduction's pairing step.
-func OnboardingPairTitle(cx *core.Scope) string { return For(cx).OnboardingPairTitle() }
+func OnboardingPairTitle(cx *core.Scope) string { return textFor(cx, textOnboardingPairTitle) }
 
 // OnboardingPairTitle is the package's OnboardingPairTitle in the language of msgs.
 func (msgs Messages) OnboardingPairTitle() string { return msgs.text(textOnboardingPairTitle) }
@@ -17953,9 +18311,30 @@ func (msgs Messages) OnboardingPaired(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.OnboardingPaired(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].OnboardingPaired; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "onboardingPaired", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].OnboardingPaired; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "onboardingPaired", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].OnboardingPaired; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -17985,9 +18364,30 @@ func (msgs Messages) OnboardingPairedFilms(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.OnboardingPairedFilms(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].OnboardingPairedFilms; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "onboardingPairedFilms", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].OnboardingPairedFilms; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "onboardingPairedFilms", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].OnboardingPairedFilms; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18017,7 +18417,7 @@ func (msgs Messages) OnboardingPairedFilms(count int) string {
 // in the language the app shows under cx.
 //
 // Button at the top of the introduction that leaves it.
-func OnboardingSkip(cx *core.Scope) string { return For(cx).OnboardingSkip() }
+func OnboardingSkip(cx *core.Scope) string { return textFor(cx, textOnboardingSkip) }
 
 // OnboardingSkip is the package's OnboardingSkip in the language of msgs.
 func (msgs Messages) OnboardingSkip() string { return msgs.text(textOnboardingSkip) }
@@ -18026,7 +18426,7 @@ func (msgs Messages) OnboardingSkip() string { return msgs.text(textOnboardingSk
 // in the language the app shows under cx.
 //
 // Button on the introduction's pairing step that goes on without pairing: to the step adding a NAS when both were chosen, else out of the introduction.
-func OnboardingSkipPairing(cx *core.Scope) string { return For(cx).OnboardingSkipPairing() }
+func OnboardingSkipPairing(cx *core.Scope) string { return textFor(cx, textOnboardingSkipPairing) }
 
 // OnboardingSkipPairing is the package's OnboardingSkipPairing in the language of msgs.
 func (msgs Messages) OnboardingSkipPairing() string { return msgs.text(textOnboardingSkipPairing) }
@@ -18035,7 +18435,7 @@ func (msgs Messages) OnboardingSkipPairing() string { return msgs.text(textOnboa
 // in the language the app shows under cx.
 //
 // Button on the introduction's step that adds a NAS or cloud drive, which leaves the introduction without adding one.
-func OnboardingSkipSource(cx *core.Scope) string { return For(cx).OnboardingSkipSource() }
+func OnboardingSkipSource(cx *core.Scope) string { return textFor(cx, textOnboardingSkipSource) }
 
 // OnboardingSkipSource is the package's OnboardingSkipSource in the language of msgs.
 func (msgs Messages) OnboardingSkipSource() string { return msgs.text(textOnboardingSkipSource) }
@@ -18044,7 +18444,7 @@ func (msgs Messages) OnboardingSkipSource() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Button that leaves the introduction once a computer is paired or a NAS added at its last step.
-func OnboardingStart(cx *core.Scope) string { return For(cx).OnboardingStart() }
+func OnboardingStart(cx *core.Scope) string { return textFor(cx, textOnboardingStart) }
 
 // OnboardingStart is the package's OnboardingStart in the language of msgs.
 func (msgs Messages) OnboardingStart() string { return msgs.text(textOnboardingStart) }
@@ -18062,9 +18462,30 @@ func (msgs Messages) OnboardingStep(step int, count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.OnboardingStep(step, count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].OnboardingStep; f != nil {
-			return f(step, count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "onboardingStep", step, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].OnboardingStep; f != nil {
+					return f(step, count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "onboardingStep", step, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].OnboardingStep; f != nil {
+					return f(step, count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18085,7 +18506,7 @@ func (msgs Messages) OnboardingStep(step int, count int) string {
 // in the language the app shows under cx.
 //
 // Heading of the languages subtitles can be translated into, on the introduction's languages step.
-func OnboardingTarget(cx *core.Scope) string { return For(cx).OnboardingTarget() }
+func OnboardingTarget(cx *core.Scope) string { return textFor(cx, textOnboardingTarget) }
 
 // OnboardingTarget is the package's OnboardingTarget in the language of msgs.
 func (msgs Messages) OnboardingTarget() string { return msgs.text(textOnboardingTarget) }
@@ -18094,7 +18515,7 @@ func (msgs Messages) OnboardingTarget() string { return msgs.text(textOnboarding
 // in the language the app shows under cx.
 //
 // Line under 'Where are your films?' on the introduction's step that asks how the phone gets films.
-func OnboardingWayBody(cx *core.Scope) string { return For(cx).OnboardingWayBody() }
+func OnboardingWayBody(cx *core.Scope) string { return textFor(cx, textOnboardingWayBody) }
 
 // OnboardingWayBody is the package's OnboardingWayBody in the language of msgs.
 func (msgs Messages) OnboardingWayBody() string { return msgs.text(textOnboardingWayBody) }
@@ -18103,7 +18524,7 @@ func (msgs Messages) OnboardingWayBody() string { return msgs.text(textOnboardin
 // in the language the app shows under cx.
 //
 // Title of the third choice on the introduction's 'Where are your films?' step: Kando on a computer and a NAS or cloud drive.
-func OnboardingWayBoth(cx *core.Scope) string { return For(cx).OnboardingWayBoth() }
+func OnboardingWayBoth(cx *core.Scope) string { return textFor(cx, textOnboardingWayBoth) }
 
 // OnboardingWayBoth is the package's OnboardingWayBoth in the language of msgs.
 func (msgs Messages) OnboardingWayBoth() string { return msgs.text(textOnboardingWayBoth) }
@@ -18112,7 +18533,7 @@ func (msgs Messages) OnboardingWayBoth() string { return msgs.text(textOnboardin
 // in the language the app shows under cx.
 //
 // Line under 'Both' on the introduction's 'Where are your films?' step.
-func OnboardingWayBothLine(cx *core.Scope) string { return For(cx).OnboardingWayBothLine() }
+func OnboardingWayBothLine(cx *core.Scope) string { return textFor(cx, textOnboardingWayBothLine) }
 
 // OnboardingWayBothLine is the package's OnboardingWayBothLine in the language of msgs.
 func (msgs Messages) OnboardingWayBothLine() string { return msgs.text(textOnboardingWayBothLine) }
@@ -18121,7 +18542,7 @@ func (msgs Messages) OnboardingWayBothLine() string { return msgs.text(textOnboa
 // in the language the app shows under cx.
 //
 // Title of the first choice on the introduction's 'Where are your films?' step: the desktop app, which the phone pairs with.
-func OnboardingWayComputer(cx *core.Scope) string { return For(cx).OnboardingWayComputer() }
+func OnboardingWayComputer(cx *core.Scope) string { return textFor(cx, textOnboardingWayComputer) }
 
 // OnboardingWayComputer is the package's OnboardingWayComputer in the language of msgs.
 func (msgs Messages) OnboardingWayComputer() string { return msgs.text(textOnboardingWayComputer) }
@@ -18130,7 +18551,9 @@ func (msgs Messages) OnboardingWayComputer() string { return msgs.text(textOnboa
 // in the language the app shows under cx.
 //
 // Line under 'Kando on your computer' on the introduction's 'Where are your films?' step. 'Syncs through your storage' is the desktop app's switch in Settings › Phone Sync (settingsPhoneRelay there); use its translation.
-func OnboardingWayComputerLine(cx *core.Scope) string { return For(cx).OnboardingWayComputerLine() }
+func OnboardingWayComputerLine(cx *core.Scope) string {
+	return textFor(cx, textOnboardingWayComputerLine)
+}
 
 // OnboardingWayComputerLine is the package's OnboardingWayComputerLine in the language of msgs.
 func (msgs Messages) OnboardingWayComputerLine() string {
@@ -18141,7 +18564,7 @@ func (msgs Messages) OnboardingWayComputerLine() string {
 // in the language the app shows under cx.
 //
 // Title of the second choice on the introduction's 'Where are your films?' step: a NAS or a cloud drive the phone reaches itself.
-func OnboardingWayNAS(cx *core.Scope) string { return For(cx).OnboardingWayNAS() }
+func OnboardingWayNAS(cx *core.Scope) string { return textFor(cx, textOnboardingWayNAS) }
 
 // OnboardingWayNAS is the package's OnboardingWayNAS in the language of msgs.
 func (msgs Messages) OnboardingWayNAS() string { return msgs.text(textOnboardingWayNAS) }
@@ -18150,7 +18573,7 @@ func (msgs Messages) OnboardingWayNAS() string { return msgs.text(textOnboarding
 // in the language the app shows under cx.
 //
 // Line under 'NAS or cloud drive' on the introduction's 'Where are your films?' step. It must say plainly that films played this way have no subtitles. Name a WebDAV service common where the language is spoken.
-func OnboardingWayNASLine(cx *core.Scope) string { return For(cx).OnboardingWayNASLine() }
+func OnboardingWayNASLine(cx *core.Scope) string { return textFor(cx, textOnboardingWayNASLine) }
 
 // OnboardingWayNASLine is the package's OnboardingWayNASLine in the language of msgs.
 func (msgs Messages) OnboardingWayNASLine() string { return msgs.text(textOnboardingWayNASLine) }
@@ -18159,7 +18582,7 @@ func (msgs Messages) OnboardingWayNASLine() string { return msgs.text(textOnboar
 // in the language the app shows under cx.
 //
 // Title of the introduction's step that asks how the phone gets films: from Kando on a computer, a NAS or cloud drive, or both.
-func OnboardingWayTitle(cx *core.Scope) string { return For(cx).OnboardingWayTitle() }
+func OnboardingWayTitle(cx *core.Scope) string { return textFor(cx, textOnboardingWayTitle) }
 
 // OnboardingWayTitle is the package's OnboardingWayTitle in the language of msgs.
 func (msgs Messages) OnboardingWayTitle() string { return msgs.text(textOnboardingWayTitle) }
@@ -18168,7 +18591,7 @@ func (msgs Messages) OnboardingWayTitle() string { return msgs.text(textOnboardi
 // in the language the app shows under cx.
 //
 // Label of the field for the computer's address (IP and port), as its Phone Sync settings show it.
-func PairAddress(cx *core.Scope) string { return For(cx).PairAddress() }
+func PairAddress(cx *core.Scope) string { return textFor(cx, textPairAddress) }
 
 // PairAddress is the package's PairAddress in the language of msgs.
 func (msgs Messages) PairAddress() string { return msgs.text(textPairAddress) }
@@ -18177,7 +18600,7 @@ func (msgs Messages) PairAddress() string { return msgs.text(textPairAddress) }
 // in the language the app shows under cx.
 //
 // Example in the empty address field: an IP address and a port. Keep the digits.
-func PairAddressExample(cx *core.Scope) string { return For(cx).PairAddressExample() }
+func PairAddressExample(cx *core.Scope) string { return textFor(cx, textPairAddressExample) }
 
 // PairAddressExample is the package's PairAddressExample in the language of msgs.
 func (msgs Messages) PairAddressExample() string { return msgs.text(textPairAddressExample) }
@@ -18186,7 +18609,7 @@ func (msgs Messages) PairAddressExample() string { return msgs.text(textPairAddr
 // in the language the app shows under cx.
 //
 // Label of the field for the 6-digit pairing code the computer shows.
-func PairCode(cx *core.Scope) string { return For(cx).PairCode() }
+func PairCode(cx *core.Scope) string { return textFor(cx, textPairCode) }
 
 // PairCode is the package's PairCode in the language of msgs.
 func (msgs Messages) PairCode() string { return msgs.text(textPairCode) }
@@ -18195,7 +18618,7 @@ func (msgs Messages) PairCode() string { return msgs.text(textPairCode) }
 // in the language the app shows under cx.
 //
 // Heading over the computer certificate's fingerprint in short, which the user compares with the computer's.
-func PairCompareTitle(cx *core.Scope) string { return For(cx).PairCompareTitle() }
+func PairCompareTitle(cx *core.Scope) string { return textFor(cx, textPairCompareTitle) }
 
 // PairCompareTitle is the package's PairCompareTitle in the language of msgs.
 func (msgs Messages) PairCompareTitle() string { return msgs.text(textPairCompareTitle) }
@@ -18204,7 +18627,7 @@ func (msgs Messages) PairCompareTitle() string { return msgs.text(textPairCompar
 // in the language the app shows under cx.
 //
 // Button that pairs once the user has compared the fingerprint.
-func PairConfirm(cx *core.Scope) string { return For(cx).PairConfirm() }
+func PairConfirm(cx *core.Scope) string { return textFor(cx, textPairConfirm) }
 
 // PairConfirm is the package's PairConfirm in the language of msgs.
 func (msgs Messages) PairConfirm() string { return msgs.text(textPairConfirm) }
@@ -18213,7 +18636,7 @@ func (msgs Messages) PairConfirm() string { return msgs.text(textPairConfirm) }
 // in the language the app shows under cx.
 //
 // Spoken name of the pairing page's button while the phone reaches the computer, which shows a spinner meanwhile.
-func PairConnecting(cx *core.Scope) string { return For(cx).PairConnecting() }
+func PairConnecting(cx *core.Scope) string { return textFor(cx, textPairConnecting) }
 
 // PairConnecting is the package's PairConnecting in the language of msgs.
 func (msgs Messages) PairConnecting() string { return msgs.text(textPairConnecting) }
@@ -18222,7 +18645,7 @@ func (msgs Messages) PairConnecting() string { return msgs.text(textPairConnecti
 // in the language the app shows under cx.
 //
 // Card on the pairing page while the phone, which could not reach the computer on its network, pairs through the storage the computer's Phone Sync relays through; it can take up to a minute.
-func PairConnectingRelay(cx *core.Scope) string { return For(cx).PairConnectingRelay() }
+func PairConnectingRelay(cx *core.Scope) string { return textFor(cx, textPairConnectingRelay) }
 
 // PairConnectingRelay is the package's PairConnectingRelay in the language of msgs.
 func (msgs Messages) PairConnectingRelay() string { return msgs.text(textPairConnectingRelay) }
@@ -18231,7 +18654,7 @@ func (msgs Messages) PairConnectingRelay() string { return msgs.text(textPairCon
 // in the language the app shows under cx.
 //
 // Button under the address and code that reaches the computer.
-func PairContinue(cx *core.Scope) string { return For(cx).PairContinue() }
+func PairContinue(cx *core.Scope) string { return textFor(cx, textPairContinue) }
 
 // PairContinue is the package's PairContinue in the language of msgs.
 func (msgs Messages) PairContinue() string { return msgs.text(textPairContinue) }
@@ -18240,7 +18663,7 @@ func (msgs Messages) PairContinue() string { return msgs.text(textPairContinue) 
 // in the language the app shows under cx.
 //
 // Error on the pairing page: the address is not an IP address with a port.
-func PairErrAddress(cx *core.Scope) string { return For(cx).PairErrAddress() }
+func PairErrAddress(cx *core.Scope) string { return textFor(cx, textPairErrAddress) }
 
 // PairErrAddress is the package's PairErrAddress in the language of msgs.
 func (msgs Messages) PairErrAddress() string { return msgs.text(textPairErrAddress) }
@@ -18249,7 +18672,7 @@ func (msgs Messages) PairErrAddress() string { return msgs.text(textPairErrAddre
 // in the language the app shows under cx.
 //
 // Error on the pairing page: the camera could not scan the QR code or take a photo of it, as when the user refused it.
-func PairErrCamera(cx *core.Scope) string { return For(cx).PairErrCamera() }
+func PairErrCamera(cx *core.Scope) string { return textFor(cx, textPairErrCamera) }
 
 // PairErrCamera is the package's PairErrCamera in the language of msgs.
 func (msgs Messages) PairErrCamera() string { return msgs.text(textPairErrCamera) }
@@ -18258,7 +18681,7 @@ func (msgs Messages) PairErrCamera() string { return msgs.text(textPairErrCamera
 // in the language the app shows under cx.
 //
 // Error on the pairing page: the code is past its 5 minutes or was tried wrongly too often.
-func PairErrCodeExpired(cx *core.Scope) string { return For(cx).PairErrCodeExpired() }
+func PairErrCodeExpired(cx *core.Scope) string { return textFor(cx, textPairErrCodeExpired) }
 
 // PairErrCodeExpired is the package's PairErrCodeExpired in the language of msgs.
 func (msgs Messages) PairErrCodeExpired() string { return msgs.text(textPairErrCodeExpired) }
@@ -18267,7 +18690,7 @@ func (msgs Messages) PairErrCodeExpired() string { return msgs.text(textPairErrC
 // in the language the app shows under cx.
 //
 // Error on the pairing page: a phone paired with this code already.
-func PairErrCodeUsed(cx *core.Scope) string { return For(cx).PairErrCodeUsed() }
+func PairErrCodeUsed(cx *core.Scope) string { return textFor(cx, textPairErrCodeUsed) }
 
 // PairErrCodeUsed is the package's PairErrCodeUsed in the language of msgs.
 func (msgs Messages) PairErrCodeUsed() string { return msgs.text(textPairErrCodeUsed) }
@@ -18276,7 +18699,7 @@ func (msgs Messages) PairErrCodeUsed() string { return msgs.text(textPairErrCode
 // in the language the app shows under cx.
 //
 // Error on the pairing page for any other failure.
-func PairErrFailed(cx *core.Scope) string { return For(cx).PairErrFailed() }
+func PairErrFailed(cx *core.Scope) string { return textFor(cx, textPairErrFailed) }
 
 // PairErrFailed is the package's PairErrFailed in the language of msgs.
 func (msgs Messages) PairErrFailed() string { return msgs.text(textPairErrFailed) }
@@ -18285,7 +18708,7 @@ func (msgs Messages) PairErrFailed() string { return msgs.text(textPairErrFailed
 // in the language the app shows under cx.
 //
 // Error on the pairing page: a pasted kando://pair link names another certificate than the computer's.
-func PairErrFingerprint(cx *core.Scope) string { return For(cx).PairErrFingerprint() }
+func PairErrFingerprint(cx *core.Scope) string { return textFor(cx, textPairErrFingerprint) }
 
 // PairErrFingerprint is the package's PairErrFingerprint in the language of msgs.
 func (msgs Messages) PairErrFingerprint() string { return msgs.text(textPairErrFingerprint) }
@@ -18303,9 +18726,30 @@ func (msgs Messages) PairErrLocalNetwork(address string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PairErrLocalNetwork(address))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PairErrLocalNetwork; f != nil {
-			return f(address)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "pairErrLocalNetwork", address); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PairErrLocalNetwork; f != nil {
+					return f(address)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "pairErrLocalNetwork", address); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PairErrLocalNetwork; f != nil {
+					return f(address)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18326,7 +18770,7 @@ func (msgs Messages) PairErrLocalNetwork(address string) string {
 // in the language the app shows under cx.
 //
 // Error on the pairing page: the computer offers no code because its Phone Sync settings are not open.
-func PairErrNoCode(cx *core.Scope) string { return For(cx).PairErrNoCode() }
+func PairErrNoCode(cx *core.Scope) string { return textFor(cx, textPairErrNoCode) }
 
 // PairErrNoCode is the package's PairErrNoCode in the language of msgs.
 func (msgs Messages) PairErrNoCode() string { return msgs.text(textPairErrNoCode) }
@@ -18335,7 +18779,7 @@ func (msgs Messages) PairErrNoCode() string { return msgs.text(textPairErrNoCode
 // in the language the app shows under cx.
 //
 // Error on the pairing page: the photo taken to scan holds no QR code the app can read.
-func PairErrNoQR(cx *core.Scope) string { return For(cx).PairErrNoQR() }
+func PairErrNoQR(cx *core.Scope) string { return textFor(cx, textPairErrNoQR) }
 
 // PairErrNoQR is the package's PairErrNoQR in the language of msgs.
 func (msgs Messages) PairErrNoQR() string { return msgs.text(textPairErrNoQR) }
@@ -18344,7 +18788,7 @@ func (msgs Messages) PairErrNoQR() string { return msgs.text(textPairErrNoQR) }
 // in the language the app shows under cx.
 //
 // Error on the pairing page: the QR code scanned is not the one the computer's Phone Sync settings show.
-func PairErrNotPairQR(cx *core.Scope) string { return For(cx).PairErrNotPairQR() }
+func PairErrNotPairQR(cx *core.Scope) string { return textFor(cx, textPairErrNotPairQR) }
 
 // PairErrNotPairQR is the package's PairErrNotPairQR in the language of msgs.
 func (msgs Messages) PairErrNotPairQR() string { return msgs.text(textPairErrNotPairQR) }
@@ -18353,7 +18797,7 @@ func (msgs Messages) PairErrNotPairQR() string { return msgs.text(textPairErrNot
 // in the language the app shows under cx.
 //
 // Error on the pairing page when pairing through the computer's storage relay got no answer.
-func PairErrRelay(cx *core.Scope) string { return For(cx).PairErrRelay() }
+func PairErrRelay(cx *core.Scope) string { return textFor(cx, textPairErrRelay) }
 
 // PairErrRelay is the package's PairErrRelay in the language of msgs.
 func (msgs Messages) PairErrRelay() string { return msgs.text(textPairErrRelay) }
@@ -18362,7 +18806,7 @@ func (msgs Messages) PairErrRelay() string { return msgs.text(textPairErrRelay) 
 // in the language the app shows under cx.
 //
 // Error on the pairing page: the computer refuses pairings for a while after many.
-func PairErrTooMany(cx *core.Scope) string { return For(cx).PairErrTooMany() }
+func PairErrTooMany(cx *core.Scope) string { return textFor(cx, textPairErrTooMany) }
 
 // PairErrTooMany is the package's PairErrTooMany in the language of msgs.
 func (msgs Messages) PairErrTooMany() string { return msgs.text(textPairErrTooMany) }
@@ -18380,9 +18824,30 @@ func (msgs Messages) PairErrUnreachable(address string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PairErrUnreachable(address))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PairErrUnreachable; f != nil {
-			return f(address)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "pairErrUnreachable", address); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PairErrUnreachable; f != nil {
+					return f(address)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "pairErrUnreachable", address); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PairErrUnreachable; f != nil {
+					return f(address)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18403,7 +18868,7 @@ func (msgs Messages) PairErrUnreachable(address string) string {
 // in the language the app shows under cx.
 //
 // Error on the pairing page: the code is not the one on offer.
-func PairErrWrongCode(cx *core.Scope) string { return For(cx).PairErrWrongCode() }
+func PairErrWrongCode(cx *core.Scope) string { return textFor(cx, textPairErrWrongCode) }
 
 // PairErrWrongCode is the package's PairErrWrongCode in the language of msgs.
 func (msgs Messages) PairErrWrongCode() string { return msgs.text(textPairErrWrongCode) }
@@ -18412,7 +18877,7 @@ func (msgs Messages) PairErrWrongCode() string { return msgs.text(textPairErrWro
 // in the language the app shows under cx.
 //
 // Button on the pairing page under the error that the phone may not use the local network: opens the app's page in the phone's Settings, where Local Network is turned on.
-func PairOpenSettings(cx *core.Scope) string { return For(cx).PairOpenSettings() }
+func PairOpenSettings(cx *core.Scope) string { return textFor(cx, textPairOpenSettings) }
 
 // PairOpenSettings is the package's PairOpenSettings in the language of msgs.
 func (msgs Messages) PairOpenSettings() string { return msgs.text(textPairOpenSettings) }
@@ -18421,7 +18886,7 @@ func (msgs Messages) PairOpenSettings() string { return msgs.text(textPairOpenSe
 // in the language the app shows under cx.
 //
 // Button on the pairing page that opens the camera to read the QR code the computer shows.
-func PairScan(cx *core.Scope) string { return For(cx).PairScan() }
+func PairScan(cx *core.Scope) string { return textFor(cx, textPairScan) }
 
 // PairScan is the package's PairScan in the language of msgs.
 func (msgs Messages) PairScan() string { return msgs.text(textPairScan) }
@@ -18430,7 +18895,7 @@ func (msgs Messages) PairScan() string { return msgs.text(textPairScan) }
 // in the language the app shows under cx.
 //
 // Spoken name of the scan button while the app reads the photo, which shows a spinner meanwhile.
-func PairScanning(cx *core.Scope) string { return For(cx).PairScanning() }
+func PairScanning(cx *core.Scope) string { return textFor(cx, textPairScanning) }
 
 // PairScanning is the package's PairScanning in the language of msgs.
 func (msgs Messages) PairScanning() string { return msgs.text(textPairScanning) }
@@ -18439,7 +18904,7 @@ func (msgs Messages) PairScanning() string { return msgs.text(textPairScanning) 
 // in the language the app shows under cx.
 //
 // Third of the numbered steps over the pairing form.
-func PairStepEnter(cx *core.Scope) string { return For(cx).PairStepEnter() }
+func PairStepEnter(cx *core.Scope) string { return textFor(cx, textPairStepEnter) }
 
 // PairStepEnter is the package's PairStepEnter in the language of msgs.
 func (msgs Messages) PairStepEnter() string { return msgs.text(textPairStepEnter) }
@@ -18448,7 +18913,7 @@ func (msgs Messages) PairStepEnter() string { return msgs.text(textPairStepEnter
 // in the language the app shows under cx.
 //
 // Third of the numbered steps over the pairing form, on a phone that can read the QR code the computer shows (the Scan QR Code button under the steps).
-func PairStepScan(cx *core.Scope) string { return For(cx).PairStepScan() }
+func PairStepScan(cx *core.Scope) string { return textFor(cx, textPairStepScan) }
 
 // PairStepScan is the package's PairStepScan in the language of msgs.
 func (msgs Messages) PairStepScan() string { return msgs.text(textPairStepScan) }
@@ -18457,7 +18922,7 @@ func (msgs Messages) PairStepScan() string { return msgs.text(textPairStepScan) 
 // in the language the app shows under cx.
 //
 // First of the numbered steps over the pairing form.
-func PairStepOpen(cx *core.Scope) string { return For(cx).PairStepOpen() }
+func PairStepOpen(cx *core.Scope) string { return textFor(cx, textPairStepOpen) }
 
 // PairStepOpen is the package's PairStepOpen in the language of msgs.
 func (msgs Messages) PairStepOpen() string { return msgs.text(textPairStepOpen) }
@@ -18466,7 +18931,7 @@ func (msgs Messages) PairStepOpen() string { return msgs.text(textPairStepOpen) 
 // in the language the app shows under cx.
 //
 // Second of the numbered steps over the pairing form: the page of the desktop app's settings to open.
-func PairStepSettings(cx *core.Scope) string { return For(cx).PairStepSettings() }
+func PairStepSettings(cx *core.Scope) string { return textFor(cx, textPairStepSettings) }
 
 // PairStepSettings is the package's PairStepSettings in the language of msgs.
 func (msgs Messages) PairStepSettings() string { return msgs.text(textPairStepSettings) }
@@ -18475,7 +18940,7 @@ func (msgs Messages) PairStepSettings() string { return msgs.text(textPairStepSe
 // in the language the app shows under cx.
 //
 // Spoken name of the numbered steps over the pairing form.
-func PairSteps(cx *core.Scope) string { return For(cx).PairSteps() }
+func PairSteps(cx *core.Scope) string { return textFor(cx, textPairSteps) }
 
 // PairSteps is the package's PairSteps in the language of msgs.
 func (msgs Messages) PairSteps() string { return msgs.text(textPairSteps) }
@@ -18484,7 +18949,7 @@ func (msgs Messages) PairSteps() string { return msgs.text(textPairSteps) }
 // in the language the app shows under cx.
 //
 // Title of the pairing page.
-func PairTitle(cx *core.Scope) string { return For(cx).PairTitle() }
+func PairTitle(cx *core.Scope) string { return textFor(cx, textPairTitle) }
 
 // PairTitle is the package's PairTitle in the language of msgs.
 func (msgs Messages) PairTitle() string { return msgs.text(textPairTitle) }
@@ -18500,9 +18965,30 @@ func (msgs Messages) PlayerAsking(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerAsking(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerAsking; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerAsking", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerAsking; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerAsking", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerAsking; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18523,7 +19009,7 @@ func (msgs Messages) PlayerAsking(computer string) string {
 // in the language the app shows under cx.
 //
 // Playback setting, and the words over the covered picture: the picture is hidden and only the sound plays.
-func PlayerAudioOnly(cx *core.Scope) string { return For(cx).PlayerAudioOnly() }
+func PlayerAudioOnly(cx *core.Scope) string { return textFor(cx, textPlayerAudioOnly) }
 
 // PlayerAudioOnly is the package's PlayerAudioOnly in the language of msgs.
 func (msgs Messages) PlayerAudioOnly() string { return msgs.text(textPlayerAudioOnly) }
@@ -18532,7 +19018,7 @@ func (msgs Messages) PlayerAudioOnly() string { return msgs.text(textPlayerAudio
 // in the language the app shows under cx.
 //
 // Under Audio Only on the covered picture: the picture is hidden and the sound plays on with the screen locked.
-func PlayerAudioOnlyCover(cx *core.Scope) string { return For(cx).PlayerAudioOnlyCover() }
+func PlayerAudioOnlyCover(cx *core.Scope) string { return textFor(cx, textPlayerAudioOnlyCover) }
 
 // PlayerAudioOnlyCover is the package's PlayerAudioOnlyCover in the language of msgs.
 func (msgs Messages) PlayerAudioOnlyCover() string { return msgs.text(textPlayerAudioOnlyCover) }
@@ -18541,7 +19027,7 @@ func (msgs Messages) PlayerAudioOnlyCover() string { return msgs.text(textPlayer
 // in the language the app shows under cx.
 //
 // Under the Audio Only switch in the playback settings.
-func PlayerAudioOnlyNote(cx *core.Scope) string { return For(cx).PlayerAudioOnlyNote() }
+func PlayerAudioOnlyNote(cx *core.Scope) string { return textFor(cx, textPlayerAudioOnlyNote) }
 
 // PlayerAudioOnlyNote is the package's PlayerAudioOnlyNote in the language of msgs.
 func (msgs Messages) PlayerAudioOnlyNote() string { return msgs.text(textPlayerAudioOnlyNote) }
@@ -18550,7 +19036,7 @@ func (msgs Messages) PlayerAudioOnlyNote() string { return msgs.text(textPlayerA
 // in the language the app shows under cx.
 //
 // Toast when a line is saved from a film whose library the phone does not know yet, as one downloaded by an older version and opened away from the computer.
-func PlayerCannotSave(cx *core.Scope) string { return For(cx).PlayerCannotSave() }
+func PlayerCannotSave(cx *core.Scope) string { return textFor(cx, textPlayerCannotSave) }
 
 // PlayerCannotSave is the package's PlayerCannotSave in the language of msgs.
 func (msgs Messages) PlayerCannotSave() string { return msgs.text(textPlayerCannotSave) }
@@ -18559,7 +19045,7 @@ func (msgs Messages) PlayerCannotSave() string { return msgs.text(textPlayerCann
 // in the language the app shows under cx.
 //
 // Over the player when the system's player cannot open the video, as one in a format the phone does not play.
-func PlayerCantPlay(cx *core.Scope) string { return For(cx).PlayerCantPlay() }
+func PlayerCantPlay(cx *core.Scope) string { return textFor(cx, textPlayerCantPlay) }
 
 // PlayerCantPlay is the package's PlayerCantPlay in the language of msgs.
 func (msgs Messages) PlayerCantPlay() string { return msgs.text(textPlayerCantPlay) }
@@ -18577,9 +19063,30 @@ func (msgs Messages) PlayerSourceFailed(source string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerSourceFailed(source))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerSourceFailed; f != nil {
-			return f(source)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerSourceFailed", source); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerSourceFailed; f != nil {
+					return f(source)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerSourceFailed", source); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerSourceFailed; f != nil {
+					return f(source)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18609,9 +19116,30 @@ func (msgs Messages) PlayerSourceFileGone(source string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerSourceFileGone(source))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerSourceFileGone; f != nil {
-			return f(source)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerSourceFileGone", source); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerSourceFileGone; f != nil {
+					return f(source)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerSourceFileGone", source); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerSourceFileGone; f != nil {
+					return f(source)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18632,7 +19160,7 @@ func (msgs Messages) PlayerSourceFileGone(source string) string {
 // in the language the app shows under cx.
 //
 // Button in the controls over the picture of a phone on its side that plays the line playing over and over.
-func PlayerCapsuleLoop(cx *core.Scope) string { return For(cx).PlayerCapsuleLoop() }
+func PlayerCapsuleLoop(cx *core.Scope) string { return textFor(cx, textPlayerCapsuleLoop) }
 
 // PlayerCapsuleLoop is the package's PlayerCapsuleLoop in the language of msgs.
 func (msgs Messages) PlayerCapsuleLoop() string { return msgs.text(textPlayerCapsuleLoop) }
@@ -18650,9 +19178,30 @@ func (msgs Messages) PlayerCardPlace(index int, count int, time_ string) string 
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerCardPlace(index, count, time_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerCardPlace; f != nil {
-			return f(index, count, time_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerCardPlace", index, count, time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerCardPlace; f != nil {
+					return f(index, count, time_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerCardPlace", index, count, time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerCardPlace; f != nil {
+					return f(index, count, time_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18673,7 +19222,7 @@ func (msgs Messages) PlayerCardPlace(index int, count int, time_ string) string 
 // in the language the app shows under cx.
 //
 // Spoken name of the × that closes the word card over the picture of a phone on its side.
-func PlayerClose(cx *core.Scope) string { return For(cx).PlayerClose() }
+func PlayerClose(cx *core.Scope) string { return textFor(cx, textPlayerClose) }
 
 // PlayerClose is the package's PlayerClose in the language of msgs.
 func (msgs Messages) PlayerClose() string { return msgs.text(textPlayerClose) }
@@ -18682,7 +19231,7 @@ func (msgs Messages) PlayerClose() string { return msgs.text(textPlayerClose) }
 // in the language the app shows under cx.
 //
 // Heading in the playback settings of the control that moves the film's lines against its sound.
-func PlayerDelay(cx *core.Scope) string { return For(cx).PlayerDelay() }
+func PlayerDelay(cx *core.Scope) string { return textFor(cx, textPlayerDelay) }
 
 // PlayerDelay is the package's PlayerDelay in the language of msgs.
 func (msgs Messages) PlayerDelay() string { return msgs.text(textPlayerDelay) }
@@ -18691,7 +19240,7 @@ func (msgs Messages) PlayerDelay() string { return msgs.text(textPlayerDelay) }
 // in the language the app shows under cx.
 //
 // Spoken name of the − button that shows the lines earlier.
-func PlayerDelayEarlier(cx *core.Scope) string { return For(cx).PlayerDelayEarlier() }
+func PlayerDelayEarlier(cx *core.Scope) string { return textFor(cx, textPlayerDelayEarlier) }
 
 // PlayerDelayEarlier is the package's PlayerDelayEarlier in the language of msgs.
 func (msgs Messages) PlayerDelayEarlier() string { return msgs.text(textPlayerDelayEarlier) }
@@ -18700,7 +19249,7 @@ func (msgs Messages) PlayerDelayEarlier() string { return msgs.text(textPlayerDe
 // in the language the app shows under cx.
 //
 // Spoken name of the + button that shows the lines later.
-func PlayerDelayLater(cx *core.Scope) string { return For(cx).PlayerDelayLater() }
+func PlayerDelayLater(cx *core.Scope) string { return textFor(cx, textPlayerDelayLater) }
 
 // PlayerDelayLater is the package's PlayerDelayLater in the language of msgs.
 func (msgs Messages) PlayerDelayLater() string { return msgs.text(textPlayerDelayLater) }
@@ -18709,7 +19258,7 @@ func (msgs Messages) PlayerDelayLater() string { return msgs.text(textPlayerDela
 // in the language the app shows under cx.
 //
 // Under the subtitle timing control in the playback settings.
-func PlayerDelayNote(cx *core.Scope) string { return For(cx).PlayerDelayNote() }
+func PlayerDelayNote(cx *core.Scope) string { return textFor(cx, textPlayerDelayNote) }
 
 // PlayerDelayNote is the package's PlayerDelayNote in the language of msgs.
 func (msgs Messages) PlayerDelayNote() string { return msgs.text(textPlayerDelayNote) }
@@ -18725,9 +19274,30 @@ func (msgs Messages) PlayerDelayPill(seconds string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerDelayPill(seconds))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerDelayPill; f != nil {
-			return f(seconds)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerDelayPill", seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerDelayPill; f != nil {
+					return f(seconds)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerDelayPill", seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerDelayPill; f != nil {
+					return f(seconds)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18757,9 +19327,30 @@ func (msgs Messages) PlayerDelayReset(seconds string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerDelayReset(seconds))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerDelayReset; f != nil {
-			return f(seconds)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerDelayReset", seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerDelayReset; f != nil {
+					return f(seconds)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerDelayReset", seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerDelayReset; f != nil {
+					return f(seconds)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18789,9 +19380,30 @@ func (msgs Messages) PlayerDelaySeconds(seconds string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerDelaySeconds(seconds))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerDelaySeconds; f != nil {
-			return f(seconds)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerDelaySeconds", seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerDelaySeconds; f != nil {
+					return f(seconds)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerDelaySeconds", seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerDelaySeconds; f != nil {
+					return f(seconds)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18812,7 +19424,7 @@ func (msgs Messages) PlayerDelaySeconds(seconds string) string {
 // in the language the app shows under cx.
 //
 // Action under the player's card: has the computer's AI service explain the line.
-func PlayerExplain(cx *core.Scope) string { return For(cx).PlayerExplain() }
+func PlayerExplain(cx *core.Scope) string { return textFor(cx, textPlayerExplain) }
 
 // PlayerExplain is the package's PlayerExplain in the language of msgs.
 func (msgs Messages) PlayerExplain() string { return msgs.text(textPlayerExplain) }
@@ -18821,7 +19433,7 @@ func (msgs Messages) PlayerExplain() string { return msgs.text(textPlayerExplain
 // in the language the app shows under cx.
 //
 // Under a follow-up question about the line explained while the computer's AI service answers it.
-func PlayerExplainAnswering(cx *core.Scope) string { return For(cx).PlayerExplainAnswering() }
+func PlayerExplainAnswering(cx *core.Scope) string { return textFor(cx, textPlayerExplainAnswering) }
 
 // PlayerExplainAnswering is the package's PlayerExplainAnswering in the language of msgs.
 func (msgs Messages) PlayerExplainAnswering() string { return msgs.text(textPlayerExplainAnswering) }
@@ -18830,7 +19442,7 @@ func (msgs Messages) PlayerExplainAnswering() string { return msgs.text(textPlay
 // in the language the app shows under cx.
 //
 // Button beside the follow-up field of the explanation sheet: asks the question typed.
-func PlayerExplainAsk(cx *core.Scope) string { return For(cx).PlayerExplainAsk() }
+func PlayerExplainAsk(cx *core.Scope) string { return textFor(cx, textPlayerExplainAsk) }
 
 // PlayerExplainAsk is the package's PlayerExplainAsk in the language of msgs.
 func (msgs Messages) PlayerExplainAsk() string { return msgs.text(textPlayerExplainAsk) }
@@ -18839,7 +19451,7 @@ func (msgs Messages) PlayerExplainAsk() string { return msgs.text(textPlayerExpl
 // in the language the app shows under cx.
 //
 // Spoken name of the follow-up field of the explanation sheet.
-func PlayerExplainAskLabel(cx *core.Scope) string { return For(cx).PlayerExplainAskLabel() }
+func PlayerExplainAskLabel(cx *core.Scope) string { return textFor(cx, textPlayerExplainAskLabel) }
 
 // PlayerExplainAskLabel is the package's PlayerExplainAskLabel in the language of msgs.
 func (msgs Messages) PlayerExplainAskLabel() string { return msgs.text(textPlayerExplainAskLabel) }
@@ -18848,7 +19460,9 @@ func (msgs Messages) PlayerExplainAskLabel() string { return msgs.text(textPlaye
 // in the language the app shows under cx.
 //
 // Placeholder of the follow-up field of the explanation sheet.
-func PlayerExplainAskPlaceholder(cx *core.Scope) string { return For(cx).PlayerExplainAskPlaceholder() }
+func PlayerExplainAskPlaceholder(cx *core.Scope) string {
+	return textFor(cx, textPlayerExplainAskPlaceholder)
+}
 
 // PlayerExplainAskPlaceholder is the package's PlayerExplainAskPlaceholder in the language of msgs.
 func (msgs Messages) PlayerExplainAskPlaceholder() string {
@@ -18859,7 +19473,7 @@ func (msgs Messages) PlayerExplainAskPlaceholder() string {
 // in the language the app shows under cx.
 //
 // Heading of the explanation's section that takes the line's words and phrases one by one.
-func PlayerExplainBreakdown(cx *core.Scope) string { return For(cx).PlayerExplainBreakdown() }
+func PlayerExplainBreakdown(cx *core.Scope) string { return textFor(cx, textPlayerExplainBreakdown) }
 
 // PlayerExplainBreakdown is the package's PlayerExplainBreakdown in the language of msgs.
 func (msgs Messages) PlayerExplainBreakdown() string { return msgs.text(textPlayerExplainBreakdown) }
@@ -18877,9 +19491,30 @@ func (msgs Messages) PlayerExplainBy(model string, computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerExplainBy(model, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerExplainBy; f != nil {
-			return f(model, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerExplainBy", model, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerExplainBy; f != nil {
+					return f(model, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerExplainBy", model, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerExplainBy; f != nil {
+					return f(model, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -18900,7 +19535,7 @@ func (msgs Messages) PlayerExplainBy(model string, computer string) string {
 // in the language the app shows under cx.
 //
 // Heading of the explanation's section that says what the line means.
-func PlayerExplainMeaning(cx *core.Scope) string { return For(cx).PlayerExplainMeaning() }
+func PlayerExplainMeaning(cx *core.Scope) string { return textFor(cx, textPlayerExplainMeaning) }
 
 // PlayerExplainMeaning is the package's PlayerExplainMeaning in the language of msgs.
 func (msgs Messages) PlayerExplainMeaning() string { return msgs.text(textPlayerExplainMeaning) }
@@ -18909,7 +19544,7 @@ func (msgs Messages) PlayerExplainMeaning() string { return msgs.text(textPlayer
 // in the language the app shows under cx.
 //
 // Button under the explanation that shows its tone and related expressions too.
-func PlayerExplainMore(cx *core.Scope) string { return For(cx).PlayerExplainMore() }
+func PlayerExplainMore(cx *core.Scope) string { return textFor(cx, textPlayerExplainMore) }
 
 // PlayerExplainMore is the package's PlayerExplainMore in the language of msgs.
 func (msgs Messages) PlayerExplainMore() string { return msgs.text(textPlayerExplainMore) }
@@ -18918,7 +19553,7 @@ func (msgs Messages) PlayerExplainMore() string { return msgs.text(textPlayerExp
 // in the language the app shows under cx.
 //
 // Footnote of the explanation: the computer's AI service is given no line after the one explained, so it gives nothing away.
-func PlayerExplainOnlyBefore(cx *core.Scope) string { return For(cx).PlayerExplainOnlyBefore() }
+func PlayerExplainOnlyBefore(cx *core.Scope) string { return textFor(cx, textPlayerExplainOnlyBefore) }
 
 // PlayerExplainOnlyBefore is the package's PlayerExplainOnlyBefore in the language of msgs.
 func (msgs Messages) PlayerExplainOnlyBefore() string { return msgs.text(textPlayerExplainOnlyBefore) }
@@ -18927,7 +19562,7 @@ func (msgs Messages) PlayerExplainOnlyBefore() string { return msgs.text(textPla
 // in the language the app shows under cx.
 //
 // Heading of the explanation's section of related expressions, shown after More.
-func PlayerExplainRelated(cx *core.Scope) string { return For(cx).PlayerExplainRelated() }
+func PlayerExplainRelated(cx *core.Scope) string { return textFor(cx, textPlayerExplainRelated) }
 
 // PlayerExplainRelated is the package's PlayerExplainRelated in the language of msgs.
 func (msgs Messages) PlayerExplainRelated() string { return msgs.text(textPlayerExplainRelated) }
@@ -18936,7 +19571,7 @@ func (msgs Messages) PlayerExplainRelated() string { return msgs.text(textPlayer
 // in the language the app shows under cx.
 //
 // Button of the explanation sheet: saves the line, with what the explanation says it means as its note, so it comes up in review.
-func PlayerExplainSave(cx *core.Scope) string { return For(cx).PlayerExplainSave() }
+func PlayerExplainSave(cx *core.Scope) string { return textFor(cx, textPlayerExplainSave) }
 
 // PlayerExplainSave is the package's PlayerExplainSave in the language of msgs.
 func (msgs Messages) PlayerExplainSave() string { return msgs.text(textPlayerExplainSave) }
@@ -18945,7 +19580,7 @@ func (msgs Messages) PlayerExplainSave() string { return msgs.text(textPlayerExp
 // in the language the app shows under cx.
 //
 // The explanation sheet's save button once the line is saved.
-func PlayerExplainSaved(cx *core.Scope) string { return For(cx).PlayerExplainSaved() }
+func PlayerExplainSaved(cx *core.Scope) string { return textFor(cx, textPlayerExplainSaved) }
 
 // PlayerExplainSaved is the package's PlayerExplainSaved in the language of msgs.
 func (msgs Messages) PlayerExplainSaved() string { return msgs.text(textPlayerExplainSaved) }
@@ -18954,7 +19589,7 @@ func (msgs Messages) PlayerExplainSaved() string { return msgs.text(textPlayerEx
 // in the language the app shows under cx.
 //
 // Title of the sheet that explains a line.
-func PlayerExplainTitle(cx *core.Scope) string { return For(cx).PlayerExplainTitle() }
+func PlayerExplainTitle(cx *core.Scope) string { return textFor(cx, textPlayerExplainTitle) }
 
 // PlayerExplainTitle is the package's PlayerExplainTitle in the language of msgs.
 func (msgs Messages) PlayerExplainTitle() string { return msgs.text(textPlayerExplainTitle) }
@@ -18963,7 +19598,7 @@ func (msgs Messages) PlayerExplainTitle() string { return msgs.text(textPlayerEx
 // in the language the app shows under cx.
 //
 // Heading of the explanation's section on the line's tone, shown after More.
-func PlayerExplainTone(cx *core.Scope) string { return For(cx).PlayerExplainTone() }
+func PlayerExplainTone(cx *core.Scope) string { return textFor(cx, textPlayerExplainTone) }
 
 // PlayerExplainTone is the package's PlayerExplainTone in the language of msgs.
 func (msgs Messages) PlayerExplainTone() string { return msgs.text(textPlayerExplainTone) }
@@ -18972,7 +19607,9 @@ func (msgs Messages) PlayerExplainTone() string { return msgs.text(textPlayerExp
 // in the language the app shows under cx.
 //
 // Heading of the explanation's section on what is worth knowing of the line's translation.
-func PlayerExplainTranslation(cx *core.Scope) string { return For(cx).PlayerExplainTranslation() }
+func PlayerExplainTranslation(cx *core.Scope) string {
+	return textFor(cx, textPlayerExplainTranslation)
+}
 
 // PlayerExplainTranslation is the package's PlayerExplainTranslation in the language of msgs.
 func (msgs Messages) PlayerExplainTranslation() string {
@@ -18992,9 +19629,30 @@ func (msgs Messages) PlayerExplainVia(model string, computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerExplainVia(model, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerExplainVia; f != nil {
-			return f(model, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerExplainVia", model, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerExplainVia; f != nil {
+					return f(model, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerExplainVia", model, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerExplainVia; f != nil {
+					return f(model, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19015,7 +19673,7 @@ func (msgs Messages) PlayerExplainVia(model string, computer string) string {
 // in the language the app shows under cx.
 //
 // Button in the player's Info tab and row in its playback settings: shares the film's subtitles as a file.
-func PlayerExportSubtitles(cx *core.Scope) string { return For(cx).PlayerExportSubtitles() }
+func PlayerExportSubtitles(cx *core.Scope) string { return textFor(cx, textPlayerExportSubtitles) }
 
 // PlayerExportSubtitles is the package's PlayerExportSubtitles in the language of msgs.
 func (msgs Messages) PlayerExportSubtitles() string { return msgs.text(textPlayerExportSubtitles) }
@@ -19024,7 +19682,7 @@ func (msgs Messages) PlayerExportSubtitles() string { return msgs.text(textPlaye
 // in the language the app shows under cx.
 //
 // Small chip after a line's translation in the player's card: the learner fixed this translation.
-func PlayerFixedChip(cx *core.Scope) string { return For(cx).PlayerFixedChip() }
+func PlayerFixedChip(cx *core.Scope) string { return textFor(cx, textPlayerFixedChip) }
 
 // PlayerFixedChip is the package's PlayerFixedChip in the language of msgs.
 func (msgs Messages) PlayerFixedChip() string { return msgs.text(textPlayerFixedChip) }
@@ -19033,7 +19691,7 @@ func (msgs Messages) PlayerFixedChip() string { return msgs.text(textPlayerFixed
 // in the language the app shows under cx.
 //
 // Playback setting, and the pill over the picture while it is on: the film holds after each line for the learner to say it.
-func PlayerFollow(cx *core.Scope) string { return For(cx).PlayerFollow() }
+func PlayerFollow(cx *core.Scope) string { return textFor(cx, textPlayerFollow) }
 
 // PlayerFollow is the package's PlayerFollow in the language of msgs.
 func (msgs Messages) PlayerFollow() string { return msgs.text(textPlayerFollow) }
@@ -19042,7 +19700,7 @@ func (msgs Messages) PlayerFollow() string { return msgs.text(textPlayerFollow) 
 // in the language the app shows under cx.
 //
 // Pill over the picture while shadowing has held the film after a line.
-func PlayerFollowHeld(cx *core.Scope) string { return For(cx).PlayerFollowHeld() }
+func PlayerFollowHeld(cx *core.Scope) string { return textFor(cx, textPlayerFollowHeld) }
 
 // PlayerFollowHeld is the package's PlayerFollowHeld in the language of msgs.
 func (msgs Messages) PlayerFollowHeld() string { return msgs.text(textPlayerFollowHeld) }
@@ -19051,7 +19709,7 @@ func (msgs Messages) PlayerFollowHeld() string { return msgs.text(textPlayerFoll
 // in the language the app shows under cx.
 //
 // Under the Shadowing switch in the playback settings.
-func PlayerFollowNote(cx *core.Scope) string { return For(cx).PlayerFollowNote() }
+func PlayerFollowNote(cx *core.Scope) string { return textFor(cx, textPlayerFollowNote) }
 
 // PlayerFollowNote is the package's PlayerFollowNote in the language of msgs.
 func (msgs Messages) PlayerFollowNote() string { return msgs.text(textPlayerFollowNote) }
@@ -19060,7 +19718,7 @@ func (msgs Messages) PlayerFollowNote() string { return msgs.text(textPlayerFoll
 // in the language the app shows under cx.
 //
 // Spoken name of a line of the player's card that the subtitle mode blurs.
-func PlayerHiddenLine(cx *core.Scope) string { return For(cx).PlayerHiddenLine() }
+func PlayerHiddenLine(cx *core.Scope) string { return textFor(cx, textPlayerHiddenLine) }
 
 // PlayerHiddenLine is the package's PlayerHiddenLine in the language of msgs.
 func (msgs Messages) PlayerHiddenLine() string { return msgs.text(textPlayerHiddenLine) }
@@ -19069,7 +19727,7 @@ func (msgs Messages) PlayerHiddenLine() string { return msgs.text(textPlayerHidd
 // in the language the app shows under cx.
 //
 // Hint at the top of the player's card while the subtitle mode blurs a line.
-func PlayerHintReveal(cx *core.Scope) string { return For(cx).PlayerHintReveal() }
+func PlayerHintReveal(cx *core.Scope) string { return textFor(cx, textPlayerHintReveal) }
 
 // PlayerHintReveal is the package's PlayerHintReveal in the language of msgs.
 func (msgs Messages) PlayerHintReveal() string { return msgs.text(textPlayerHintReveal) }
@@ -19078,7 +19736,7 @@ func (msgs Messages) PlayerHintReveal() string { return msgs.text(textPlayerHint
 // in the language the app shows under cx.
 //
 // Hint at the top of the player's card: the words underlined in yellow are tapped to look them up.
-func PlayerHintWords(cx *core.Scope) string { return For(cx).PlayerHintWords() }
+func PlayerHintWords(cx *core.Scope) string { return textFor(cx, textPlayerHintWords) }
 
 // PlayerHintWords is the package's PlayerHintWords in the language of msgs.
 func (msgs Messages) PlayerHintWords() string { return msgs.text(textPlayerHintWords) }
@@ -19087,7 +19745,7 @@ func (msgs Messages) PlayerHintWords() string { return msgs.text(textPlayerHintW
 // in the language the app shows under cx.
 //
 // Row of the player's Info tab: the language spoken in the film.
-func PlayerInfoAudio(cx *core.Scope) string { return For(cx).PlayerInfoAudio() }
+func PlayerInfoAudio(cx *core.Scope) string { return textFor(cx, textPlayerInfoAudio) }
 
 // PlayerInfoAudio is the package's PlayerInfoAudio in the language of msgs.
 func (msgs Messages) PlayerInfoAudio() string { return msgs.text(textPlayerInfoAudio) }
@@ -19096,7 +19754,7 @@ func (msgs Messages) PlayerInfoAudio() string { return msgs.text(textPlayerInfoA
 // in the language the app shows under cx.
 //
 // Row of the player's Info tab: the computer the film is from.
-func PlayerInfoComputer(cx *core.Scope) string { return For(cx).PlayerInfoComputer() }
+func PlayerInfoComputer(cx *core.Scope) string { return textFor(cx, textPlayerInfoComputer) }
 
 // PlayerInfoComputer is the package's PlayerInfoComputer in the language of msgs.
 func (msgs Messages) PlayerInfoComputer() string { return msgs.text(textPlayerInfoComputer) }
@@ -19105,7 +19763,7 @@ func (msgs Messages) PlayerInfoComputer() string { return msgs.text(textPlayerIn
 // in the language the app shows under cx.
 //
 // Row of the player's Info tab: how long the film plays and how many lines it has.
-func PlayerInfoLength(cx *core.Scope) string { return For(cx).PlayerInfoLength() }
+func PlayerInfoLength(cx *core.Scope) string { return textFor(cx, textPlayerInfoLength) }
 
 // PlayerInfoLength is the package's PlayerInfoLength in the language of msgs.
 func (msgs Messages) PlayerInfoLength() string { return msgs.text(textPlayerInfoLength) }
@@ -19123,9 +19781,30 @@ func (msgs Messages) PlayerInfoLengthValue(time_ string, count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerInfoLengthValue(time_, count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerInfoLengthValue; f != nil {
-			return f(time_, count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerInfoLengthValue", time_, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerInfoLengthValue; f != nil {
+					return f(time_, count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerInfoLengthValue", time_, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerInfoLengthValue; f != nil {
+					return f(time_, count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19189,7 +19868,7 @@ func (msgs Messages) PlayerInfoLengthValue(time_ string, count int) string {
 // in the language the app shows under cx.
 //
 // Row of the player's Info tab: the library on the computer the film is in.
-func PlayerInfoLibrary(cx *core.Scope) string { return For(cx).PlayerInfoLibrary() }
+func PlayerInfoLibrary(cx *core.Scope) string { return textFor(cx, textPlayerInfoLibrary) }
 
 // PlayerInfoLibrary is the package's PlayerInfoLibrary in the language of msgs.
 func (msgs Messages) PlayerInfoLibrary() string { return msgs.text(textPlayerInfoLibrary) }
@@ -19198,7 +19877,7 @@ func (msgs Messages) PlayerInfoLibrary() string { return msgs.text(textPlayerInf
 // in the language the app shows under cx.
 //
 // Row of the player's Info tab: where the film comes from, as YouTube.
-func PlayerInfoSource(cx *core.Scope) string { return For(cx).PlayerInfoSource() }
+func PlayerInfoSource(cx *core.Scope) string { return textFor(cx, textPlayerInfoSource) }
 
 // PlayerInfoSource is the package's PlayerInfoSource in the language of msgs.
 func (msgs Messages) PlayerInfoSource() string { return msgs.text(textPlayerInfoSource) }
@@ -19207,7 +19886,7 @@ func (msgs Messages) PlayerInfoSource() string { return msgs.text(textPlayerInfo
 // in the language the app shows under cx.
 //
 // Row of the player's Info tab: the language the subtitles are translated into.
-func PlayerInfoTranslation(cx *core.Scope) string { return For(cx).PlayerInfoTranslation() }
+func PlayerInfoTranslation(cx *core.Scope) string { return textFor(cx, textPlayerInfoTranslation) }
 
 // PlayerInfoTranslation is the package's PlayerInfoTranslation in the language of msgs.
 func (msgs Messages) PlayerInfoTranslation() string { return msgs.text(textPlayerInfoTranslation) }
@@ -19216,7 +19895,7 @@ func (msgs Messages) PlayerInfoTranslation() string { return msgs.text(textPlaye
 // in the language the app shows under cx.
 //
 // Why the app keeps the screen on while a film plays, where the system lists it.
-func PlayerKeepAwake(cx *core.Scope) string { return For(cx).PlayerKeepAwake() }
+func PlayerKeepAwake(cx *core.Scope) string { return textFor(cx, textPlayerKeepAwake) }
 
 // PlayerKeepAwake is the package's PlayerKeepAwake in the language of msgs.
 func (msgs Messages) PlayerKeepAwake() string { return msgs.text(textPlayerKeepAwake) }
@@ -19225,7 +19904,7 @@ func (msgs Messages) PlayerKeepAwake() string { return msgs.text(textPlayerKeepA
 // in the language the app shows under cx.
 //
 // Spoken name of the player's list of the film's lines.
-func PlayerLines(cx *core.Scope) string { return For(cx).PlayerLines() }
+func PlayerLines(cx *core.Scope) string { return textFor(cx, textPlayerLines) }
 
 // PlayerLines is the package's PlayerLines in the language of msgs.
 func (msgs Messages) PlayerLines() string { return msgs.text(textPlayerLines) }
@@ -19234,7 +19913,7 @@ func (msgs Messages) PlayerLines() string { return msgs.text(textPlayerLines) }
 // in the language the app shows under cx.
 //
 // Spoken name of the player's button that plays the line playing over and over.
-func PlayerLoopLine(cx *core.Scope) string { return For(cx).PlayerLoopLine() }
+func PlayerLoopLine(cx *core.Scope) string { return textFor(cx, textPlayerLoopLine) }
 
 // PlayerLoopLine is the package's PlayerLoopLine in the language of msgs.
 func (msgs Messages) PlayerLoopLine() string { return msgs.text(textPlayerLoopLine) }
@@ -19243,7 +19922,7 @@ func (msgs Messages) PlayerLoopLine() string { return msgs.text(textPlayerLoopLi
 // in the language the app shows under cx.
 //
 // Subtitle mode: the translation and the original.
-func PlayerModeBilingual(cx *core.Scope) string { return For(cx).PlayerModeBilingual() }
+func PlayerModeBilingual(cx *core.Scope) string { return textFor(cx, textPlayerModeBilingual) }
 
 // PlayerModeBilingual is the package's PlayerModeBilingual in the language of msgs.
 func (msgs Messages) PlayerModeBilingual() string { return msgs.text(textPlayerModeBilingual) }
@@ -19252,7 +19931,7 @@ func (msgs Messages) PlayerModeBilingual() string { return msgs.text(textPlayerM
 // in the language the app shows under cx.
 //
 // Subtitle mode: neither line shows; the card blurs both until a tap shows them.
-func PlayerModeHidden(cx *core.Scope) string { return For(cx).PlayerModeHidden() }
+func PlayerModeHidden(cx *core.Scope) string { return textFor(cx, textPlayerModeHidden) }
 
 // PlayerModeHidden is the package's PlayerModeHidden in the language of msgs.
 func (msgs Messages) PlayerModeHidden() string { return msgs.text(textPlayerModeHidden) }
@@ -19261,7 +19940,7 @@ func (msgs Messages) PlayerModeHidden() string { return msgs.text(textPlayerMode
 // in the language the app shows under cx.
 //
 // Subtitle mode: the original line alone.
-func PlayerModeOriginal(cx *core.Scope) string { return For(cx).PlayerModeOriginal() }
+func PlayerModeOriginal(cx *core.Scope) string { return textFor(cx, textPlayerModeOriginal) }
 
 // PlayerModeOriginal is the package's PlayerModeOriginal in the language of msgs.
 func (msgs Messages) PlayerModeOriginal() string { return msgs.text(textPlayerModeOriginal) }
@@ -19277,9 +19956,30 @@ func (msgs Messages) PlayerModePill(mode string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerModePill(mode))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerModePill; f != nil {
-			return f(mode)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerModePill", mode); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerModePill; f != nil {
+					return f(mode)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerModePill", mode); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerModePill; f != nil {
+					return f(mode)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19300,7 +20000,9 @@ func (msgs Messages) PlayerModePill(mode string) string {
 // in the language the app shows under cx.
 //
 // Short name of the Bilingual subtitle mode, on the player's mode button: the translation and the original.
-func PlayerModeShortBilingual(cx *core.Scope) string { return For(cx).PlayerModeShortBilingual() }
+func PlayerModeShortBilingual(cx *core.Scope) string {
+	return textFor(cx, textPlayerModeShortBilingual)
+}
 
 // PlayerModeShortBilingual is the package's PlayerModeShortBilingual in the language of msgs.
 func (msgs Messages) PlayerModeShortBilingual() string {
@@ -19311,7 +20013,7 @@ func (msgs Messages) PlayerModeShortBilingual() string {
 // in the language the app shows under cx.
 //
 // Short name of the Hidden subtitle mode, on the player's mode button: neither line shows.
-func PlayerModeShortHidden(cx *core.Scope) string { return For(cx).PlayerModeShortHidden() }
+func PlayerModeShortHidden(cx *core.Scope) string { return textFor(cx, textPlayerModeShortHidden) }
 
 // PlayerModeShortHidden is the package's PlayerModeShortHidden in the language of msgs.
 func (msgs Messages) PlayerModeShortHidden() string { return msgs.text(textPlayerModeShortHidden) }
@@ -19320,7 +20022,7 @@ func (msgs Messages) PlayerModeShortHidden() string { return msgs.text(textPlaye
 // in the language the app shows under cx.
 //
 // Short name of the Original Only subtitle mode, on the player's mode button: the original line alone.
-func PlayerModeShortOriginal(cx *core.Scope) string { return For(cx).PlayerModeShortOriginal() }
+func PlayerModeShortOriginal(cx *core.Scope) string { return textFor(cx, textPlayerModeShortOriginal) }
 
 // PlayerModeShortOriginal is the package's PlayerModeShortOriginal in the language of msgs.
 func (msgs Messages) PlayerModeShortOriginal() string { return msgs.text(textPlayerModeShortOriginal) }
@@ -19329,7 +20031,9 @@ func (msgs Messages) PlayerModeShortOriginal() string { return msgs.text(textPla
 // in the language the app shows under cx.
 //
 // Short name of the Translation Only subtitle mode, on the player's mode button: the translation alone.
-func PlayerModeShortTranslation(cx *core.Scope) string { return For(cx).PlayerModeShortTranslation() }
+func PlayerModeShortTranslation(cx *core.Scope) string {
+	return textFor(cx, textPlayerModeShortTranslation)
+}
 
 // PlayerModeShortTranslation is the package's PlayerModeShortTranslation in the language of msgs.
 func (msgs Messages) PlayerModeShortTranslation() string {
@@ -19340,7 +20044,7 @@ func (msgs Messages) PlayerModeShortTranslation() string {
 // in the language the app shows under cx.
 //
 // Subtitle mode: the translation alone, the original where a line is not translated.
-func PlayerModeTranslation(cx *core.Scope) string { return For(cx).PlayerModeTranslation() }
+func PlayerModeTranslation(cx *core.Scope) string { return textFor(cx, textPlayerModeTranslation) }
 
 // PlayerModeTranslation is the package's PlayerModeTranslation in the language of msgs.
 func (msgs Messages) PlayerModeTranslation() string { return msgs.text(textPlayerModeTranslation) }
@@ -19349,7 +20053,7 @@ func (msgs Messages) PlayerModeTranslation() string { return msgs.text(textPlaye
 // in the language the app shows under cx.
 //
 // Spoken name of the player's button that plays from the next line, and on an iPad the name of its keyboard shortcut in the list shown while ⌘ is held.
-func PlayerNextLine(cx *core.Scope) string { return For(cx).PlayerNextLine() }
+func PlayerNextLine(cx *core.Scope) string { return textFor(cx, textPlayerNextLine) }
 
 // PlayerNextLine is the package's PlayerNextLine in the language of msgs.
 func (msgs Messages) PlayerNextLine() string { return msgs.text(textPlayerNextLine) }
@@ -19358,7 +20062,7 @@ func (msgs Messages) PlayerNextLine() string { return msgs.text(textPlayerNextLi
 // in the language the app shows under cx.
 //
 // In place of the line list for a film without subtitles.
-func PlayerNoLines(cx *core.Scope) string { return For(cx).PlayerNoLines() }
+func PlayerNoLines(cx *core.Scope) string { return textFor(cx, textPlayerNoLines) }
 
 // PlayerNoLines is the package's PlayerNoLines in the language of msgs.
 func (msgs Messages) PlayerNoLines() string { return msgs.text(textPlayerNoLines) }
@@ -19367,7 +20071,7 @@ func (msgs Messages) PlayerNoLines() string { return msgs.text(textPlayerNoLines
 // in the language the app shows under cx.
 //
 // Toast once the note of a saved line is cleared by saving it empty.
-func PlayerNoteCleared(cx *core.Scope) string { return For(cx).PlayerNoteCleared() }
+func PlayerNoteCleared(cx *core.Scope) string { return textFor(cx, textPlayerNoteCleared) }
 
 // PlayerNoteCleared is the package's PlayerNoteCleared in the language of msgs.
 func (msgs Messages) PlayerNoteCleared() string { return msgs.text(textPlayerNoteCleared) }
@@ -19376,7 +20080,7 @@ func (msgs Messages) PlayerNoteCleared() string { return msgs.text(textPlayerNot
 // in the language the app shows under cx.
 //
 // Toast when an empty note is saved.
-func PlayerNoteEmpty(cx *core.Scope) string { return For(cx).PlayerNoteEmpty() }
+func PlayerNoteEmpty(cx *core.Scope) string { return textFor(cx, textPlayerNoteEmpty) }
 
 // PlayerNoteEmpty is the package's PlayerNoteEmpty in the language of msgs.
 func (msgs Messages) PlayerNoteEmpty() string { return msgs.text(textPlayerNoteEmpty) }
@@ -19392,9 +20096,30 @@ func (msgs Messages) PlayerNoteFor(index int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerNoteFor(index))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerNoteFor; f != nil {
-			return f(index)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerNoteFor", index); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerNoteFor; f != nil {
+					return f(index)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerNoteFor", index); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerNoteFor; f != nil {
+					return f(index)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19424,9 +20149,30 @@ func (msgs Messages) PlayerNoteHeading(index int, count int, time_ string) strin
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerNoteHeading(index, count, time_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerNoteHeading; f != nil {
-			return f(index, count, time_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerNoteHeading", index, count, time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerNoteHeading; f != nil {
+					return f(index, count, time_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerNoteHeading", index, count, time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerNoteHeading; f != nil {
+					return f(index, count, time_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19447,7 +20193,7 @@ func (msgs Messages) PlayerNoteHeading(index int, count int, time_ string) strin
 // in the language the app shows under cx.
 //
 // Placeholder of the note field in the player's Notes tab.
-func PlayerNotePlaceholder(cx *core.Scope) string { return For(cx).PlayerNotePlaceholder() }
+func PlayerNotePlaceholder(cx *core.Scope) string { return textFor(cx, textPlayerNotePlaceholder) }
 
 // PlayerNotePlaceholder is the package's PlayerNotePlaceholder in the language of msgs.
 func (msgs Messages) PlayerNotePlaceholder() string { return msgs.text(textPlayerNotePlaceholder) }
@@ -19456,7 +20202,7 @@ func (msgs Messages) PlayerNotePlaceholder() string { return msgs.text(textPlaye
 // in the language the app shows under cx.
 //
 // Button beside the note field in the player's Notes tab.
-func PlayerNoteSave(cx *core.Scope) string { return For(cx).PlayerNoteSave() }
+func PlayerNoteSave(cx *core.Scope) string { return textFor(cx, textPlayerNoteSave) }
 
 // PlayerNoteSave is the package's PlayerNoteSave in the language of msgs.
 func (msgs Messages) PlayerNoteSave() string { return msgs.text(textPlayerNoteSave) }
@@ -19465,7 +20211,7 @@ func (msgs Messages) PlayerNoteSave() string { return msgs.text(textPlayerNoteSa
 // in the language the app shows under cx.
 //
 // Toast once a note is saved.
-func PlayerNoteSaved(cx *core.Scope) string { return For(cx).PlayerNoteSaved() }
+func PlayerNoteSaved(cx *core.Scope) string { return textFor(cx, textPlayerNoteSaved) }
 
 // PlayerNoteSaved is the package's PlayerNoteSaved in the language of msgs.
 func (msgs Messages) PlayerNoteSaved() string { return msgs.text(textPlayerNoteSaved) }
@@ -19474,7 +20220,7 @@ func (msgs Messages) PlayerNoteSaved() string { return msgs.text(textPlayerNoteS
 // in the language the app shows under cx.
 //
 // In the player's Notes tab when no line of the film is saved.
-func PlayerNotesEmpty(cx *core.Scope) string { return For(cx).PlayerNotesEmpty() }
+func PlayerNotesEmpty(cx *core.Scope) string { return textFor(cx, textPlayerNotesEmpty) }
 
 // PlayerNotesEmpty is the package's PlayerNotesEmpty in the language of msgs.
 func (msgs Messages) PlayerNotesEmpty() string { return msgs.text(textPlayerNotesEmpty) }
@@ -19483,7 +20229,7 @@ func (msgs Messages) PlayerNotesEmpty() string { return msgs.text(textPlayerNote
 // in the language the app shows under cx.
 //
 // Playback setting: the lines show over the picture while the phone is upright too.
-func PlayerOnPicture(cx *core.Scope) string { return For(cx).PlayerOnPicture() }
+func PlayerOnPicture(cx *core.Scope) string { return textFor(cx, textPlayerOnPicture) }
 
 // PlayerOnPicture is the package's PlayerOnPicture in the language of msgs.
 func (msgs Messages) PlayerOnPicture() string { return msgs.text(textPlayerOnPicture) }
@@ -19492,7 +20238,7 @@ func (msgs Messages) PlayerOnPicture() string { return msgs.text(textPlayerOnPic
 // in the language the app shows under cx.
 //
 // Under the Subtitles on the Picture switch.
-func PlayerOnPictureNote(cx *core.Scope) string { return For(cx).PlayerOnPictureNote() }
+func PlayerOnPictureNote(cx *core.Scope) string { return textFor(cx, textPlayerOnPictureNote) }
 
 // PlayerOnPictureNote is the package's PlayerOnPictureNote in the language of msgs.
 func (msgs Messages) PlayerOnPictureNote() string { return msgs.text(textPlayerOnPictureNote) }
@@ -19501,7 +20247,7 @@ func (msgs Messages) PlayerOnPictureNote() string { return msgs.text(textPlayerO
 // in the language the app shows under cx.
 //
 // Spoken name of the tabs under the player's card.
-func PlayerPanel(cx *core.Scope) string { return For(cx).PlayerPanel() }
+func PlayerPanel(cx *core.Scope) string { return textFor(cx, textPlayerPanel) }
 
 // PlayerPanel is the package's PlayerPanel in the language of msgs.
 func (msgs Messages) PlayerPanel() string { return msgs.text(textPlayerPanel) }
@@ -19519,9 +20265,30 @@ func (msgs Messages) PlayerPart(index int, from string, to string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerPart(index, from, to))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerPart; f != nil {
-			return f(index, from, to)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerPart", index, from, to); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerPart; f != nil {
+					return f(index, from, to)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerPart", index, from, to); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerPart; f != nil {
+					return f(index, from, to)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19542,7 +20309,7 @@ func (msgs Messages) PlayerPart(index int, from string, to string) string {
 // in the language the app shows under cx.
 //
 // At the top of the player's Parts tab.
-func PlayerPartsHint(cx *core.Scope) string { return For(cx).PlayerPartsHint() }
+func PlayerPartsHint(cx *core.Scope) string { return textFor(cx, textPlayerPartsHint) }
 
 // PlayerPartsHint is the package's PlayerPartsHint in the language of msgs.
 func (msgs Messages) PlayerPartsHint() string { return msgs.text(textPlayerPartsHint) }
@@ -19551,7 +20318,7 @@ func (msgs Messages) PlayerPartsHint() string { return msgs.text(textPlayerParts
 // in the language the app shows under cx.
 //
 // Spoken name of the player's button while the film plays.
-func PlayerPause(cx *core.Scope) string { return For(cx).PlayerPause() }
+func PlayerPause(cx *core.Scope) string { return textFor(cx, textPlayerPause) }
 
 // PlayerPause is the package's PlayerPause in the language of msgs.
 func (msgs Messages) PlayerPause() string { return msgs.text(textPlayerPause) }
@@ -19560,7 +20327,7 @@ func (msgs Messages) PlayerPause() string { return msgs.text(textPlayerPause) }
 // in the language the app shows under cx.
 //
 // Row of the playback settings: plays the video in the system's small window over other apps.
-func PlayerPictureInPicture(cx *core.Scope) string { return For(cx).PlayerPictureInPicture() }
+func PlayerPictureInPicture(cx *core.Scope) string { return textFor(cx, textPlayerPictureInPicture) }
 
 // PlayerPictureInPicture is the package's PlayerPictureInPicture in the language of msgs.
 func (msgs Messages) PlayerPictureInPicture() string { return msgs.text(textPlayerPictureInPicture) }
@@ -19570,7 +20337,7 @@ func (msgs Messages) PlayerPictureInPicture() string { return msgs.text(textPlay
 //
 // Toast in the player when the system cannot start Picture in Picture for the film; the film plays on in the player.
 func PlayerPictureInPictureFailed(cx *core.Scope) string {
-	return For(cx).PlayerPictureInPictureFailed()
+	return textFor(cx, textPlayerPictureInPictureFailed)
 }
 
 // PlayerPictureInPictureFailed is the package's PlayerPictureInPictureFailed in the language of msgs.
@@ -19582,7 +20349,7 @@ func (msgs Messages) PlayerPictureInPictureFailed() string {
 // in the language the app shows under cx.
 //
 // Spoken name of the player's button while the film is held.
-func PlayerPlay(cx *core.Scope) string { return For(cx).PlayerPlay() }
+func PlayerPlay(cx *core.Scope) string { return textFor(cx, textPlayerPlay) }
 
 // PlayerPlay is the package's PlayerPlay in the language of msgs.
 func (msgs Messages) PlayerPlay() string { return msgs.text(textPlayerPlay) }
@@ -19591,7 +20358,7 @@ func (msgs Messages) PlayerPlay() string { return msgs.text(textPlayerPlay) }
 // in the language the app shows under cx.
 //
 // Spoken name of the player's slider of where the film is.
-func PlayerPosition(cx *core.Scope) string { return For(cx).PlayerPosition() }
+func PlayerPosition(cx *core.Scope) string { return textFor(cx, textPlayerPosition) }
 
 // PlayerPosition is the package's PlayerPosition in the language of msgs.
 func (msgs Messages) PlayerPosition() string { return msgs.text(textPlayerPosition) }
@@ -19600,7 +20367,7 @@ func (msgs Messages) PlayerPosition() string { return msgs.text(textPlayerPositi
 // in the language the app shows under cx.
 //
 // Spoken name of the player's button that plays from the line before, and on an iPad the name of its keyboard shortcut in the list shown while ⌘ is held.
-func PlayerPrevLine(cx *core.Scope) string { return For(cx).PlayerPrevLine() }
+func PlayerPrevLine(cx *core.Scope) string { return textFor(cx, textPlayerPrevLine) }
 
 // PlayerPrevLine is the package's PlayerPrevLine in the language of msgs.
 func (msgs Messages) PlayerPrevLine() string { return msgs.text(textPlayerPrevLine) }
@@ -19618,9 +20385,30 @@ func (msgs Messages) PlayerRecapBusy(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapBusy(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapBusy; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapBusy", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapBusy; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapBusy", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapBusy; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19648,9 +20436,30 @@ func (msgs Messages) PlayerRecapContinue(at string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapContinue(at))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapContinue; f != nil {
-			return f(at)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapContinue", at); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapContinue; f != nil {
+					return f(at)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapContinue", at); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapContinue; f != nil {
+					return f(at)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19680,9 +20489,30 @@ func (msgs Messages) PlayerRecapExcerptsFailed(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapExcerptsFailed(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapExcerptsFailed; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapExcerptsFailed", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapExcerptsFailed; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapExcerptsFailed", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapExcerptsFailed; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19712,9 +20542,30 @@ func (msgs Messages) PlayerRecapExcerptsNoAI(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapExcerptsNoAI(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapExcerptsNoAI; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapExcerptsNoAI", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapExcerptsNoAI; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapExcerptsNoAI", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapExcerptsNoAI; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19735,7 +20586,9 @@ func (msgs Messages) PlayerRecapExcerptsNoAI(computer string) string {
 // in the language the app shows under cx.
 //
 // Footnote of the recap sheet when the film's computer is not paired any more and the sheet shows lines watched instead.
-func PlayerRecapExcerptsUnpaired(cx *core.Scope) string { return For(cx).PlayerRecapExcerptsUnpaired() }
+func PlayerRecapExcerptsUnpaired(cx *core.Scope) string {
+	return textFor(cx, textPlayerRecapExcerptsUnpaired)
+}
 
 // PlayerRecapExcerptsUnpaired is the package's PlayerRecapExcerptsUnpaired in the language of msgs.
 func (msgs Messages) PlayerRecapExcerptsUnpaired() string {
@@ -19755,9 +20608,30 @@ func (msgs Messages) PlayerRecapExcerptsUnreachable(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapExcerptsUnreachable(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapExcerptsUnreachable; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapExcerptsUnreachable", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapExcerptsUnreachable; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapExcerptsUnreachable", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapExcerptsUnreachable; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19787,9 +20661,30 @@ func (msgs Messages) PlayerRecapJump(at string, text string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapJump(at, text))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapJump; f != nil {
-			return f(at, text)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapJump", at, text); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapJump; f != nil {
+					return f(at, text)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapJump", at, text); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapJump; f != nil {
+					return f(at, text)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19817,9 +20712,30 @@ func (msgs Messages) PlayerRecapNote(model string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapNote(model))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapNote; f != nil {
-			return f(model)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapNote", model); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapNote; f != nil {
+					return f(model)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapNote", model); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapNote; f != nil {
+					return f(model)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19849,9 +20765,30 @@ func (msgs Messages) PlayerRecapNoteOn(model string, computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapNoteOn(model, computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapNoteOn; f != nil {
-			return f(model, computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapNoteOn", model, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapNoteOn; f != nil {
+					return f(model, computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapNoteOn", model, computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapNoteOn; f != nil {
+					return f(model, computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19872,7 +20809,7 @@ func (msgs Messages) PlayerRecapNoteOn(model string, computer string) string {
 // in the language the app shows under cx.
 //
 // Button of the recap sheet: plays the film from its start.
-func PlayerRecapStartOver(cx *core.Scope) string { return For(cx).PlayerRecapStartOver() }
+func PlayerRecapStartOver(cx *core.Scope) string { return textFor(cx, textPlayerRecapStartOver) }
 
 // PlayerRecapStartOver is the package's PlayerRecapStartOver in the language of msgs.
 func (msgs Messages) PlayerRecapStartOver() string { return msgs.text(textPlayerRecapStartOver) }
@@ -19888,9 +20825,30 @@ func (msgs Messages) PlayerRecapStoppedAt(at string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerRecapStoppedAt(at))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerRecapStoppedAt; f != nil {
-			return f(at)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerRecapStoppedAt", at); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerRecapStoppedAt; f != nil {
+					return f(at)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerRecapStoppedAt", at); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerRecapStoppedAt; f != nil {
+					return f(at)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -19911,7 +20869,7 @@ func (msgs Messages) PlayerRecapStoppedAt(at string) string {
 // in the language the app shows under cx.
 //
 // Title of the recap sheet a film left partway opens with: what happened in the part watched.
-func PlayerRecapTitle(cx *core.Scope) string { return For(cx).PlayerRecapTitle() }
+func PlayerRecapTitle(cx *core.Scope) string { return textFor(cx, textPlayerRecapTitle) }
 
 // PlayerRecapTitle is the package's PlayerRecapTitle in the language of msgs.
 func (msgs Messages) PlayerRecapTitle() string { return msgs.text(textPlayerRecapTitle) }
@@ -19920,7 +20878,7 @@ func (msgs Messages) PlayerRecapTitle() string { return msgs.text(textPlayerReca
 // in the language the app shows under cx.
 //
 // Action under the player's card: plays the line again from its start.
-func PlayerReplay(cx *core.Scope) string { return For(cx).PlayerReplay() }
+func PlayerReplay(cx *core.Scope) string { return textFor(cx, textPlayerReplay) }
 
 // PlayerReplay is the package's PlayerReplay in the language of msgs.
 func (msgs Messages) PlayerReplay() string { return msgs.text(textPlayerReplay) }
@@ -19929,7 +20887,7 @@ func (msgs Messages) PlayerReplay() string { return msgs.text(textPlayerReplay) 
 // in the language the app shows under cx.
 //
 // Button of the word card: plays the line the word was tapped in again.
-func PlayerReplayLine(cx *core.Scope) string { return For(cx).PlayerReplayLine() }
+func PlayerReplayLine(cx *core.Scope) string { return textFor(cx, textPlayerReplayLine) }
 
 // PlayerReplayLine is the package's PlayerReplayLine in the language of msgs.
 func (msgs Messages) PlayerReplayLine() string { return msgs.text(textPlayerReplayLine) }
@@ -19938,7 +20896,7 @@ func (msgs Messages) PlayerReplayLine() string { return msgs.text(textPlayerRepl
 // in the language the app shows under cx.
 //
 // Action under the player's card: saves the line to study.
-func PlayerSave(cx *core.Scope) string { return For(cx).PlayerSave() }
+func PlayerSave(cx *core.Scope) string { return textFor(cx, textPlayerSave) }
 
 // PlayerSave is the package's PlayerSave in the language of msgs.
 func (msgs Messages) PlayerSave() string { return msgs.text(textPlayerSave) }
@@ -19947,7 +20905,7 @@ func (msgs Messages) PlayerSave() string { return msgs.text(textPlayerSave) }
 // in the language the app shows under cx.
 //
 // The Save action once the line is saved; a tap takes it back.
-func PlayerSaved(cx *core.Scope) string { return For(cx).PlayerSaved() }
+func PlayerSaved(cx *core.Scope) string { return textFor(cx, textPlayerSaved) }
 
 // PlayerSaved is the package's PlayerSaved in the language of msgs.
 func (msgs Messages) PlayerSaved() string { return msgs.text(textPlayerSaved) }
@@ -19956,7 +20914,7 @@ func (msgs Messages) PlayerSaved() string { return msgs.text(textPlayerSaved) }
 // in the language the app shows under cx.
 //
 // Toast once a line is saved.
-func PlayerSavedToast(cx *core.Scope) string { return For(cx).PlayerSavedToast() }
+func PlayerSavedToast(cx *core.Scope) string { return textFor(cx, textPlayerSavedToast) }
 
 // PlayerSavedToast is the package's PlayerSavedToast in the language of msgs.
 func (msgs Messages) PlayerSavedToast() string { return msgs.text(textPlayerSavedToast) }
@@ -19965,7 +20923,7 @@ func (msgs Messages) PlayerSavedToast() string { return msgs.text(textPlayerSave
 // in the language the app shows under cx.
 //
 // Title of the player's settings sheet, and spoken name of the … button that opens it.
-func PlayerSettings(cx *core.Scope) string { return For(cx).PlayerSettings() }
+func PlayerSettings(cx *core.Scope) string { return textFor(cx, textPlayerSettings) }
 
 // PlayerSettings is the package's PlayerSettings in the language of msgs.
 func (msgs Messages) PlayerSettings() string { return msgs.text(textPlayerSettings) }
@@ -19974,7 +20932,7 @@ func (msgs Messages) PlayerSettings() string { return msgs.text(textPlayerSettin
 // in the language the app shows under cx.
 //
 // Heading of the sleep timer's choices in the playback settings.
-func PlayerSleep(cx *core.Scope) string { return For(cx).PlayerSleep() }
+func PlayerSleep(cx *core.Scope) string { return textFor(cx, textPlayerSleep) }
 
 // PlayerSleep is the package's PlayerSleep in the language of msgs.
 func (msgs Messages) PlayerSleep() string { return msgs.text(textPlayerSleep) }
@@ -19983,7 +20941,7 @@ func (msgs Messages) PlayerSleep() string { return msgs.text(textPlayerSleep) }
 // in the language the app shows under cx.
 //
 // Sleep timer choice: holds the film at its end, rather than going on to the next film of its course, disc, season or playlist.
-func PlayerSleepFilm(cx *core.Scope) string { return For(cx).PlayerSleepFilm() }
+func PlayerSleepFilm(cx *core.Scope) string { return textFor(cx, textPlayerSleepFilm) }
 
 // PlayerSleepFilm is the package's PlayerSleepFilm in the language of msgs.
 func (msgs Messages) PlayerSleepFilm() string { return msgs.text(textPlayerSleepFilm) }
@@ -19992,7 +20950,7 @@ func (msgs Messages) PlayerSleepFilm() string { return msgs.text(textPlayerSleep
 // in the language the app shows under cx.
 //
 // Sleep timer choice: holds the film once the line playing ends.
-func PlayerSleepLine(cx *core.Scope) string { return For(cx).PlayerSleepLine() }
+func PlayerSleepLine(cx *core.Scope) string { return textFor(cx, textPlayerSleepLine) }
 
 // PlayerSleepLine is the package's PlayerSleepLine in the language of msgs.
 func (msgs Messages) PlayerSleepLine() string { return msgs.text(textPlayerSleepLine) }
@@ -20001,7 +20959,7 @@ func (msgs Messages) PlayerSleepLine() string { return msgs.text(textPlayerSleep
 // in the language the app shows under cx.
 //
 // Toast once the sleep timer held the film at the end of a line.
-func PlayerSleepLineDone(cx *core.Scope) string { return For(cx).PlayerSleepLineDone() }
+func PlayerSleepLineDone(cx *core.Scope) string { return textFor(cx, textPlayerSleepLineDone) }
 
 // PlayerSleepLineDone is the package's PlayerSleepLineDone in the language of msgs.
 func (msgs Messages) PlayerSleepLineDone() string { return msgs.text(textPlayerSleepLineDone) }
@@ -20019,9 +20977,30 @@ func (msgs Messages) PlayerSleepMinutes(minutes int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerSleepMinutes(minutes))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerSleepMinutes; f != nil {
-			return f(minutes)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerSleepMinutes", minutes); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerSleepMinutes; f != nil {
+					return f(minutes)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerSleepMinutes", minutes); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerSleepMinutes; f != nil {
+					return f(minutes)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20042,7 +21021,7 @@ func (msgs Messages) PlayerSleepMinutes(minutes int) string {
 // in the language the app shows under cx.
 //
 // Sleep timer choice: no timer.
-func PlayerSleepOff(cx *core.Scope) string { return For(cx).PlayerSleepOff() }
+func PlayerSleepOff(cx *core.Scope) string { return textFor(cx, textPlayerSleepOff) }
 
 // PlayerSleepOff is the package's PlayerSleepOff in the language of msgs.
 func (msgs Messages) PlayerSleepOff() string { return msgs.text(textPlayerSleepOff) }
@@ -20051,7 +21030,7 @@ func (msgs Messages) PlayerSleepOff() string { return msgs.text(textPlayerSleepO
 // in the language the app shows under cx.
 //
 // Toast once the sleep timer held the film after its minutes.
-func PlayerSleepPaused(cx *core.Scope) string { return For(cx).PlayerSleepPaused() }
+func PlayerSleepPaused(cx *core.Scope) string { return textFor(cx, textPlayerSleepPaused) }
 
 // PlayerSleepPaused is the package's PlayerSleepPaused in the language of msgs.
 func (msgs Messages) PlayerSleepPaused() string { return msgs.text(textPlayerSleepPaused) }
@@ -20060,7 +21039,7 @@ func (msgs Messages) PlayerSleepPaused() string { return msgs.text(textPlayerSle
 // in the language the app shows under cx.
 //
 // Pill over the picture while the sleep timer is set to the end of the film.
-func PlayerSleepPillFilm(cx *core.Scope) string { return For(cx).PlayerSleepPillFilm() }
+func PlayerSleepPillFilm(cx *core.Scope) string { return textFor(cx, textPlayerSleepPillFilm) }
 
 // PlayerSleepPillFilm is the package's PlayerSleepPillFilm in the language of msgs.
 func (msgs Messages) PlayerSleepPillFilm() string { return msgs.text(textPlayerSleepPillFilm) }
@@ -20076,9 +21055,30 @@ func (msgs Messages) PlayerSleepPillIn(time_ string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerSleepPillIn(time_))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerSleepPillIn; f != nil {
-			return f(time_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerSleepPillIn", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerSleepPillIn; f != nil {
+					return f(time_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerSleepPillIn", time_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerSleepPillIn; f != nil {
+					return f(time_)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20099,7 +21099,7 @@ func (msgs Messages) PlayerSleepPillIn(time_ string) string {
 // in the language the app shows under cx.
 //
 // Pill over the picture while the sleep timer is set to the end of the line.
-func PlayerSleepPillLine(cx *core.Scope) string { return For(cx).PlayerSleepPillLine() }
+func PlayerSleepPillLine(cx *core.Scope) string { return textFor(cx, textPlayerSleepPillLine) }
 
 // PlayerSleepPillLine is the package's PlayerSleepPillLine in the language of msgs.
 func (msgs Messages) PlayerSleepPillLine() string { return msgs.text(textPlayerSleepPillLine) }
@@ -20108,7 +21108,7 @@ func (msgs Messages) PlayerSleepPillLine() string { return msgs.text(textPlayerS
 // in the language the app shows under cx.
 //
 // Spoken name of the player's menu of playback speeds, and heading of the speeds in the playback settings.
-func PlayerSpeed(cx *core.Scope) string { return For(cx).PlayerSpeed() }
+func PlayerSpeed(cx *core.Scope) string { return textFor(cx, textPlayerSpeed) }
 
 // PlayerSpeed is the package's PlayerSpeed in the language of msgs.
 func (msgs Messages) PlayerSpeed() string { return msgs.text(textPlayerSpeed) }
@@ -20126,9 +21126,30 @@ func (msgs Messages) PlayerStudyFailed(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerStudyFailed(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerStudyFailed; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerStudyFailed", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerStudyFailed; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerStudyFailed", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerStudyFailed; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20158,9 +21179,30 @@ func (msgs Messages) PlayerStudyNoAI(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerStudyNoAI(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerStudyNoAI; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerStudyNoAI", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerStudyNoAI; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerStudyNoAI", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerStudyNoAI; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20190,9 +21232,30 @@ func (msgs Messages) PlayerStudyNote(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerStudyNote(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerStudyNote; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerStudyNote", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerStudyNote; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerStudyNote", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerStudyNote; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20213,7 +21276,7 @@ func (msgs Messages) PlayerStudyNote(computer string) string {
 // in the language the app shows under cx.
 //
 // In the word card or the explanation when the film's computer is not paired any more.
-func PlayerStudyUnpaired(cx *core.Scope) string { return For(cx).PlayerStudyUnpaired() }
+func PlayerStudyUnpaired(cx *core.Scope) string { return textFor(cx, textPlayerStudyUnpaired) }
 
 // PlayerStudyUnpaired is the package's PlayerStudyUnpaired in the language of msgs.
 func (msgs Messages) PlayerStudyUnpaired() string { return msgs.text(textPlayerStudyUnpaired) }
@@ -20231,9 +21294,30 @@ func (msgs Messages) PlayerStudyUnreachable(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerStudyUnreachable(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerStudyUnreachable; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerStudyUnreachable", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerStudyUnreachable; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerStudyUnreachable", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerStudyUnreachable; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20254,7 +21338,7 @@ func (msgs Messages) PlayerStudyUnreachable(computer string) string {
 // in the language the app shows under cx.
 //
 // Spoken name of the player's menu of subtitle modes.
-func PlayerSubtitles(cx *core.Scope) string { return For(cx).PlayerSubtitles() }
+func PlayerSubtitles(cx *core.Scope) string { return textFor(cx, textPlayerSubtitles) }
 
 // PlayerSubtitles is the package's PlayerSubtitles in the language of msgs.
 func (msgs Messages) PlayerSubtitles() string { return msgs.text(textPlayerSubtitles) }
@@ -20263,7 +21347,7 @@ func (msgs Messages) PlayerSubtitles() string { return msgs.text(textPlayerSubti
 // in the language the app shows under cx.
 //
 // Small badge before a word's meaning in the word card when an AI service wrote the meaning rather than a dictionary.
-func PlayerWordAIBadge(cx *core.Scope) string { return For(cx).PlayerWordAIBadge() }
+func PlayerWordAIBadge(cx *core.Scope) string { return textFor(cx, textPlayerWordAIBadge) }
 
 // PlayerWordAIBadge is the package's PlayerWordAIBadge in the language of msgs.
 func (msgs Messages) PlayerWordAIBadge() string { return msgs.text(textPlayerWordAIBadge) }
@@ -20279,9 +21363,30 @@ func (msgs Messages) PlayerWordAppears(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordAppears(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordAppears; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordAppears", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordAppears; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordAppears", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordAppears; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20313,7 +21418,7 @@ func (msgs Messages) PlayerWordAppears(count int) string {
 // in the language the app shows under cx.
 //
 // Spoken name of the speaker button in the word card: says the word aloud.
-func PlayerWordSpeak(cx *core.Scope) string { return For(cx).PlayerWordSpeak() }
+func PlayerWordSpeak(cx *core.Scope) string { return textFor(cx, textPlayerWordSpeak) }
 
 // PlayerWordSpeak is the package's PlayerWordSpeak in the language of msgs.
 func (msgs Messages) PlayerWordSpeak() string { return msgs.text(textPlayerWordSpeak) }
@@ -20322,7 +21427,7 @@ func (msgs Messages) PlayerWordSpeak() string { return msgs.text(textPlayerWordS
 // in the language the app shows under cx.
 //
 // At the top of the player's Words tab.
-func PlayerWordsIntro(cx *core.Scope) string { return For(cx).PlayerWordsIntro() }
+func PlayerWordsIntro(cx *core.Scope) string { return textFor(cx, textPlayerWordsIntro) }
 
 // PlayerWordsIntro is the package's PlayerWordsIntro in the language of msgs.
 func (msgs Messages) PlayerWordsIntro() string { return msgs.text(textPlayerWordsIntro) }
@@ -20331,7 +21436,7 @@ func (msgs Messages) PlayerWordsIntro() string { return msgs.text(textPlayerWord
 // in the language the app shows under cx.
 //
 // Review button: the learner did not know it; it comes back in this review, then the next day.
-func ReviewAgain(cx *core.Scope) string { return For(cx).ReviewAgain() }
+func ReviewAgain(cx *core.Scope) string { return textFor(cx, textReviewAgain) }
 
 // ReviewAgain is the package's ReviewAgain in the language of msgs.
 func (msgs Messages) ReviewAgain() string { return msgs.text(textReviewAgain) }
@@ -20349,9 +21454,30 @@ func (msgs Messages) ReviewDoneSummary(total int, again int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ReviewDoneSummary(total, again))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ReviewDoneSummary; f != nil {
-			return f(total, again)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "reviewDoneSummary", total, again); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ReviewDoneSummary; f != nil {
+					return f(total, again)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "reviewDoneSummary", total, again); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ReviewDoneSummary; f != nil {
+					return f(total, again)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20453,7 +21579,7 @@ func (msgs Messages) ReviewDoneSummary(total int, again int) string {
 // in the language the app shows under cx.
 //
 // Title at the review's end.
-func ReviewDoneTitle(cx *core.Scope) string { return For(cx).ReviewDoneTitle() }
+func ReviewDoneTitle(cx *core.Scope) string { return textFor(cx, textReviewDoneTitle) }
 
 // ReviewDoneTitle is the package's ReviewDoneTitle in the language of msgs.
 func (msgs Messages) ReviewDoneTitle() string { return msgs.text(textReviewDoneTitle) }
@@ -20462,7 +21588,7 @@ func (msgs Messages) ReviewDoneTitle() string { return msgs.text(textReviewDoneT
 // in the language the app shows under cx.
 //
 // Spoken name of the × at the review's top, which leaves it.
-func ReviewEnd(cx *core.Scope) string { return For(cx).ReviewEnd() }
+func ReviewEnd(cx *core.Scope) string { return textFor(cx, textReviewEnd) }
 
 // ReviewEnd is the package's ReviewEnd in the language of msgs.
 func (msgs Messages) ReviewEnd() string { return msgs.text(textReviewEnd) }
@@ -20471,7 +21597,7 @@ func (msgs Messages) ReviewEnd() string { return msgs.text(textReviewEnd) }
 // in the language the app shows under cx.
 //
 // At the bottom of a review card's front, for a word: the word is shown in the line it came from.
-func ReviewFlipHint(cx *core.Scope) string { return For(cx).ReviewFlipHint() }
+func ReviewFlipHint(cx *core.Scope) string { return textFor(cx, textReviewFlipHint) }
 
 // ReviewFlipHint is the package's ReviewFlipHint in the language of msgs.
 func (msgs Messages) ReviewFlipHint() string { return msgs.text(textReviewFlipHint) }
@@ -20480,7 +21606,7 @@ func (msgs Messages) ReviewFlipHint() string { return msgs.text(textReviewFlipHi
 // in the language the app shows under cx.
 //
 // At the bottom of a review card's front, for a saved line.
-func ReviewFlipHintLine(cx *core.Scope) string { return For(cx).ReviewFlipHintLine() }
+func ReviewFlipHintLine(cx *core.Scope) string { return textFor(cx, textReviewFlipHintLine) }
 
 // ReviewFlipHintLine is the package's ReviewFlipHintLine in the language of msgs.
 func (msgs Messages) ReviewFlipHintLine() string { return msgs.text(textReviewFlipHintLine) }
@@ -20489,7 +21615,7 @@ func (msgs Messages) ReviewFlipHintLine() string { return msgs.text(textReviewFl
 // in the language the app shows under cx.
 //
 // On the back of a review card for a saved line whose film was not translated and which has no note, where the translation would be.
-func ReviewNoTranslation(cx *core.Scope) string { return For(cx).ReviewNoTranslation() }
+func ReviewNoTranslation(cx *core.Scope) string { return textFor(cx, textReviewNoTranslation) }
 
 // ReviewNoTranslation is the package's ReviewNoTranslation in the language of msgs.
 func (msgs Messages) ReviewNoTranslation() string { return msgs.text(textReviewNoTranslation) }
@@ -20498,7 +21624,7 @@ func (msgs Messages) ReviewNoTranslation() string { return msgs.text(textReviewN
 // in the language the app shows under cx.
 //
 // On the back of a review card for a word that has no meaning and no line translation, where the meaning would be.
-func ReviewNoMeaning(cx *core.Scope) string { return For(cx).ReviewNoMeaning() }
+func ReviewNoMeaning(cx *core.Scope) string { return textFor(cx, textReviewNoMeaning) }
 
 // ReviewNoMeaning is the package's ReviewNoMeaning in the language of msgs.
 func (msgs Messages) ReviewNoMeaning() string { return msgs.text(textReviewNoMeaning) }
@@ -20514,9 +21640,30 @@ func (msgs Messages) ReviewKnown(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ReviewKnown(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ReviewKnown; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "reviewKnown", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ReviewKnown; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "reviewKnown", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ReviewKnown; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20610,9 +21757,30 @@ func (msgs Messages) ReviewProgress(at int, total int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ReviewProgress(at, total))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ReviewProgress; f != nil {
-			return f(at, total)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "reviewProgress", at, total); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ReviewProgress; f != nil {
+					return f(at, total)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "reviewProgress", at, total); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ReviewProgress; f != nil {
+					return f(at, total)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20633,7 +21801,7 @@ func (msgs Messages) ReviewProgress(at int, total int) string {
 // in the language the app shows under cx.
 //
 // Spoken name of a review card's front, which a press turns over to the meaning.
-func ReviewShow(cx *core.Scope) string { return For(cx).ReviewShow() }
+func ReviewShow(cx *core.Scope) string { return textFor(cx, textReviewShow) }
 
 // ReviewShow is the package's ReviewShow in the language of msgs.
 func (msgs Messages) ReviewShow() string { return msgs.text(textReviewShow) }
@@ -20642,7 +21810,7 @@ func (msgs Messages) ReviewShow() string { return msgs.text(textReviewShow) }
 // in the language the app shows under cx.
 //
 // Title of the review page.
-func ReviewTitle(cx *core.Scope) string { return For(cx).ReviewTitle() }
+func ReviewTitle(cx *core.Scope) string { return textFor(cx, textReviewTitle) }
 
 // ReviewTitle is the package's ReviewTitle in the language of msgs.
 func (msgs Messages) ReviewTitle() string { return msgs.text(textReviewTitle) }
@@ -20658,9 +21826,30 @@ func (msgs Messages) RevokedBody(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.RevokedBody(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].RevokedBody; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "revokedBody", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].RevokedBody; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "revokedBody", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].RevokedBody; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20681,7 +21870,7 @@ func (msgs Messages) RevokedBody(name string) string {
 // in the language the app shows under cx.
 //
 // On the page shown once a computer no longer takes this device.
-func RevokedFilmsStay(cx *core.Scope) string { return For(cx).RevokedFilmsStay() }
+func RevokedFilmsStay(cx *core.Scope) string { return textFor(cx, textRevokedFilmsStay) }
 
 // RevokedFilmsStay is the package's RevokedFilmsStay in the language of msgs.
 func (msgs Messages) RevokedFilmsStay() string { return msgs.text(textRevokedFilmsStay) }
@@ -20690,7 +21879,7 @@ func (msgs Messages) RevokedFilmsStay() string { return msgs.text(textRevokedFil
 // in the language the app shows under cx.
 //
 // Button that leaves the page shown once a computer no longer takes this device.
-func RevokedLater(cx *core.Scope) string { return For(cx).RevokedLater() }
+func RevokedLater(cx *core.Scope) string { return textFor(cx, textRevokedLater) }
 
 // RevokedLater is the package's RevokedLater in the language of msgs.
 func (msgs Messages) RevokedLater() string { return msgs.text(textRevokedLater) }
@@ -20706,9 +21895,30 @@ func (msgs Messages) RevokedPending(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.RevokedPending(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].RevokedPending; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "revokedPending", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].RevokedPending; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "revokedPending", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].RevokedPending; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20745,9 +21955,30 @@ func (msgs Messages) RevokedTitle(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.RevokedTitle(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].RevokedTitle; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "revokedTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].RevokedTitle; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "revokedTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].RevokedTitle; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20768,7 +21999,7 @@ func (msgs Messages) RevokedTitle(name string) string {
 // in the language the app shows under cx.
 //
 // Tab of the player's panel: what the film is.
-func PlayerTabInfo(cx *core.Scope) string { return For(cx).PlayerTabInfo() }
+func PlayerTabInfo(cx *core.Scope) string { return textFor(cx, textPlayerTabInfo) }
 
 // PlayerTabInfo is the package's PlayerTabInfo in the language of msgs.
 func (msgs Messages) PlayerTabInfo() string { return msgs.text(textPlayerTabInfo) }
@@ -20777,7 +22008,7 @@ func (msgs Messages) PlayerTabInfo() string { return msgs.text(textPlayerTabInfo
 // in the language the app shows under cx.
 //
 // Tab of the player's panel: the film's lines.
-func PlayerTabLines(cx *core.Scope) string { return For(cx).PlayerTabLines() }
+func PlayerTabLines(cx *core.Scope) string { return textFor(cx, textPlayerTabLines) }
 
 // PlayerTabLines is the package's PlayerTabLines in the language of msgs.
 func (msgs Messages) PlayerTabLines() string { return msgs.text(textPlayerTabLines) }
@@ -20786,7 +22017,7 @@ func (msgs Messages) PlayerTabLines() string { return msgs.text(textPlayerTabLin
 // in the language the app shows under cx.
 //
 // Tab of the player's panel: the lines saved and their notes. Their number shows beside it.
-func PlayerTabNotes(cx *core.Scope) string { return For(cx).PlayerTabNotes() }
+func PlayerTabNotes(cx *core.Scope) string { return textFor(cx, textPlayerTabNotes) }
 
 // PlayerTabNotes is the package's PlayerTabNotes in the language of msgs.
 func (msgs Messages) PlayerTabNotes() string { return msgs.text(textPlayerTabNotes) }
@@ -20795,7 +22026,7 @@ func (msgs Messages) PlayerTabNotes() string { return msgs.text(textPlayerTabNot
 // in the language the app shows under cx.
 //
 // Tab of the player's panel: the film in equal parts.
-func PlayerTabParts(cx *core.Scope) string { return For(cx).PlayerTabParts() }
+func PlayerTabParts(cx *core.Scope) string { return textFor(cx, textPlayerTabParts) }
 
 // PlayerTabParts is the package's PlayerTabParts in the language of msgs.
 func (msgs Messages) PlayerTabParts() string { return msgs.text(textPlayerTabParts) }
@@ -20804,7 +22035,7 @@ func (msgs Messages) PlayerTabParts() string { return msgs.text(textPlayerTabPar
 // in the language the app shows under cx.
 //
 // Toast once a saved line is taken back.
-func PlayerUnsavedToast(cx *core.Scope) string { return For(cx).PlayerUnsavedToast() }
+func PlayerUnsavedToast(cx *core.Scope) string { return textFor(cx, textPlayerUnsavedToast) }
 
 // PlayerUnsavedToast is the package's PlayerUnsavedToast in the language of msgs.
 func (msgs Messages) PlayerUnsavedToast() string { return msgs.text(textPlayerUnsavedToast) }
@@ -20813,7 +22044,7 @@ func (msgs Messages) PlayerUnsavedToast() string { return msgs.text(textPlayerUn
 // in the language the app shows under cx.
 //
 // Heading over the line a word was tapped in, in the word card.
-func PlayerWordInLine(cx *core.Scope) string { return For(cx).PlayerWordInLine() }
+func PlayerWordInLine(cx *core.Scope) string { return textFor(cx, textPlayerWordInLine) }
 
 // PlayerWordInLine is the package's PlayerWordInLine in the language of msgs.
 func (msgs Messages) PlayerWordInLine() string { return msgs.text(textPlayerWordInLine) }
@@ -20831,9 +22062,30 @@ func (msgs Messages) PlayerWordSourceAI(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordSourceAI(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordSourceAI; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordSourceAI", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordSourceAI; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordSourceAI", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordSourceAI; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20854,7 +22106,9 @@ func (msgs Messages) PlayerWordSourceAI(computer string) string {
 // in the language the app shows under cx.
 //
 // Word card, under the meaning: a computer's AI service gave the meaning, from a computer that did not say its name with the answer.
-func PlayerWordSourceAIUnnamed(cx *core.Scope) string { return For(cx).PlayerWordSourceAIUnnamed() }
+func PlayerWordSourceAIUnnamed(cx *core.Scope) string {
+	return textFor(cx, textPlayerWordSourceAIUnnamed)
+}
 
 // PlayerWordSourceAIUnnamed is the package's PlayerWordSourceAIUnnamed in the language of msgs.
 func (msgs Messages) PlayerWordSourceAIUnnamed() string {
@@ -20874,9 +22128,30 @@ func (msgs Messages) PlayerWordSourcePlugin(plugin string, lookup string) string
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordSourcePlugin(plugin, lookup))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordSourcePlugin; f != nil {
-			return f(plugin, lookup)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordSourcePlugin", plugin, lookup); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordSourcePlugin; f != nil {
+					return f(plugin, lookup)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordSourcePlugin", plugin, lookup); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordSourcePlugin; f != nil {
+					return f(plugin, lookup)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20906,9 +22181,30 @@ func (msgs Messages) PlayerWordSourceDict(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordSourceDict(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordSourceDict; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordSourceDict", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordSourceDict; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordSourceDict", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordSourceDict; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20938,9 +22234,30 @@ func (msgs Messages) PlayerWordSourceDictCredit(name string, credit string) stri
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordSourceDictCredit(name, credit))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordSourceDictCredit; f != nil {
-			return f(name, credit)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordSourceDictCredit", name, credit); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordSourceDictCredit; f != nil {
+					return f(name, credit)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordSourceDictCredit", name, credit); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordSourceDictCredit; f != nil {
+					return f(name, credit)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -20961,7 +22278,7 @@ func (msgs Messages) PlayerWordSourceDictCredit(name string, credit string) stri
 // in the language the app shows under cx.
 //
 // Why the app keeps the screen on while films download, where the system lists it.
-func SessionDownloading(cx *core.Scope) string { return For(cx).SessionDownloading() }
+func SessionDownloading(cx *core.Scope) string { return textFor(cx, textSessionDownloading) }
 
 // SessionDownloading is the package's SessionDownloading in the language of msgs.
 func (msgs Messages) SessionDownloading() string { return msgs.text(textSessionDownloading) }
@@ -20970,7 +22287,7 @@ func (msgs Messages) SessionDownloading() string { return msgs.text(textSessionD
 // in the language the app shows under cx.
 //
 // Heading of Settings' section about the app.
-func SettingsAbout(cx *core.Scope) string { return For(cx).SettingsAbout() }
+func SettingsAbout(cx *core.Scope) string { return textFor(cx, textSettingsAbout) }
 
 // SettingsAbout is the package's SettingsAbout in the language of msgs.
 func (msgs Messages) SettingsAbout() string { return msgs.text(textSettingsAbout) }
@@ -20979,7 +22296,7 @@ func (msgs Messages) SettingsAbout() string { return msgs.text(textSettingsAbout
 // in the language the app shows under cx.
 //
 // Row in Settings that picks the app's light or dark look, or the system's; pressed, it steps to the next.
-func SettingsAppearance(cx *core.Scope) string { return For(cx).SettingsAppearance() }
+func SettingsAppearance(cx *core.Scope) string { return textFor(cx, textSettingsAppearance) }
 
 // SettingsAppearance is the package's SettingsAppearance in the language of msgs.
 func (msgs Messages) SettingsAppearance() string { return msgs.text(textSettingsAppearance) }
@@ -20988,7 +22305,7 @@ func (msgs Messages) SettingsAppearance() string { return msgs.text(textSettings
 // in the language the app shows under cx.
 //
 // Value of the Appearance row: the app is always dark.
-func SettingsAppearanceDark(cx *core.Scope) string { return For(cx).SettingsAppearanceDark() }
+func SettingsAppearanceDark(cx *core.Scope) string { return textFor(cx, textSettingsAppearanceDark) }
 
 // SettingsAppearanceDark is the package's SettingsAppearanceDark in the language of msgs.
 func (msgs Messages) SettingsAppearanceDark() string { return msgs.text(textSettingsAppearanceDark) }
@@ -20997,7 +22314,7 @@ func (msgs Messages) SettingsAppearanceDark() string { return msgs.text(textSett
 // in the language the app shows under cx.
 //
 // Value of the Appearance row: the app is always light.
-func SettingsAppearanceLight(cx *core.Scope) string { return For(cx).SettingsAppearanceLight() }
+func SettingsAppearanceLight(cx *core.Scope) string { return textFor(cx, textSettingsAppearanceLight) }
 
 // SettingsAppearanceLight is the package's SettingsAppearanceLight in the language of msgs.
 func (msgs Messages) SettingsAppearanceLight() string { return msgs.text(textSettingsAppearanceLight) }
@@ -21006,7 +22323,9 @@ func (msgs Messages) SettingsAppearanceLight() string { return msgs.text(textSet
 // in the language the app shows under cx.
 //
 // Value of the Appearance row: the app follows the system's light or dark appearance.
-func SettingsAppearanceSystem(cx *core.Scope) string { return For(cx).SettingsAppearanceSystem() }
+func SettingsAppearanceSystem(cx *core.Scope) string {
+	return textFor(cx, textSettingsAppearanceSystem)
+}
 
 // SettingsAppearanceSystem is the package's SettingsAppearanceSystem in the language of msgs.
 func (msgs Messages) SettingsAppearanceSystem() string {
@@ -21017,7 +22336,7 @@ func (msgs Messages) SettingsAppearanceSystem() string {
 // in the language the app shows under cx.
 //
 // Row in Settings, and the title of its page: the computer that downloads, transcribes and translates the links this device sends.
-func SettingsComputer(cx *core.Scope) string { return For(cx).SettingsComputer() }
+func SettingsComputer(cx *core.Scope) string { return textFor(cx, textSettingsComputer) }
 
 // SettingsComputer is the package's SettingsComputer in the language of msgs.
 func (msgs Messages) SettingsComputer() string { return msgs.text(textSettingsComputer) }
@@ -21026,7 +22345,7 @@ func (msgs Messages) SettingsComputer() string { return msgs.text(textSettingsCo
 // in the language the app shows under cx.
 //
 // Under Processing Computer in Settings while it can't be reached.
-func SettingsComputerOffline(cx *core.Scope) string { return For(cx).SettingsComputerOffline() }
+func SettingsComputerOffline(cx *core.Scope) string { return textFor(cx, textSettingsComputerOffline) }
 
 // SettingsComputerOffline is the package's SettingsComputerOffline in the language of msgs.
 func (msgs Messages) SettingsComputerOffline() string { return msgs.text(textSettingsComputerOffline) }
@@ -21035,7 +22354,7 @@ func (msgs Messages) SettingsComputerOffline() string { return msgs.text(textSet
 // in the language the app shows under cx.
 //
 // Under Processing Computer in Settings while it answers.
-func SettingsComputerOnline(cx *core.Scope) string { return For(cx).SettingsComputerOnline() }
+func SettingsComputerOnline(cx *core.Scope) string { return textFor(cx, textSettingsComputerOnline) }
 
 // SettingsComputerOnline is the package's SettingsComputerOnline in the language of msgs.
 func (msgs Messages) SettingsComputerOnline() string { return msgs.text(textSettingsComputerOnline) }
@@ -21044,7 +22363,7 @@ func (msgs Messages) SettingsComputerOnline() string { return msgs.text(textSett
 // in the language the app shows under cx.
 //
 // Heading of Settings' section of the paired computers.
-func SettingsComputers(cx *core.Scope) string { return For(cx).SettingsComputers() }
+func SettingsComputers(cx *core.Scope) string { return textFor(cx, textSettingsComputers) }
 
 // SettingsComputers is the package's SettingsComputers in the language of msgs.
 func (msgs Messages) SettingsComputers() string { return msgs.text(textSettingsComputers) }
@@ -21053,7 +22372,7 @@ func (msgs Messages) SettingsComputers() string { return msgs.text(textSettingsC
 // in the language the app shows under cx.
 //
 // Under a sync conflict of two notes or two meanings: keeps both, one after the other.
-func SettingsConflictBoth(cx *core.Scope) string { return For(cx).SettingsConflictBoth() }
+func SettingsConflictBoth(cx *core.Scope) string { return textFor(cx, textSettingsConflictBoth) }
 
 // SettingsConflictBoth is the package's SettingsConflictBoth in the language of msgs.
 func (msgs Messages) SettingsConflictBoth() string { return msgs.text(textSettingsConflictBoth) }
@@ -21071,9 +22390,30 @@ func (msgs Messages) SettingsConflictDate(when time.Time) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictDate(when))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictDate; f != nil {
-			return f(msgs.hc, when)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictDate", when); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictDate; f != nil {
+					return f(msgs.hc, when)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictDate", when); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictDate; f != nil {
+					return f(msgs.hc, when)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21094,7 +22434,7 @@ func (msgs Messages) SettingsConflictDate(when time.Time) string {
 // in the language the app shows under cx.
 //
 // Badge of a sync conflict over a word's meaning.
-func SettingsConflictMeaning(cx *core.Scope) string { return For(cx).SettingsConflictMeaning() }
+func SettingsConflictMeaning(cx *core.Scope) string { return textFor(cx, textSettingsConflictMeaning) }
 
 // SettingsConflictMeaning is the package's SettingsConflictMeaning in the language of msgs.
 func (msgs Messages) SettingsConflictMeaning() string { return msgs.text(textSettingsConflictMeaning) }
@@ -21103,7 +22443,7 @@ func (msgs Messages) SettingsConflictMeaning() string { return msgs.text(textSet
 // in the language the app shows under cx.
 //
 // Badge of a sync conflict over a note.
-func SettingsConflictNote(cx *core.Scope) string { return For(cx).SettingsConflictNote() }
+func SettingsConflictNote(cx *core.Scope) string { return textFor(cx, textSettingsConflictNote) }
 
 // SettingsConflictNote is the package's SettingsConflictNote in the language of msgs.
 func (msgs Messages) SettingsConflictNote() string { return msgs.text(textSettingsConflictNote) }
@@ -21112,7 +22452,9 @@ func (msgs Messages) SettingsConflictNote() string { return msgs.text(textSettin
 // in the language the app shows under cx.
 //
 // Badge of a sync conflict over a line's original text, as corrected.
-func SettingsConflictOriginal(cx *core.Scope) string { return For(cx).SettingsConflictOriginal() }
+func SettingsConflictOriginal(cx *core.Scope) string {
+	return textFor(cx, textSettingsConflictOriginal)
+}
 
 // SettingsConflictOriginal is the package's SettingsConflictOriginal in the language of msgs.
 func (msgs Messages) SettingsConflictOriginal() string {
@@ -21123,7 +22465,9 @@ func (msgs Messages) SettingsConflictOriginal() string {
 // in the language the app shows under cx.
 //
 // Where a version of a sync conflict was made, when the computer does not name the device.
-func SettingsConflictOtherDevice(cx *core.Scope) string { return For(cx).SettingsConflictOtherDevice() }
+func SettingsConflictOtherDevice(cx *core.Scope) string {
+	return textFor(cx, textSettingsConflictOtherDevice)
+}
 
 // SettingsConflictOtherDevice is the package's SettingsConflictOtherDevice in the language of msgs.
 func (msgs Messages) SettingsConflictOtherDevice() string {
@@ -21143,9 +22487,30 @@ func (msgs Messages) SettingsConflictReadOnly(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictReadOnly(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictReadOnly; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictReadOnly", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictReadOnly; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictReadOnly", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictReadOnly; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21166,7 +22531,9 @@ func (msgs Messages) SettingsConflictReadOnly(computer string) string {
 // in the language the app shows under cx.
 //
 // Where a version of a sync conflict was made: on this phone.
-func SettingsConflictThisPhone(cx *core.Scope) string { return For(cx).SettingsConflictThisPhone() }
+func SettingsConflictThisPhone(cx *core.Scope) string {
+	return textFor(cx, textSettingsConflictThisPhone)
+}
 
 // SettingsConflictThisPhone is the package's SettingsConflictThisPhone in the language of msgs.
 func (msgs Messages) SettingsConflictThisPhone() string {
@@ -21177,7 +22544,9 @@ func (msgs Messages) SettingsConflictThisPhone() string {
 // in the language the app shows under cx.
 //
 // Where a version of a sync conflict was made: on this tablet.
-func SettingsConflictThisTablet(cx *core.Scope) string { return For(cx).SettingsConflictThisTablet() }
+func SettingsConflictThisTablet(cx *core.Scope) string {
+	return textFor(cx, textSettingsConflictThisTablet)
+}
 
 // SettingsConflictThisTablet is the package's SettingsConflictThisTablet in the language of msgs.
 func (msgs Messages) SettingsConflictThisTablet() string {
@@ -21197,9 +22566,30 @@ func (msgs Messages) SettingsConflictToday(when time.Time) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictToday(when))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictToday; f != nil {
-			return f(msgs.hc, when)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictToday", when); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictToday; f != nil {
+					return f(msgs.hc, when)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictToday", when); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictToday; f != nil {
+					return f(msgs.hc, when)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21220,7 +22610,9 @@ func (msgs Messages) SettingsConflictToday(when time.Time) string {
 // in the language the app shows under cx.
 //
 // Badge of a sync conflict over a line's translation.
-func SettingsConflictTranslation(cx *core.Scope) string { return For(cx).SettingsConflictTranslation() }
+func SettingsConflictTranslation(cx *core.Scope) string {
+	return textFor(cx, textSettingsConflictTranslation)
+}
 
 // SettingsConflictTranslation is the package's SettingsConflictTranslation in the language of msgs.
 func (msgs Messages) SettingsConflictTranslation() string {
@@ -21240,9 +22632,30 @@ func (msgs Messages) SettingsConflictUnpaired(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictUnpaired(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictUnpaired; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictUnpaired", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictUnpaired; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictUnpaired", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictUnpaired; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21272,9 +22685,30 @@ func (msgs Messages) SettingsConflictUnreachable(computer string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictUnreachable(computer))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictUnreachable; f != nil {
-			return f(computer)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictUnreachable", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictUnreachable; f != nil {
+					return f(computer)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictUnreachable", computer); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictUnreachable; f != nil {
+					return f(computer)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21295,7 +22729,7 @@ func (msgs Messages) SettingsConflictUnreachable(computer string) string {
 // in the language the app shows under cx.
 //
 // Beside a version of a sync conflict: keeps it on every device.
-func SettingsConflictUse(cx *core.Scope) string { return For(cx).SettingsConflictUse() }
+func SettingsConflictUse(cx *core.Scope) string { return textFor(cx, textSettingsConflictUse) }
 
 // SettingsConflictUse is the package's SettingsConflictUse in the language of msgs.
 func (msgs Messages) SettingsConflictUse() string { return msgs.text(textSettingsConflictUse) }
@@ -21313,9 +22747,30 @@ func (msgs Messages) SettingsConflictUseLabel(device string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictUseLabel(device))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictUseLabel; f != nil {
-			return f(device)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictUseLabel", device); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictUseLabel; f != nil {
+					return f(device)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictUseLabel", device); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictUseLabel; f != nil {
+					return f(device)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21345,9 +22800,30 @@ func (msgs Messages) SettingsConflictWord(word string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictWord(word))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictWord; f != nil {
-			return f(word)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictWord", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictWord; f != nil {
+					return f(word)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictWord", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictWord; f != nil {
+					return f(word)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21377,9 +22853,30 @@ func (msgs Messages) SettingsConflictYesterday(when time.Time) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictYesterday(when))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictYesterday; f != nil {
-			return f(msgs.hc, when)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictYesterday", when); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictYesterday; f != nil {
+					return f(msgs.hc, when)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictYesterday", when); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictYesterday; f != nil {
+					return f(msgs.hc, when)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21400,7 +22897,7 @@ func (msgs Messages) SettingsConflictYesterday(when time.Time) string {
 // in the language the app shows under cx.
 //
 // Row in Settings, and the title of its page, listing what two devices changed apart, to pick the version to keep.
-func SettingsConflicts(cx *core.Scope) string { return For(cx).SettingsConflicts() }
+func SettingsConflicts(cx *core.Scope) string { return textFor(cx, textSettingsConflicts) }
 
 // SettingsConflicts is the package's SettingsConflicts in the language of msgs.
 func (msgs Messages) SettingsConflicts() string { return msgs.text(textSettingsConflicts) }
@@ -21418,9 +22915,30 @@ func (msgs Messages) SettingsConflictsCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsConflictsCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsConflictsCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsConflictsCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsConflictsCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsConflictsCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsConflictsCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21450,7 +22968,7 @@ func (msgs Messages) SettingsConflictsCount(count int) string {
 // in the language the app shows under cx.
 //
 // Under Sync Conflicts in Settings while some are open.
-func SettingsConflictsDetail(cx *core.Scope) string { return For(cx).SettingsConflictsDetail() }
+func SettingsConflictsDetail(cx *core.Scope) string { return textFor(cx, textSettingsConflictsDetail) }
 
 // SettingsConflictsDetail is the package's SettingsConflictsDetail in the language of msgs.
 func (msgs Messages) SettingsConflictsDetail() string { return msgs.text(textSettingsConflictsDetail) }
@@ -21459,7 +22977,7 @@ func (msgs Messages) SettingsConflictsDetail() string { return msgs.text(textSet
 // in the language the app shows under cx.
 //
 // The Sync Conflicts page when none is open.
-func SettingsConflictsDone(cx *core.Scope) string { return For(cx).SettingsConflictsDone() }
+func SettingsConflictsDone(cx *core.Scope) string { return textFor(cx, textSettingsConflictsDone) }
 
 // SettingsConflictsDone is the package's SettingsConflictsDone in the language of msgs.
 func (msgs Messages) SettingsConflictsDone() string { return msgs.text(textSettingsConflictsDone) }
@@ -21468,7 +22986,9 @@ func (msgs Messages) SettingsConflictsDone() string { return msgs.text(textSetti
 // in the language the app shows under cx.
 //
 // Under No Conflicts Left.
-func SettingsConflictsDoneDetail(cx *core.Scope) string { return For(cx).SettingsConflictsDoneDetail() }
+func SettingsConflictsDoneDetail(cx *core.Scope) string {
+	return textFor(cx, textSettingsConflictsDoneDetail)
+}
 
 // SettingsConflictsDoneDetail is the package's SettingsConflictsDoneDetail in the language of msgs.
 func (msgs Messages) SettingsConflictsDoneDetail() string {
@@ -21479,7 +22999,7 @@ func (msgs Messages) SettingsConflictsDoneDetail() string {
 // in the language the app shows under cx.
 //
 // At the top of the Sync Conflicts page.
-func SettingsConflictsNote(cx *core.Scope) string { return For(cx).SettingsConflictsNote() }
+func SettingsConflictsNote(cx *core.Scope) string { return textFor(cx, textSettingsConflictsNote) }
 
 // SettingsConflictsNote is the package's SettingsConflictsNote in the language of msgs.
 func (msgs Messages) SettingsConflictsNote() string { return msgs.text(textSettingsConflictsNote) }
@@ -21488,7 +23008,7 @@ func (msgs Messages) SettingsConflictsNote() string { return msgs.text(textSetti
 // in the language the app shows under cx.
 //
 // Row in Settings, and the title of its page, that picks the daily goal of minutes of films.
-func SettingsGoal(cx *core.Scope) string { return For(cx).SettingsGoal() }
+func SettingsGoal(cx *core.Scope) string { return textFor(cx, textSettingsGoal) }
 
 // SettingsGoal is the package's SettingsGoal in the language of msgs.
 func (msgs Messages) SettingsGoal() string { return msgs.text(textSettingsGoal) }
@@ -21504,9 +23024,30 @@ func (msgs Messages) SettingsGoalValue(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsGoalValue(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsGoalValue; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsGoalValue", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsGoalValue; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsGoalValue", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsGoalValue; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21527,7 +23068,7 @@ func (msgs Messages) SettingsGoalValue(count int) string {
 // in the language the app shows under cx.
 //
 // Row in Settings that shows the introduction again.
-func SettingsIntroduction(cx *core.Scope) string { return For(cx).SettingsIntroduction() }
+func SettingsIntroduction(cx *core.Scope) string { return textFor(cx, textSettingsIntroduction) }
 
 // SettingsIntroduction is the package's SettingsIntroduction in the language of msgs.
 func (msgs Messages) SettingsIntroduction() string { return msgs.text(textSettingsIntroduction) }
@@ -21536,7 +23077,7 @@ func (msgs Messages) SettingsIntroduction() string { return msgs.text(textSettin
 // in the language the app shows under cx.
 //
 // Row in Settings, and the title of its page, that picks the language of the app's interface.
-func SettingsLanguage(cx *core.Scope) string { return For(cx).SettingsLanguage() }
+func SettingsLanguage(cx *core.Scope) string { return textFor(cx, textSettingsLanguage) }
 
 // SettingsLanguage is the package's SettingsLanguage in the language of msgs.
 func (msgs Messages) SettingsLanguage() string { return msgs.text(textSettingsLanguage) }
@@ -21545,7 +23086,7 @@ func (msgs Messages) SettingsLanguage() string { return msgs.text(textSettingsLa
 // in the language the app shows under cx.
 //
 // Value of the Language row, and the first choice on its page: the app follows the system's language.
-func SettingsLanguageSystem(cx *core.Scope) string { return For(cx).SettingsLanguageSystem() }
+func SettingsLanguageSystem(cx *core.Scope) string { return textFor(cx, textSettingsLanguageSystem) }
 
 // SettingsLanguageSystem is the package's SettingsLanguageSystem in the language of msgs.
 func (msgs Messages) SettingsLanguageSystem() string { return msgs.text(textSettingsLanguageSystem) }
@@ -21554,7 +23095,7 @@ func (msgs Messages) SettingsLanguageSystem() string { return msgs.text(textSett
 // in the language the app shows under cx.
 //
 // Centered under the last group of Settings: the app's license. The version is in the About group's Version row.
-func SettingsLicense(cx *core.Scope) string { return For(cx).SettingsLicense() }
+func SettingsLicense(cx *core.Scope) string { return textFor(cx, textSettingsLicense) }
 
 // SettingsLicense is the package's SettingsLicense in the language of msgs.
 func (msgs Messages) SettingsLicense() string { return msgs.text(textSettingsLicense) }
@@ -21563,7 +23104,7 @@ func (msgs Messages) SettingsLicense() string { return msgs.text(textSettingsLic
 // in the language the app shows under cx.
 //
 // At the foot of a tablet's sidebar while no computer is paired.
-func SettingsNoComputer(cx *core.Scope) string { return For(cx).SettingsNoComputer() }
+func SettingsNoComputer(cx *core.Scope) string { return textFor(cx, textSettingsNoComputer) }
 
 // SettingsNoComputer is the package's SettingsNoComputer in the language of msgs.
 func (msgs Messages) SettingsNoComputer() string { return msgs.text(textSettingsNoComputer) }
@@ -21572,7 +23113,7 @@ func (msgs Messages) SettingsNoComputer() string { return msgs.text(textSettings
 // in the language the app shows under cx.
 //
 // Row in Settings, and the title of its page, listing the films saved on this device.
-func SettingsOffline(cx *core.Scope) string { return For(cx).SettingsOffline() }
+func SettingsOffline(cx *core.Scope) string { return textFor(cx, textSettingsOffline) }
 
 // SettingsOffline is the package's SettingsOffline in the language of msgs.
 func (msgs Messages) SettingsOffline() string { return msgs.text(textSettingsOffline) }
@@ -21590,9 +23131,30 @@ func (msgs Messages) SettingsOfflineCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsOfflineCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsOfflineCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsOfflineCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsOfflineCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsOfflineCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsOfflineCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21655,9 +23217,30 @@ func (msgs Messages) SettingsOfflineDelete(title string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsOfflineDelete(title))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsOfflineDelete; f != nil {
-			return f(title)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsOfflineDelete", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsOfflineDelete; f != nil {
+					return f(title)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsOfflineDelete", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsOfflineDelete; f != nil {
+					return f(title)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21678,7 +23261,7 @@ func (msgs Messages) SettingsOfflineDelete(title string) string {
 // in the language the app shows under cx.
 //
 // The Offline Films page when no film is saved on this device.
-func SettingsOfflineEmpty(cx *core.Scope) string { return For(cx).SettingsOfflineEmpty() }
+func SettingsOfflineEmpty(cx *core.Scope) string { return textFor(cx, textSettingsOfflineEmpty) }
 
 // SettingsOfflineEmpty is the package's SettingsOfflineEmpty in the language of msgs.
 func (msgs Messages) SettingsOfflineEmpty() string { return msgs.text(textSettingsOfflineEmpty) }
@@ -21696,9 +23279,30 @@ func (msgs Messages) SettingsOfflineFree(size string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsOfflineFree(size))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsOfflineFree; f != nil {
-			return f(size)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsOfflineFree", size); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsOfflineFree; f != nil {
+					return f(size)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsOfflineFree", size); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsOfflineFree; f != nil {
+					return f(size)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21719,7 +23323,7 @@ func (msgs Messages) SettingsOfflineFree(size string) string {
 // in the language the app shows under cx.
 //
 // Heading on the Offline Films page over the films saved on this device.
-func SettingsOfflineSaved(cx *core.Scope) string { return For(cx).SettingsOfflineSaved() }
+func SettingsOfflineSaved(cx *core.Scope) string { return textFor(cx, textSettingsOfflineSaved) }
 
 // SettingsOfflineSaved is the package's SettingsOfflineSaved in the language of msgs.
 func (msgs Messages) SettingsOfflineSaved() string { return msgs.text(textSettingsOfflineSaved) }
@@ -21728,7 +23332,9 @@ func (msgs Messages) SettingsOfflineSaved() string { return msgs.text(textSettin
 // in the language the app shows under cx.
 //
 // Heading on the Offline Films page over the films whose download is under way, paused or stopped, above the films saved on this device.
-func SettingsOfflineUnfinished(cx *core.Scope) string { return For(cx).SettingsOfflineUnfinished() }
+func SettingsOfflineUnfinished(cx *core.Scope) string {
+	return textFor(cx, textSettingsOfflineUnfinished)
+}
 
 // SettingsOfflineUnfinished is the package's SettingsOfflineUnfinished in the language of msgs.
 func (msgs Messages) SettingsOfflineUnfinished() string {
@@ -21739,7 +23345,7 @@ func (msgs Messages) SettingsOfflineUnfinished() string {
 // in the language the app shows under cx.
 //
 // On the Offline Films page, beside how much space the saved films take.
-func SettingsOfflineUse(cx *core.Scope) string { return For(cx).SettingsOfflineUse() }
+func SettingsOfflineUse(cx *core.Scope) string { return textFor(cx, textSettingsOfflineUse) }
 
 // SettingsOfflineUse is the package's SettingsOfflineUse in the language of msgs.
 func (msgs Messages) SettingsOfflineUse() string { return msgs.text(textSettingsOfflineUse) }
@@ -21748,7 +23354,7 @@ func (msgs Messages) SettingsOfflineUse() string { return msgs.text(textSettings
 // in the language the app shows under cx.
 //
 // Row in Settings that opens pairing, while no computer is paired.
-func SettingsPair(cx *core.Scope) string { return For(cx).SettingsPair() }
+func SettingsPair(cx *core.Scope) string { return textFor(cx, textSettingsPair) }
 
 // SettingsPair is the package's SettingsPair in the language of msgs.
 func (msgs Messages) SettingsPair() string { return msgs.text(textSettingsPair) }
@@ -21757,7 +23363,7 @@ func (msgs Messages) SettingsPair() string { return msgs.text(textSettingsPair) 
 // in the language the app shows under cx.
 //
 // Row in Settings that opens pairing with one more computer.
-func SettingsPairAnother(cx *core.Scope) string { return For(cx).SettingsPairAnother() }
+func SettingsPairAnother(cx *core.Scope) string { return textFor(cx, textSettingsPairAnother) }
 
 // SettingsPairAnother is the package's SettingsPairAnother in the language of msgs.
 func (msgs Messages) SettingsPairAnother() string { return msgs.text(textSettingsPairAnother) }
@@ -21775,9 +23381,30 @@ func (msgs Messages) SettingsProfileDetail(name string, target string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsProfileDetail(name, target))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsProfileDetail; f != nil {
-			return f(name, target)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsProfileDetail", name, target); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsProfileDetail; f != nil {
+					return f(name, target)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsProfileDetail", name, target); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsProfileDetail; f != nil {
+					return f(name, target)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21807,9 +23434,30 @@ func (msgs Messages) SettingsProfileUnpaired(target string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsProfileUnpaired(target))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsProfileUnpaired; f != nil {
-			return f(target)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsProfileUnpaired", target); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsProfileUnpaired; f != nil {
+					return f(target)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsProfileUnpaired", target); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsProfileUnpaired; f != nil {
+					return f(target)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21830,7 +23478,7 @@ func (msgs Messages) SettingsProfileUnpaired(target string) string {
 // in the language the app shows under cx.
 //
 // Switch in Settings that reminds the learner to review every evening.
-func SettingsRemind(cx *core.Scope) string { return For(cx).SettingsRemind() }
+func SettingsRemind(cx *core.Scope) string { return textFor(cx, textSettingsRemind) }
 
 // SettingsRemind is the package's SettingsRemind in the language of msgs.
 func (msgs Messages) SettingsRemind() string { return msgs.text(textSettingsRemind) }
@@ -21846,9 +23494,30 @@ func (msgs Messages) SettingsRemindDetail(hour int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsRemindDetail(hour))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsRemindDetail; f != nil {
-			return f(hour)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsRemindDetail", hour); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsRemindDetail; f != nil {
+					return f(hour)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsRemindDetail", hour); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsRemindDetail; f != nil {
+					return f(hour)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -21869,7 +23538,7 @@ func (msgs Messages) SettingsRemindDetail(hour int) string {
 // in the language the app shows under cx.
 //
 // Row of Settings on a tablet, and the title of its page: the shortcuts of a hardware keyboard.
-func SettingsShortcuts(cx *core.Scope) string { return For(cx).SettingsShortcuts() }
+func SettingsShortcuts(cx *core.Scope) string { return textFor(cx, textSettingsShortcuts) }
 
 // SettingsShortcuts is the package's SettingsShortcuts in the language of msgs.
 func (msgs Messages) SettingsShortcuts() string { return msgs.text(textSettingsShortcuts) }
@@ -21878,7 +23547,7 @@ func (msgs Messages) SettingsShortcuts() string { return msgs.text(textSettingsS
 // in the language the app shows under cx.
 //
 // Over the list of keyboard shortcuts.
-func SettingsShortcutsNote(cx *core.Scope) string { return For(cx).SettingsShortcutsNote() }
+func SettingsShortcutsNote(cx *core.Scope) string { return textFor(cx, textSettingsShortcutsNote) }
 
 // SettingsShortcutsNote is the package's SettingsShortcutsNote in the language of msgs.
 func (msgs Messages) SettingsShortcutsNote() string { return msgs.text(textSettingsShortcutsNote) }
@@ -21887,7 +23556,9 @@ func (msgs Messages) SettingsShortcutsNote() string { return msgs.text(textSetti
 // in the language the app shows under cx.
 //
 // Over the list of keyboard shortcuts on an iPad, which lists those that work where you are while ⌘ is held.
-func SettingsShortcutsNoteHold(cx *core.Scope) string { return For(cx).SettingsShortcutsNoteHold() }
+func SettingsShortcutsNoteHold(cx *core.Scope) string {
+	return textFor(cx, textSettingsShortcutsNoteHold)
+}
 
 // SettingsShortcutsNoteHold is the package's SettingsShortcutsNoteHold in the language of msgs.
 func (msgs Messages) SettingsShortcutsNoteHold() string {
@@ -21898,7 +23569,7 @@ func (msgs Messages) SettingsShortcutsNoteHold() string {
 // in the language the app shows under cx.
 //
 // At the end of the Keyboard Shortcuts row: what they are for.
-func SettingsShortcutsValue(cx *core.Scope) string { return For(cx).SettingsShortcutsValue() }
+func SettingsShortcutsValue(cx *core.Scope) string { return textFor(cx, textSettingsShortcutsValue) }
 
 // SettingsShortcutsValue is the package's SettingsShortcutsValue in the language of msgs.
 func (msgs Messages) SettingsShortcutsValue() string { return msgs.text(textSettingsShortcutsValue) }
@@ -21907,7 +23578,7 @@ func (msgs Messages) SettingsShortcutsValue() string { return msgs.text(textSett
 // in the language the app shows under cx.
 //
 // Row in Settings that opens Kando's source code on GitHub.
-func SettingsSource(cx *core.Scope) string { return For(cx).SettingsSource() }
+func SettingsSource(cx *core.Scope) string { return textFor(cx, textSettingsSource) }
 
 // SettingsSource is the package's SettingsSource in the language of msgs.
 func (msgs Messages) SettingsSource() string { return msgs.text(textSettingsSource) }
@@ -21916,7 +23587,7 @@ func (msgs Messages) SettingsSource() string { return msgs.text(textSettingsSour
 // in the language the app shows under cx.
 //
 // Row in Settings, and the title of its page, that sets how the player draws subtitles.
-func SettingsSubtitleStyle(cx *core.Scope) string { return For(cx).SettingsSubtitleStyle() }
+func SettingsSubtitleStyle(cx *core.Scope) string { return textFor(cx, textSettingsSubtitleStyle) }
 
 // SettingsSubtitleStyle is the package's SettingsSubtitleStyle in the language of msgs.
 func (msgs Messages) SettingsSubtitleStyle() string { return msgs.text(textSettingsSubtitleStyle) }
@@ -21925,7 +23596,7 @@ func (msgs Messages) SettingsSubtitleStyle() string { return msgs.text(textSetti
 // in the language the app shows under cx.
 //
 // Heading of Settings' section of the subtitles.
-func SettingsSubtitles(cx *core.Scope) string { return For(cx).SettingsSubtitles() }
+func SettingsSubtitles(cx *core.Scope) string { return textFor(cx, textSettingsSubtitles) }
 
 // SettingsSubtitles is the package's SettingsSubtitles in the language of msgs.
 func (msgs Messages) SettingsSubtitles() string { return msgs.text(textSettingsSubtitles) }
@@ -21934,7 +23605,7 @@ func (msgs Messages) SettingsSubtitles() string { return msgs.text(textSettingsS
 // in the language the app shows under cx.
 //
 // Heading of Settings' section of what syncs between this device and the computers.
-func SettingsSync(cx *core.Scope) string { return For(cx).SettingsSync() }
+func SettingsSync(cx *core.Scope) string { return textFor(cx, textSettingsSync) }
 
 // SettingsSync is the package's SettingsSync in the language of msgs.
 func (msgs Messages) SettingsSync() string { return msgs.text(textSettingsSync) }
@@ -21943,7 +23614,7 @@ func (msgs Messages) SettingsSync() string { return msgs.text(textSettingsSync) 
 // in the language the app shows under cx.
 //
 // Row in Settings, and the title of its page, that picks the language subtitles are translated into.
-func SettingsTarget(cx *core.Scope) string { return For(cx).SettingsTarget() }
+func SettingsTarget(cx *core.Scope) string { return textFor(cx, textSettingsTarget) }
 
 // SettingsTarget is the package's SettingsTarget in the language of msgs.
 func (msgs Messages) SettingsTarget() string { return msgs.text(textSettingsTarget) }
@@ -21952,7 +23623,7 @@ func (msgs Messages) SettingsTarget() string { return msgs.text(textSettingsTarg
 // in the language the app shows under cx.
 //
 // Under the languages subtitles can be translated into.
-func SettingsTargetNote(cx *core.Scope) string { return For(cx).SettingsTargetNote() }
+func SettingsTargetNote(cx *core.Scope) string { return textFor(cx, textSettingsTargetNote) }
 
 // SettingsTargetNote is the package's SettingsTargetNote in the language of msgs.
 func (msgs Messages) SettingsTargetNote() string { return msgs.text(textSettingsTargetNote) }
@@ -21961,7 +23632,7 @@ func (msgs Messages) SettingsTargetNote() string { return msgs.text(textSettings
 // in the language the app shows under cx.
 //
 // Heading of Settings' section of what is set on this phone or tablet alone.
-func SettingsThisDevice(cx *core.Scope) string { return For(cx).SettingsThisDevice() }
+func SettingsThisDevice(cx *core.Scope) string { return textFor(cx, textSettingsThisDevice) }
 
 // SettingsThisDevice is the package's SettingsThisDevice in the language of msgs.
 func (msgs Messages) SettingsThisDevice() string { return msgs.text(textSettingsThisDevice) }
@@ -21970,7 +23641,7 @@ func (msgs Messages) SettingsThisDevice() string { return msgs.text(textSettings
 // in the language the app shows under cx.
 //
 // Heading of Settings' section of what is set on this phone alone, on an Android phone.
-func SettingsThisPhone(cx *core.Scope) string { return For(cx).SettingsThisPhone() }
+func SettingsThisPhone(cx *core.Scope) string { return textFor(cx, textSettingsThisPhone) }
 
 // SettingsThisPhone is the package's SettingsThisPhone in the language of msgs.
 func (msgs Messages) SettingsThisPhone() string { return msgs.text(textSettingsThisPhone) }
@@ -21979,7 +23650,7 @@ func (msgs Messages) SettingsThisPhone() string { return msgs.text(textSettingsT
 // in the language the app shows under cx.
 //
 // Heading of Settings' section of what is set on this tablet alone, on an Android tablet.
-func SettingsThisTablet(cx *core.Scope) string { return For(cx).SettingsThisTablet() }
+func SettingsThisTablet(cx *core.Scope) string { return textFor(cx, textSettingsThisTablet) }
 
 // SettingsThisTablet is the package's SettingsThisTablet in the language of msgs.
 func (msgs Messages) SettingsThisTablet() string { return msgs.text(textSettingsThisTablet) }
@@ -21988,7 +23659,7 @@ func (msgs Messages) SettingsThisTablet() string { return msgs.text(textSettings
 // in the language the app shows under cx.
 //
 // The one or two characters on the Language row's colored tile in Settings, standing for language: Aa in English, 语 in Simplified Chinese.
-func SettingsTileLanguage(cx *core.Scope) string { return For(cx).SettingsTileLanguage() }
+func SettingsTileLanguage(cx *core.Scope) string { return textFor(cx, textSettingsTileLanguage) }
 
 // SettingsTileLanguage is the package's SettingsTileLanguage in the language of msgs.
 func (msgs Messages) SettingsTileLanguage() string { return msgs.text(textSettingsTileLanguage) }
@@ -21997,7 +23668,7 @@ func (msgs Messages) SettingsTileLanguage() string { return msgs.text(textSettin
 // in the language the app shows under cx.
 //
 // The one character on the Translate Into row's colored tile in Settings, standing for writing: A in English, 文 in Chinese.
-func SettingsTileTarget(cx *core.Scope) string { return For(cx).SettingsTileTarget() }
+func SettingsTileTarget(cx *core.Scope) string { return textFor(cx, textSettingsTileTarget) }
 
 // SettingsTileTarget is the package's SettingsTileTarget in the language of msgs.
 func (msgs Messages) SettingsTileTarget() string { return msgs.text(textSettingsTileTarget) }
@@ -22006,7 +23677,7 @@ func (msgs Messages) SettingsTileTarget() string { return msgs.text(textSettings
 // in the language the app shows under cx.
 //
 // Tab and title of Settings.
-func SettingsTitle(cx *core.Scope) string { return For(cx).SettingsTitle() }
+func SettingsTitle(cx *core.Scope) string { return textFor(cx, textSettingsTitle) }
 
 // SettingsTitle is the package's SettingsTitle in the language of msgs.
 func (msgs Messages) SettingsTitle() string { return msgs.text(textSettingsTitle) }
@@ -22015,7 +23686,7 @@ func (msgs Messages) SettingsTitle() string { return msgs.text(textSettingsTitle
 // in the language the app shows under cx.
 //
 // Row in Settings' About group: the app's version.
-func SettingsVersion(cx *core.Scope) string { return For(cx).SettingsVersion() }
+func SettingsVersion(cx *core.Scope) string { return textFor(cx, textSettingsVersion) }
 
 // SettingsVersion is the package's SettingsVersion in the language of msgs.
 func (msgs Messages) SettingsVersion() string { return msgs.text(textSettingsVersion) }
@@ -22024,7 +23695,7 @@ func (msgs Messages) SettingsVersion() string { return msgs.text(textSettingsVer
 // in the language the app shows under cx.
 //
 // Row of Settings on an iPhone or iPad, and the title of its page: the app's Home Screen and Lock Screen widgets.
-func SettingsWidgets(cx *core.Scope) string { return For(cx).SettingsWidgets() }
+func SettingsWidgets(cx *core.Scope) string { return textFor(cx, textSettingsWidgets) }
 
 // SettingsWidgets is the package's SettingsWidgets in the language of msgs.
 func (msgs Messages) SettingsWidgets() string { return msgs.text(textSettingsWidgets) }
@@ -22040,9 +23711,30 @@ func (msgs Messages) SettingsWidgetsHow(app string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SettingsWidgetsHow(app))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SettingsWidgetsHow; f != nil {
-			return f(app)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "settingsWidgetsHow", app); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SettingsWidgetsHow; f != nil {
+					return f(app)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "settingsWidgetsHow", app); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SettingsWidgetsHow; f != nil {
+					return f(app)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22063,7 +23755,9 @@ func (msgs Messages) SettingsWidgetsHow(app string) string {
 // in the language the app shows under cx.
 //
 // Beside the preview of the Lock Screen widget.
-func SettingsWidgetsLockScreen(cx *core.Scope) string { return For(cx).SettingsWidgetsLockScreen() }
+func SettingsWidgetsLockScreen(cx *core.Scope) string {
+	return textFor(cx, textSettingsWidgetsLockScreen)
+}
 
 // SettingsWidgetsLockScreen is the package's SettingsWidgetsLockScreen in the language of msgs.
 func (msgs Messages) SettingsWidgetsLockScreen() string {
@@ -22074,7 +23768,7 @@ func (msgs Messages) SettingsWidgetsLockScreen() string {
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: the Add sheet.
-func ShortcutsAdd(cx *core.Scope) string { return For(cx).ShortcutsAdd() }
+func ShortcutsAdd(cx *core.Scope) string { return textFor(cx, textShortcutsAdd) }
 
 // ShortcutsAdd is the package's ShortcutsAdd in the language of msgs.
 func (msgs Messages) ShortcutsAdd() string { return msgs.text(textShortcutsAdd) }
@@ -22083,7 +23777,7 @@ func (msgs Messages) ShortcutsAdd() string { return msgs.text(textShortcutsAdd) 
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: have the computer's AI explain the line.
-func ShortcutsExplain(cx *core.Scope) string { return For(cx).ShortcutsExplain() }
+func ShortcutsExplain(cx *core.Scope) string { return textFor(cx, textShortcutsExplain) }
 
 // ShortcutsExplain is the package's ShortcutsExplain in the language of msgs.
 func (msgs Messages) ShortcutsExplain() string { return msgs.text(textShortcutsExplain) }
@@ -22092,7 +23786,7 @@ func (msgs Messages) ShortcutsExplain() string { return msgs.text(textShortcutsE
 // in the language the app shows under cx.
 //
 // iPadOS: the menu of the shortcuts that go to a section, the search and the Add sheet, in the menu bar and the list shown while ⌘ is held.
-func ShortcutsGroupGo(cx *core.Scope) string { return For(cx).ShortcutsGroupGo() }
+func ShortcutsGroupGo(cx *core.Scope) string { return textFor(cx, textShortcutsGroupGo) }
 
 // ShortcutsGroupGo is the package's ShortcutsGroupGo in the language of msgs.
 func (msgs Messages) ShortcutsGroupGo() string { return msgs.text(textShortcutsGroupGo) }
@@ -22101,7 +23795,7 @@ func (msgs Messages) ShortcutsGroupGo() string { return msgs.text(textShortcutsG
 // in the language the app shows under cx.
 //
 // iPadOS: the menu of the player's shortcuts, in the menu bar and the list shown while ⌘ is held.
-func ShortcutsGroupPlayback(cx *core.Scope) string { return For(cx).ShortcutsGroupPlayback() }
+func ShortcutsGroupPlayback(cx *core.Scope) string { return textFor(cx, textShortcutsGroupPlayback) }
 
 // ShortcutsGroupPlayback is the package's ShortcutsGroupPlayback in the language of msgs.
 func (msgs Messages) ShortcutsGroupPlayback() string { return msgs.text(textShortcutsGroupPlayback) }
@@ -22110,7 +23804,7 @@ func (msgs Messages) ShortcutsGroupPlayback() string { return msgs.text(textShor
 // in the language the app shows under cx.
 //
 // Between the names of the sections in the row of the shortcuts that go to them, as Library, Learn, Jobs, Settings.
-func ShortcutsJoin(cx *core.Scope) string { return For(cx).ShortcutsJoin() }
+func ShortcutsJoin(cx *core.Scope) string { return textFor(cx, textShortcutsJoin) }
 
 // ShortcutsJoin is the package's ShortcutsJoin in the language of msgs.
 func (msgs Messages) ShortcutsJoin() string { return msgs.text(textShortcutsJoin) }
@@ -22119,7 +23813,7 @@ func (msgs Messages) ShortcutsJoin() string { return msgs.text(textShortcutsJoin
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: play from the line before or after.
-func ShortcutsLines(cx *core.Scope) string { return For(cx).ShortcutsLines() }
+func ShortcutsLines(cx *core.Scope) string { return textFor(cx, textShortcutsLines) }
 
 // ShortcutsLines is the package's ShortcutsLines in the language of msgs.
 func (msgs Messages) ShortcutsLines() string { return msgs.text(textShortcutsLines) }
@@ -22128,7 +23822,7 @@ func (msgs Messages) ShortcutsLines() string { return msgs.text(textShortcutsLin
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: loop the line, or stop looping.
-func ShortcutsLoop(cx *core.Scope) string { return For(cx).ShortcutsLoop() }
+func ShortcutsLoop(cx *core.Scope) string { return textFor(cx, textShortcutsLoop) }
 
 // ShortcutsLoop is the package's ShortcutsLoop in the language of msgs.
 func (msgs Messages) ShortcutsLoop() string { return msgs.text(textShortcutsLoop) }
@@ -22137,7 +23831,7 @@ func (msgs Messages) ShortcutsLoop() string { return msgs.text(textShortcutsLoop
 // in the language the app shows under cx.
 //
 // iPadOS: a keyboard shortcut in the list shown while ⌘ is held: show the subtitles in the next mode (bilingual, original, translation, hidden).
-func ShortcutsNextMode(cx *core.Scope) string { return For(cx).ShortcutsNextMode() }
+func ShortcutsNextMode(cx *core.Scope) string { return textFor(cx, textShortcutsNextMode) }
 
 // ShortcutsNextMode is the package's ShortcutsNextMode in the language of msgs.
 func (msgs Messages) ShortcutsNextMode() string { return msgs.text(textShortcutsNextMode) }
@@ -22146,7 +23840,7 @@ func (msgs Messages) ShortcutsNextMode() string { return msgs.text(textShortcuts
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: start or hold the film.
-func ShortcutsPlayPause(cx *core.Scope) string { return For(cx).ShortcutsPlayPause() }
+func ShortcutsPlayPause(cx *core.Scope) string { return textFor(cx, textShortcutsPlayPause) }
 
 // ShortcutsPlayPause is the package's ShortcutsPlayPause in the language of msgs.
 func (msgs Messages) ShortcutsPlayPause() string { return msgs.text(textShortcutsPlayPause) }
@@ -22155,7 +23849,7 @@ func (msgs Messages) ShortcutsPlayPause() string { return msgs.text(textShortcut
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: play the line again.
-func ShortcutsReplay(cx *core.Scope) string { return For(cx).ShortcutsReplay() }
+func ShortcutsReplay(cx *core.Scope) string { return textFor(cx, textShortcutsReplay) }
 
 // ShortcutsReplay is the package's ShortcutsReplay in the language of msgs.
 func (msgs Messages) ShortcutsReplay() string { return msgs.text(textShortcutsReplay) }
@@ -22164,7 +23858,7 @@ func (msgs Messages) ShortcutsReplay() string { return msgs.text(textShortcutsRe
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: save the line, or take it back.
-func ShortcutsSave(cx *core.Scope) string { return For(cx).ShortcutsSave() }
+func ShortcutsSave(cx *core.Scope) string { return textFor(cx, textShortcutsSave) }
 
 // ShortcutsSave is the package's ShortcutsSave in the language of msgs.
 func (msgs Messages) ShortcutsSave() string { return msgs.text(textShortcutsSave) }
@@ -22173,7 +23867,7 @@ func (msgs Messages) ShortcutsSave() string { return msgs.text(textShortcutsSave
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: the Library's search.
-func ShortcutsSearch(cx *core.Scope) string { return For(cx).ShortcutsSearch() }
+func ShortcutsSearch(cx *core.Scope) string { return textFor(cx, textShortcutsSearch) }
 
 // ShortcutsSearch is the package's ShortcutsSearch in the language of msgs.
 func (msgs Messages) ShortcutsSearch() string { return msgs.text(textShortcutsSearch) }
@@ -22182,7 +23876,7 @@ func (msgs Messages) ShortcutsSearch() string { return msgs.text(textShortcutsSe
 // in the language the app shows under cx.
 //
 // The space bar, as a keyboard shortcut's key.
-func ShortcutsSpace(cx *core.Scope) string { return For(cx).ShortcutsSpace() }
+func ShortcutsSpace(cx *core.Scope) string { return textFor(cx, textShortcutsSpace) }
 
 // ShortcutsSpace is the package's ShortcutsSpace in the language of msgs.
 func (msgs Messages) ShortcutsSpace() string { return msgs.text(textShortcutsSpace) }
@@ -22191,7 +23885,7 @@ func (msgs Messages) ShortcutsSpace() string { return msgs.text(textShortcutsSpa
 // in the language the app shows under cx.
 //
 // A keyboard shortcut: the next subtitle mode, in this order.
-func ShortcutsSubtitles(cx *core.Scope) string { return For(cx).ShortcutsSubtitles() }
+func ShortcutsSubtitles(cx *core.Scope) string { return textFor(cx, textShortcutsSubtitles) }
 
 // ShortcutsSubtitles is the package's ShortcutsSubtitles in the language of msgs.
 func (msgs Messages) ShortcutsSubtitles() string { return msgs.text(textShortcutsSubtitles) }
@@ -22200,7 +23894,7 @@ func (msgs Messages) ShortcutsSubtitles() string { return msgs.text(textShortcut
 // in the language the app shows under cx.
 //
 // Subtitle position: at the foot of the picture.
-func StyleBottom(cx *core.Scope) string { return For(cx).StyleBottom() }
+func StyleBottom(cx *core.Scope) string { return textFor(cx, textStyleBottom) }
 
 // StyleBottom is the package's StyleBottom in the language of msgs.
 func (msgs Messages) StyleBottom() string { return msgs.text(textStyleBottom) }
@@ -22209,7 +23903,7 @@ func (msgs Messages) StyleBottom() string { return msgs.text(textStyleBottom) }
 // in the language the app shows under cx.
 //
 // Heading of the subtitle colors.
-func StyleColor(cx *core.Scope) string { return For(cx).StyleColor() }
+func StyleColor(cx *core.Scope) string { return textFor(cx, textStyleColor) }
 
 // StyleColor is the package's StyleColor in the language of msgs.
 func (msgs Messages) StyleColor() string { return msgs.text(textStyleColor) }
@@ -22218,7 +23912,7 @@ func (msgs Messages) StyleColor() string { return msgs.text(textStyleColor) }
 // in the language the app shows under cx.
 //
 // A subtitle color.
-func StyleCyan(cx *core.Scope) string { return For(cx).StyleCyan() }
+func StyleCyan(cx *core.Scope) string { return textFor(cx, textStyleCyan) }
 
 // StyleCyan is the package's StyleCyan in the language of msgs.
 func (msgs Messages) StyleCyan() string { return msgs.text(textStyleCyan) }
@@ -22227,7 +23921,7 @@ func (msgs Messages) StyleCyan() string { return msgs.text(textStyleCyan) }
 // in the language the app shows under cx.
 //
 // A subtitle size.
-func StyleHuge(cx *core.Scope) string { return For(cx).StyleHuge() }
+func StyleHuge(cx *core.Scope) string { return textFor(cx, textStyleHuge) }
 
 // StyleHuge is the package's StyleHuge in the language of msgs.
 func (msgs Messages) StyleHuge() string { return msgs.text(textStyleHuge) }
@@ -22236,7 +23930,7 @@ func (msgs Messages) StyleHuge() string { return msgs.text(textStyleHuge) }
 // in the language the app shows under cx.
 //
 // A subtitle size.
-func StyleLarge(cx *core.Scope) string { return For(cx).StyleLarge() }
+func StyleLarge(cx *core.Scope) string { return textFor(cx, textStyleLarge) }
 
 // StyleLarge is the package's StyleLarge in the language of msgs.
 func (msgs Messages) StyleLarge() string { return msgs.text(textStyleLarge) }
@@ -22245,7 +23939,7 @@ func (msgs Messages) StyleLarge() string { return msgs.text(textStyleLarge) }
 // in the language the app shows under cx.
 //
 // Switch in Subtitle Style: show the readings over words and the lines under them that the paired computer computes for a film's original lines.
-func StyleMarks(cx *core.Scope) string { return For(cx).StyleMarks() }
+func StyleMarks(cx *core.Scope) string { return textFor(cx, textStyleMarks) }
 
 // StyleMarks is the package's StyleMarks in the language of msgs.
 func (msgs Messages) StyleMarks() string { return msgs.text(textStyleMarks) }
@@ -22254,7 +23948,7 @@ func (msgs Messages) StyleMarks() string { return msgs.text(textStyleMarks) }
 // in the language the app shows under cx.
 //
 // Detail under the Word Marks switch: which marks show is chosen in the computer's settings.
-func StyleMarksDetail(cx *core.Scope) string { return For(cx).StyleMarksDetail() }
+func StyleMarksDetail(cx *core.Scope) string { return textFor(cx, textStyleMarksDetail) }
 
 // StyleMarksDetail is the package's StyleMarksDetail in the language of msgs.
 func (msgs Messages) StyleMarksDetail() string { return msgs.text(textStyleMarksDetail) }
@@ -22263,7 +23957,7 @@ func (msgs Messages) StyleMarksDetail() string { return msgs.text(textStyleMarks
 // in the language the app shows under cx.
 //
 // A subtitle size.
-func StyleMedium(cx *core.Scope) string { return For(cx).StyleMedium() }
+func StyleMedium(cx *core.Scope) string { return textFor(cx, textStyleMedium) }
 
 // StyleMedium is the package's StyleMedium in the language of msgs.
 func (msgs Messages) StyleMedium() string { return msgs.text(textStyleMedium) }
@@ -22272,7 +23966,7 @@ func (msgs Messages) StyleMedium() string { return msgs.text(textStyleMedium) }
 // in the language the app shows under cx.
 //
 // A subtitle color.
-func StylePink(cx *core.Scope) string { return For(cx).StylePink() }
+func StylePink(cx *core.Scope) string { return textFor(cx, textStylePink) }
 
 // StylePink is the package's StylePink in the language of msgs.
 func (msgs Messages) StylePink() string { return msgs.text(textStylePink) }
@@ -22281,7 +23975,7 @@ func (msgs Messages) StylePink() string { return msgs.text(textStylePink) }
 // in the language the app shows under cx.
 //
 // Heading of where subtitles show on the picture.
-func StylePosition(cx *core.Scope) string { return For(cx).StylePosition() }
+func StylePosition(cx *core.Scope) string { return textFor(cx, textStylePosition) }
 
 // StylePosition is the package's StylePosition in the language of msgs.
 func (msgs Messages) StylePosition() string { return msgs.text(textStylePosition) }
@@ -22290,7 +23984,7 @@ func (msgs Messages) StylePosition() string { return msgs.text(textStylePosition
 // in the language the app shows under cx.
 //
 // Spoken name of the subtitle style's preview.
-func StylePreview(cx *core.Scope) string { return For(cx).StylePreview() }
+func StylePreview(cx *core.Scope) string { return textFor(cx, textStylePreview) }
 
 // StylePreview is the package's StylePreview in the language of msgs.
 func (msgs Messages) StylePreview() string { return msgs.text(textStylePreview) }
@@ -22299,7 +23993,7 @@ func (msgs Messages) StylePreview() string { return msgs.text(textStylePreview) 
 // in the language the app shows under cx.
 //
 // The preview's original line: a line of a film in another language than the interface's.
-func StylePreviewOriginal(cx *core.Scope) string { return For(cx).StylePreviewOriginal() }
+func StylePreviewOriginal(cx *core.Scope) string { return textFor(cx, textStylePreviewOriginal) }
 
 // StylePreviewOriginal is the package's StylePreviewOriginal in the language of msgs.
 func (msgs Messages) StylePreviewOriginal() string { return msgs.text(textStylePreviewOriginal) }
@@ -22308,7 +24002,7 @@ func (msgs Messages) StylePreviewOriginal() string { return msgs.text(textStyleP
 // in the language the app shows under cx.
 //
 // The preview's translated line, in the interface's language.
-func StylePreviewTranslation(cx *core.Scope) string { return For(cx).StylePreviewTranslation() }
+func StylePreviewTranslation(cx *core.Scope) string { return textFor(cx, textStylePreviewTranslation) }
 
 // StylePreviewTranslation is the package's StylePreviewTranslation in the language of msgs.
 func (msgs Messages) StylePreviewTranslation() string { return msgs.text(textStylePreviewTranslation) }
@@ -22317,7 +24011,7 @@ func (msgs Messages) StylePreviewTranslation() string { return msgs.text(textSty
 // in the language the app shows under cx.
 //
 // Heading of the subtitle sizes.
-func StyleSize(cx *core.Scope) string { return For(cx).StyleSize() }
+func StyleSize(cx *core.Scope) string { return textFor(cx, textStyleSize) }
 
 // StyleSize is the package's StyleSize in the language of msgs.
 func (msgs Messages) StyleSize() string { return msgs.text(textStyleSize) }
@@ -22326,7 +24020,7 @@ func (msgs Messages) StyleSize() string { return msgs.text(textStyleSize) }
 // in the language the app shows under cx.
 //
 // Short name of the extra-large subtitle size, on the Subtitle Style page's segmented control.
-func StyleSizeShortHuge(cx *core.Scope) string { return For(cx).StyleSizeShortHuge() }
+func StyleSizeShortHuge(cx *core.Scope) string { return textFor(cx, textStyleSizeShortHuge) }
 
 // StyleSizeShortHuge is the package's StyleSizeShortHuge in the language of msgs.
 func (msgs Messages) StyleSizeShortHuge() string { return msgs.text(textStyleSizeShortHuge) }
@@ -22335,7 +24029,7 @@ func (msgs Messages) StyleSizeShortHuge() string { return msgs.text(textStyleSiz
 // in the language the app shows under cx.
 //
 // Short name of the large subtitle size, on the Subtitle Style page's segmented control.
-func StyleSizeShortLarge(cx *core.Scope) string { return For(cx).StyleSizeShortLarge() }
+func StyleSizeShortLarge(cx *core.Scope) string { return textFor(cx, textStyleSizeShortLarge) }
 
 // StyleSizeShortLarge is the package's StyleSizeShortLarge in the language of msgs.
 func (msgs Messages) StyleSizeShortLarge() string { return msgs.text(textStyleSizeShortLarge) }
@@ -22344,7 +24038,7 @@ func (msgs Messages) StyleSizeShortLarge() string { return msgs.text(textStyleSi
 // in the language the app shows under cx.
 //
 // Short name of the medium subtitle size, on the Subtitle Style page's segmented control.
-func StyleSizeShortMedium(cx *core.Scope) string { return For(cx).StyleSizeShortMedium() }
+func StyleSizeShortMedium(cx *core.Scope) string { return textFor(cx, textStyleSizeShortMedium) }
 
 // StyleSizeShortMedium is the package's StyleSizeShortMedium in the language of msgs.
 func (msgs Messages) StyleSizeShortMedium() string { return msgs.text(textStyleSizeShortMedium) }
@@ -22353,7 +24047,7 @@ func (msgs Messages) StyleSizeShortMedium() string { return msgs.text(textStyleS
 // in the language the app shows under cx.
 //
 // Short name of the small subtitle size, on the Subtitle Style page's segmented control.
-func StyleSizeShortSmall(cx *core.Scope) string { return For(cx).StyleSizeShortSmall() }
+func StyleSizeShortSmall(cx *core.Scope) string { return textFor(cx, textStyleSizeShortSmall) }
 
 // StyleSizeShortSmall is the package's StyleSizeShortSmall in the language of msgs.
 func (msgs Messages) StyleSizeShortSmall() string { return msgs.text(textStyleSizeShortSmall) }
@@ -22362,7 +24056,7 @@ func (msgs Messages) StyleSizeShortSmall() string { return msgs.text(textStyleSi
 // in the language the app shows under cx.
 //
 // A subtitle size.
-func StyleSmall(cx *core.Scope) string { return For(cx).StyleSmall() }
+func StyleSmall(cx *core.Scope) string { return textFor(cx, textStyleSmall) }
 
 // StyleSmall is the package's StyleSmall in the language of msgs.
 func (msgs Messages) StyleSmall() string { return msgs.text(textStyleSmall) }
@@ -22371,7 +24065,7 @@ func (msgs Messages) StyleSmall() string { return msgs.text(textStyleSmall) }
 // in the language the app shows under cx.
 //
 // Subtitle position: at the top of the picture.
-func StyleTop(cx *core.Scope) string { return For(cx).StyleTop() }
+func StyleTop(cx *core.Scope) string { return textFor(cx, textStyleTop) }
 
 // StyleTop is the package's StyleTop in the language of msgs.
 func (msgs Messages) StyleTop() string { return msgs.text(textStyleTop) }
@@ -22380,7 +24074,7 @@ func (msgs Messages) StyleTop() string { return msgs.text(textStyleTop) }
 // in the language the app shows under cx.
 //
 // A subtitle color.
-func StyleWhite(cx *core.Scope) string { return For(cx).StyleWhite() }
+func StyleWhite(cx *core.Scope) string { return textFor(cx, textStyleWhite) }
 
 // StyleWhite is the package's StyleWhite in the language of msgs.
 func (msgs Messages) StyleWhite() string { return msgs.text(textStyleWhite) }
@@ -22389,7 +24083,7 @@ func (msgs Messages) StyleWhite() string { return msgs.text(textStyleWhite) }
 // in the language the app shows under cx.
 //
 // A subtitle color.
-func StyleYellow(cx *core.Scope) string { return For(cx).StyleYellow() }
+func StyleYellow(cx *core.Scope) string { return textFor(cx, textStyleYellow) }
 
 // StyleYellow is the package's StyleYellow in the language of msgs.
 func (msgs Messages) StyleYellow() string { return msgs.text(textStyleYellow) }
@@ -22398,7 +24092,7 @@ func (msgs Messages) StyleYellow() string { return msgs.text(textStyleYellow) }
 // in the language the app shows under cx.
 //
 // Vocabulary while it has no word.
-func VocabEmpty(cx *core.Scope) string { return For(cx).VocabEmpty() }
+func VocabEmpty(cx *core.Scope) string { return textFor(cx, textVocabEmpty) }
 
 // VocabEmpty is the package's VocabEmpty in the language of msgs.
 func (msgs Messages) VocabEmpty() string { return msgs.text(textVocabEmpty) }
@@ -22407,7 +24101,7 @@ func (msgs Messages) VocabEmpty() string { return msgs.text(textVocabEmpty) }
 // in the language the app shows under cx.
 //
 // Message of the alert that removes a word.
-func VocabRemoveMessage(cx *core.Scope) string { return For(cx).VocabRemoveMessage() }
+func VocabRemoveMessage(cx *core.Scope) string { return textFor(cx, textVocabRemoveMessage) }
 
 // VocabRemoveMessage is the package's VocabRemoveMessage in the language of msgs.
 func (msgs Messages) VocabRemoveMessage() string { return msgs.text(textVocabRemoveMessage) }
@@ -22423,9 +24117,30 @@ func (msgs Messages) VocabRemoveTitle(word string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.VocabRemoveTitle(word))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].VocabRemoveTitle; f != nil {
-			return f(word)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "vocabRemoveTitle", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VocabRemoveTitle; f != nil {
+					return f(word)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "vocabRemoveTitle", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VocabRemoveTitle; f != nil {
+					return f(word)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22446,7 +24161,7 @@ func (msgs Messages) VocabRemoveTitle(word string) string {
 // in the language the app shows under cx.
 //
 // Over the film of the Continue widget.
-func WidgetContinue(cx *core.Scope) string { return For(cx).WidgetContinue() }
+func WidgetContinue(cx *core.Scope) string { return textFor(cx, textWidgetContinue) }
 
 // WidgetContinue is the package's WidgetContinue in the language of msgs.
 func (msgs Messages) WidgetContinue() string { return msgs.text(textWidgetContinue) }
@@ -22455,7 +24170,9 @@ func (msgs Messages) WidgetContinue() string { return msgs.text(textWidgetContin
 // in the language the app shows under cx.
 //
 // iOS: the description of the Continue widget in the system's gallery of widgets (nsgo.yaml's widgets).
-func WidgetContinueDescription(cx *core.Scope) string { return For(cx).WidgetContinueDescription() }
+func WidgetContinueDescription(cx *core.Scope) string {
+	return textFor(cx, textWidgetContinueDescription)
+}
 
 // WidgetContinueDescription is the package's WidgetContinueDescription in the language of msgs.
 func (msgs Messages) WidgetContinueDescription() string {
@@ -22466,7 +24183,7 @@ func (msgs Messages) WidgetContinueDescription() string {
 // in the language the app shows under cx.
 //
 // iOS: the name of the Continue widget in the system's gallery of widgets (nsgo.yaml's widgets), after the app's name.
-func WidgetContinueName(cx *core.Scope) string { return For(cx).WidgetContinueName() }
+func WidgetContinueName(cx *core.Scope) string { return textFor(cx, textWidgetContinueName) }
 
 // WidgetContinueName is the package's WidgetContinueName in the language of msgs.
 func (msgs Messages) WidgetContinueName() string { return msgs.text(textWidgetContinueName) }
@@ -22484,9 +24201,30 @@ func (msgs Messages) WidgetContinuePercent(percent int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.WidgetContinuePercent(percent))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].WidgetContinuePercent; f != nil {
-			return f(percent)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "widgetContinuePercent", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].WidgetContinuePercent; f != nil {
+					return f(percent)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "widgetContinuePercent", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].WidgetContinuePercent; f != nil {
+					return f(percent)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22514,9 +24252,30 @@ func (msgs Messages) WidgetDays(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.WidgetDays(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].WidgetDays; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "widgetDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].WidgetDays; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "widgetDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].WidgetDays; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22551,9 +24310,30 @@ func (msgs Messages) WidgetDue(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.WidgetDue(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].WidgetDue; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "widgetDue", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].WidgetDue; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "widgetDue", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].WidgetDue; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22634,7 +24414,7 @@ func (msgs Messages) WidgetDue(count int) string {
 // in the language the app shows under cx.
 //
 // Under the number of the Lock Screen widget: words and lines due for review.
-func WidgetDueShort(cx *core.Scope) string { return For(cx).WidgetDueShort() }
+func WidgetDueShort(cx *core.Scope) string { return textFor(cx, textWidgetDueShort) }
 
 // WidgetDueShort is the package's WidgetDueShort in the language of msgs.
 func (msgs Messages) WidgetDueShort() string { return msgs.text(textWidgetDueShort) }
@@ -22650,9 +24430,30 @@ func (msgs Messages) WidgetFoot(due int, streak int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.WidgetFoot(due, streak))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].WidgetFoot; f != nil {
-			return f(due, streak)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "widgetFoot", due, streak); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].WidgetFoot; f != nil {
+					return f(due, streak)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "widgetFoot", due, streak); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].WidgetFoot; f != nil {
+					return f(due, streak)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22691,7 +24492,7 @@ func (msgs Messages) WidgetFoot(due int, streak int) string {
 // in the language the app shows under cx.
 //
 // The Continue widget while no film was left partway.
-func WidgetNoFilm(cx *core.Scope) string { return For(cx).WidgetNoFilm() }
+func WidgetNoFilm(cx *core.Scope) string { return textFor(cx, textWidgetNoFilm) }
 
 // WidgetNoFilm is the package's WidgetNoFilm in the language of msgs.
 func (msgs Messages) WidgetNoFilm() string { return msgs.text(textWidgetNoFilm) }
@@ -22700,7 +24501,7 @@ func (msgs Messages) WidgetNoFilm() string { return msgs.text(textWidgetNoFilm) 
 // in the language the app shows under cx.
 //
 // Under Nothing to continue in the Continue widget.
-func WidgetNoFilmHint(cx *core.Scope) string { return For(cx).WidgetNoFilmHint() }
+func WidgetNoFilmHint(cx *core.Scope) string { return textFor(cx, textWidgetNoFilmHint) }
 
 // WidgetNoFilmHint is the package's WidgetNoFilmHint in the language of msgs.
 func (msgs Messages) WidgetNoFilmHint() string { return msgs.text(textWidgetNoFilmHint) }
@@ -22709,7 +24510,7 @@ func (msgs Messages) WidgetNoFilmHint() string { return msgs.text(textWidgetNoFi
 // in the language the app shows under cx.
 //
 // Top of the streak widget, beside a flame.
-func WidgetStreak(cx *core.Scope) string { return For(cx).WidgetStreak() }
+func WidgetStreak(cx *core.Scope) string { return textFor(cx, textWidgetStreak) }
 
 // WidgetStreak is the package's WidgetStreak in the language of msgs.
 func (msgs Messages) WidgetStreak() string { return msgs.text(textWidgetStreak) }
@@ -22718,7 +24519,7 @@ func (msgs Messages) WidgetStreak() string { return msgs.text(textWidgetStreak) 
 // in the language the app shows under cx.
 //
 // iOS: the description of the streak widget in the system's gallery of widgets (nsgo.yaml's widgets).
-func WidgetStudyDescription(cx *core.Scope) string { return For(cx).WidgetStudyDescription() }
+func WidgetStudyDescription(cx *core.Scope) string { return textFor(cx, textWidgetStudyDescription) }
 
 // WidgetStudyDescription is the package's WidgetStudyDescription in the language of msgs.
 func (msgs Messages) WidgetStudyDescription() string { return msgs.text(textWidgetStudyDescription) }
@@ -22727,7 +24528,7 @@ func (msgs Messages) WidgetStudyDescription() string { return msgs.text(textWidg
 // in the language the app shows under cx.
 //
 // iOS: the name of the streak widget in the system's gallery of widgets (nsgo.yaml's widgets), after the app's name.
-func WidgetStudyName(cx *core.Scope) string { return For(cx).WidgetStudyName() }
+func WidgetStudyName(cx *core.Scope) string { return textFor(cx, textWidgetStudyName) }
 
 // WidgetStudyName is the package's WidgetStudyName in the language of msgs.
 func (msgs Messages) WidgetStudyName() string { return msgs.text(textWidgetStudyName) }
@@ -22736,7 +24537,7 @@ func (msgs Messages) WidgetStudyName() string { return msgs.text(textWidgetStudy
 // in the language the app shows under cx.
 //
 // Foot of the streak widget while words or lines are due.
-func WidgetTapToReview(cx *core.Scope) string { return For(cx).WidgetTapToReview() }
+func WidgetTapToReview(cx *core.Scope) string { return textFor(cx, textWidgetTapToReview) }
 
 // WidgetTapToReview is the package's WidgetTapToReview in the language of msgs.
 func (msgs Messages) WidgetTapToReview() string { return msgs.text(textWidgetTapToReview) }
@@ -22745,7 +24546,7 @@ func (msgs Messages) WidgetTapToReview() string { return msgs.text(textWidgetTap
 // in the language the app shows under cx.
 //
 // Toast when a word can't go in the vocabulary yet, as the film's library on the computer isn't known.
-func PlayerCannotAddWord(cx *core.Scope) string { return For(cx).PlayerCannotAddWord() }
+func PlayerCannotAddWord(cx *core.Scope) string { return textFor(cx, textPlayerCannotAddWord) }
 
 // PlayerCannotAddWord is the package's PlayerCannotAddWord in the language of msgs.
 func (msgs Messages) PlayerCannotAddWord() string { return msgs.text(textPlayerCannotAddWord) }
@@ -22754,7 +24555,7 @@ func (msgs Messages) PlayerCannotAddWord() string { return msgs.text(textPlayerC
 // in the language the app shows under cx.
 //
 // Spoken name of the mini player, the bar over the tabs while the player is minimized.
-func PlayerMini(cx *core.Scope) string { return For(cx).PlayerMini() }
+func PlayerMini(cx *core.Scope) string { return textFor(cx, textPlayerMini) }
 
 // PlayerMini is the package's PlayerMini in the language of msgs.
 func (msgs Messages) PlayerMini() string { return msgs.text(textPlayerMini) }
@@ -22770,9 +24571,30 @@ func (msgs Messages) PlayerMiniOpen(title string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerMiniOpen(title))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerMiniOpen; f != nil {
-			return f(title)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerMiniOpen", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerMiniOpen; f != nil {
+					return f(title)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerMiniOpen", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerMiniOpen; f != nil {
+					return f(title)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22793,7 +24615,7 @@ func (msgs Messages) PlayerMiniOpen(title string) string {
 // in the language the app shows under cx.
 //
 // Spoken name of the player's button that minimizes it to a bar over the tabs while the film plays on.
-func PlayerMinimize(cx *core.Scope) string { return For(cx).PlayerMinimize() }
+func PlayerMinimize(cx *core.Scope) string { return textFor(cx, textPlayerMinimize) }
 
 // PlayerMinimize is the package's PlayerMinimize in the language of msgs.
 func (msgs Messages) PlayerMinimize() string { return msgs.text(textPlayerMinimize) }
@@ -22802,7 +24624,7 @@ func (msgs Messages) PlayerMinimize() string { return msgs.text(textPlayerMinimi
 // in the language the app shows under cx.
 //
 // Spoken name of the round button over the upright player's picture that shows the video on the whole screen, turned sideways for a wide video.
-func PlayerFullScreen(cx *core.Scope) string { return For(cx).PlayerFullScreen() }
+func PlayerFullScreen(cx *core.Scope) string { return textFor(cx, textPlayerFullScreen) }
 
 // PlayerFullScreen is the package's PlayerFullScreen in the language of msgs.
 func (msgs Messages) PlayerFullScreen() string { return msgs.text(textPlayerFullScreen) }
@@ -22811,7 +24633,7 @@ func (msgs Messages) PlayerFullScreen() string { return msgs.text(textPlayerFull
 // in the language the app shows under cx.
 //
 // Spoken name of the button in the row over the full-screen picture that goes back to the upright player.
-func PlayerExitFullScreen(cx *core.Scope) string { return For(cx).PlayerExitFullScreen() }
+func PlayerExitFullScreen(cx *core.Scope) string { return textFor(cx, textPlayerExitFullScreen) }
 
 // PlayerExitFullScreen is the package's PlayerExitFullScreen in the language of msgs.
 func (msgs Messages) PlayerExitFullScreen() string { return msgs.text(textPlayerExitFullScreen) }
@@ -22820,7 +24642,7 @@ func (msgs Messages) PlayerExitFullScreen() string { return msgs.text(textPlayer
 // in the language the app shows under cx.
 //
 // Spoken name of the button over an upright video that fills a phone's screen: it puts the picture back over the line's card, the controls and the list of lines.
-func PlayerStackedLayout(cx *core.Scope) string { return For(cx).PlayerStackedLayout() }
+func PlayerStackedLayout(cx *core.Scope) string { return textFor(cx, textPlayerStackedLayout) }
 
 // PlayerStackedLayout is the package's PlayerStackedLayout in the language of msgs.
 func (msgs Messages) PlayerStackedLayout() string { return msgs.text(textPlayerStackedLayout) }
@@ -22829,7 +24651,7 @@ func (msgs Messages) PlayerStackedLayout() string { return msgs.text(textPlayerS
 // in the language the app shows under cx.
 //
 // Action offered to assistive technology on the picture of a video filling an upright phone's screen, as a swipe up does: plays the next film of the list it was opened from.
-func PlayerNextFilm(cx *core.Scope) string { return For(cx).PlayerNextFilm() }
+func PlayerNextFilm(cx *core.Scope) string { return textFor(cx, textPlayerNextFilm) }
 
 // PlayerNextFilm is the package's PlayerNextFilm in the language of msgs.
 func (msgs Messages) PlayerNextFilm() string { return msgs.text(textPlayerNextFilm) }
@@ -22838,7 +24660,7 @@ func (msgs Messages) PlayerNextFilm() string { return msgs.text(textPlayerNextFi
 // in the language the app shows under cx.
 //
 // Action offered to assistive technology on the picture of a video filling an upright phone's screen, as a swipe down does: plays the film before it in the list it was opened from.
-func PlayerPrevFilm(cx *core.Scope) string { return For(cx).PlayerPrevFilm() }
+func PlayerPrevFilm(cx *core.Scope) string { return textFor(cx, textPlayerPrevFilm) }
 
 // PlayerPrevFilm is the package's PlayerPrevFilm in the language of msgs.
 func (msgs Messages) PlayerPrevFilm() string { return msgs.text(textPlayerPrevFilm) }
@@ -22847,7 +24669,7 @@ func (msgs Messages) PlayerPrevFilm() string { return msgs.text(textPlayerPrevFi
 // in the language the app shows under cx.
 //
 // Tab of the player's panel: the film's words looked up or in the vocabulary. Their number shows beside it.
-func PlayerTabWords(cx *core.Scope) string { return For(cx).PlayerTabWords() }
+func PlayerTabWords(cx *core.Scope) string { return textFor(cx, textPlayerTabWords) }
 
 // PlayerTabWords is the package's PlayerTabWords in the language of msgs.
 func (msgs Messages) PlayerTabWords() string { return msgs.text(textPlayerTabWords) }
@@ -22856,7 +24678,7 @@ func (msgs Messages) PlayerTabWords() string { return msgs.text(textPlayerTabWor
 // in the language the app shows under cx.
 //
 // Button of the word card that puts the word in the vocabulary.
-func PlayerWordAdd(cx *core.Scope) string { return For(cx).PlayerWordAdd() }
+func PlayerWordAdd(cx *core.Scope) string { return textFor(cx, textPlayerWordAdd) }
 
 // PlayerWordAdd is the package's PlayerWordAdd in the language of msgs.
 func (msgs Messages) PlayerWordAdd() string { return msgs.text(textPlayerWordAdd) }
@@ -22872,9 +24694,30 @@ func (msgs Messages) PlayerWordAddNamed(word string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordAddNamed(word))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordAddNamed; f != nil {
-			return f(word)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordAddNamed", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordAddNamed; f != nil {
+					return f(word)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordAddNamed", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordAddNamed; f != nil {
+					return f(word)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22902,9 +24745,30 @@ func (msgs Messages) PlayerWordAdded(word string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordAdded(word))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordAdded; f != nil {
-			return f(word)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordAdded", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordAdded; f != nil {
+					return f(word)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordAdded", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordAdded; f != nil {
+					return f(word)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22925,7 +24789,7 @@ func (msgs Messages) PlayerWordAdded(word string) string {
 // in the language the app shows under cx.
 //
 // Button of the word card while the word is in the vocabulary; a tap takes it out.
-func PlayerWordInVocabulary(cx *core.Scope) string { return For(cx).PlayerWordInVocabulary() }
+func PlayerWordInVocabulary(cx *core.Scope) string { return textFor(cx, textPlayerWordInVocabulary) }
 
 // PlayerWordInVocabulary is the package's PlayerWordInVocabulary in the language of msgs.
 func (msgs Messages) PlayerWordInVocabulary() string { return msgs.text(textPlayerWordInVocabulary) }
@@ -22943,9 +24807,30 @@ func (msgs Messages) PlayerWordRemoveNamed(word string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordRemoveNamed(word))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordRemoveNamed; f != nil {
-			return f(word)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordRemoveNamed", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordRemoveNamed; f != nil {
+					return f(word)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordRemoveNamed", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordRemoveNamed; f != nil {
+					return f(word)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -22973,9 +24858,30 @@ func (msgs Messages) PlayerWordRemoved(word string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordRemoved(word))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordRemoved; f != nil {
-			return f(word)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordRemoved", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordRemoved; f != nil {
+					return f(word)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordRemoved", word); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordRemoved; f != nil {
+					return f(word)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23003,9 +24909,30 @@ func (msgs Messages) PlayerWordTimes(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerWordTimes(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerWordTimes; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerWordTimes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerWordTimes; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerWordTimes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerWordTimes; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23037,7 +24964,7 @@ func (msgs Messages) PlayerWordTimes(count int) string {
 // in the language the app shows under cx.
 //
 // Words tab while no word of the film was looked up or is in the vocabulary.
-func PlayerWordsEmpty(cx *core.Scope) string { return For(cx).PlayerWordsEmpty() }
+func PlayerWordsEmpty(cx *core.Scope) string { return textFor(cx, textPlayerWordsEmpty) }
 
 // PlayerWordsEmpty is the package's PlayerWordsEmpty in the language of msgs.
 func (msgs Messages) PlayerWordsEmpty() string { return msgs.text(textPlayerWordsEmpty) }
@@ -23046,7 +24973,7 @@ func (msgs Messages) PlayerWordsEmpty() string { return msgs.text(textPlayerWord
 // in the language the app shows under cx.
 //
 // Button at the bottom of the explained line's sheet that opens the sheet fixing the line's translation.
-func PlayerFixOpen(cx *core.Scope) string { return For(cx).PlayerFixOpen() }
+func PlayerFixOpen(cx *core.Scope) string { return textFor(cx, textPlayerFixOpen) }
 
 // PlayerFixOpen is the package's PlayerFixOpen in the language of msgs.
 func (msgs Messages) PlayerFixOpen() string { return msgs.text(textPlayerFixOpen) }
@@ -23055,7 +24982,7 @@ func (msgs Messages) PlayerFixOpen() string { return msgs.text(textPlayerFixOpen
 // in the language the app shows under cx.
 //
 // Title of the sheet where the learner types their own translation of a line.
-func PlayerFixTitle(cx *core.Scope) string { return For(cx).PlayerFixTitle() }
+func PlayerFixTitle(cx *core.Scope) string { return textFor(cx, textPlayerFixTitle) }
 
 // PlayerFixTitle is the package's PlayerFixTitle in the language of msgs.
 func (msgs Messages) PlayerFixTitle() string { return msgs.text(textPlayerFixTitle) }
@@ -23064,7 +24991,7 @@ func (msgs Messages) PlayerFixTitle() string { return msgs.text(textPlayerFixTit
 // in the language the app shows under cx.
 //
 // Button at the top left of the fix sheet that closes it without keeping anything.
-func PlayerFixCancel(cx *core.Scope) string { return For(cx).PlayerFixCancel() }
+func PlayerFixCancel(cx *core.Scope) string { return textFor(cx, textPlayerFixCancel) }
 
 // PlayerFixCancel is the package's PlayerFixCancel in the language of msgs.
 func (msgs Messages) PlayerFixCancel() string { return msgs.text(textPlayerFixCancel) }
@@ -23073,7 +25000,7 @@ func (msgs Messages) PlayerFixCancel() string { return msgs.text(textPlayerFixCa
 // in the language the app shows under cx.
 //
 // Button at the top right of the fix sheet that keeps the learner's translation of the line.
-func PlayerFixSave(cx *core.Scope) string { return For(cx).PlayerFixSave() }
+func PlayerFixSave(cx *core.Scope) string { return textFor(cx, textPlayerFixSave) }
 
 // PlayerFixSave is the package's PlayerFixSave in the language of msgs.
 func (msgs Messages) PlayerFixSave() string { return msgs.text(textPlayerFixSave) }
@@ -23082,7 +25009,7 @@ func (msgs Messages) PlayerFixSave() string { return msgs.text(textPlayerFixSave
 // in the language the app shows under cx.
 //
 // Fix sheet: label over the line as it is spoken.
-func PlayerFixOriginal(cx *core.Scope) string { return For(cx).PlayerFixOriginal() }
+func PlayerFixOriginal(cx *core.Scope) string { return textFor(cx, textPlayerFixOriginal) }
 
 // PlayerFixOriginal is the package's PlayerFixOriginal in the language of msgs.
 func (msgs Messages) PlayerFixOriginal() string { return msgs.text(textPlayerFixOriginal) }
@@ -23091,7 +25018,7 @@ func (msgs Messages) PlayerFixOriginal() string { return msgs.text(textPlayerFix
 // in the language the app shows under cx.
 //
 // Fix sheet: label of the field the learner types their translation of the line in.
-func PlayerFixYours(cx *core.Scope) string { return For(cx).PlayerFixYours() }
+func PlayerFixYours(cx *core.Scope) string { return textFor(cx, textPlayerFixYours) }
 
 // PlayerFixYours is the package's PlayerFixYours in the language of msgs.
 func (msgs Messages) PlayerFixYours() string { return msgs.text(textPlayerFixYours) }
@@ -23100,7 +25027,7 @@ func (msgs Messages) PlayerFixYours() string { return msgs.text(textPlayerFixYou
 // in the language the app shows under cx.
 //
 // Fix sheet: switch that also adds the words the fix changed to the film's glossary on the computer.
-func PlayerFixAddTerm(cx *core.Scope) string { return For(cx).PlayerFixAddTerm() }
+func PlayerFixAddTerm(cx *core.Scope) string { return textFor(cx, textPlayerFixAddTerm) }
 
 // PlayerFixAddTerm is the package's PlayerFixAddTerm in the language of msgs.
 func (msgs Messages) PlayerFixAddTerm() string { return msgs.text(textPlayerFixAddTerm) }
@@ -23109,7 +25036,7 @@ func (msgs Messages) PlayerFixAddTerm() string { return msgs.text(textPlayerFixA
 // in the language the app shows under cx.
 //
 // Fix sheet: line under the switch that adds a term, saying what the term does.
-func PlayerFixAddTermDetail(cx *core.Scope) string { return For(cx).PlayerFixAddTermDetail() }
+func PlayerFixAddTermDetail(cx *core.Scope) string { return textFor(cx, textPlayerFixAddTermDetail) }
 
 // PlayerFixAddTermDetail is the package's PlayerFixAddTermDetail in the language of msgs.
 func (msgs Messages) PlayerFixAddTermDetail() string { return msgs.text(textPlayerFixAddTermDetail) }
@@ -23118,7 +25045,7 @@ func (msgs Messages) PlayerFixAddTermDetail() string { return msgs.text(textPlay
 // in the language the app shows under cx.
 //
 // Fix sheet: label of the field for the term's words as the original line says them.
-func PlayerFixTermSource(cx *core.Scope) string { return For(cx).PlayerFixTermSource() }
+func PlayerFixTermSource(cx *core.Scope) string { return textFor(cx, textPlayerFixTermSource) }
 
 // PlayerFixTermSource is the package's PlayerFixTermSource in the language of msgs.
 func (msgs Messages) PlayerFixTermSource() string { return msgs.text(textPlayerFixTermSource) }
@@ -23127,7 +25054,7 @@ func (msgs Messages) PlayerFixTermSource() string { return msgs.text(textPlayerF
 // in the language the app shows under cx.
 //
 // Placeholder of the field for the term's words as the original line says them.
-func PlayerFixTermSourceHint(cx *core.Scope) string { return For(cx).PlayerFixTermSourceHint() }
+func PlayerFixTermSourceHint(cx *core.Scope) string { return textFor(cx, textPlayerFixTermSourceHint) }
 
 // PlayerFixTermSourceHint is the package's PlayerFixTermSourceHint in the language of msgs.
 func (msgs Messages) PlayerFixTermSourceHint() string { return msgs.text(textPlayerFixTermSourceHint) }
@@ -23136,7 +25063,7 @@ func (msgs Messages) PlayerFixTermSourceHint() string { return msgs.text(textPla
 // in the language the app shows under cx.
 //
 // Fix sheet: label of the field for how the term is to be translated.
-func PlayerFixTermTarget(cx *core.Scope) string { return For(cx).PlayerFixTermTarget() }
+func PlayerFixTermTarget(cx *core.Scope) string { return textFor(cx, textPlayerFixTermTarget) }
 
 // PlayerFixTermTarget is the package's PlayerFixTermTarget in the language of msgs.
 func (msgs Messages) PlayerFixTermTarget() string { return msgs.text(textPlayerFixTermTarget) }
@@ -23145,7 +25072,7 @@ func (msgs Messages) PlayerFixTermTarget() string { return msgs.text(textPlayerF
 // in the language the app shows under cx.
 //
 // Placeholder of the field for how the term is to be translated.
-func PlayerFixTermTargetHint(cx *core.Scope) string { return For(cx).PlayerFixTermTargetHint() }
+func PlayerFixTermTargetHint(cx *core.Scope) string { return textFor(cx, textPlayerFixTermTargetHint) }
 
 // PlayerFixTermTargetHint is the package's PlayerFixTermTargetHint in the language of msgs.
 func (msgs Messages) PlayerFixTermTargetHint() string { return msgs.text(textPlayerFixTermTargetHint) }
@@ -23154,7 +25081,7 @@ func (msgs Messages) PlayerFixTermTargetHint() string { return msgs.text(textPla
 // in the language the app shows under cx.
 //
 // Fix sheet: note at its bottom saying where the fixed translation goes.
-func PlayerFixNote(cx *core.Scope) string { return For(cx).PlayerFixNote() }
+func PlayerFixNote(cx *core.Scope) string { return textFor(cx, textPlayerFixNote) }
 
 // PlayerFixNote is the package's PlayerFixNote in the language of msgs.
 func (msgs Messages) PlayerFixNote() string { return msgs.text(textPlayerFixNote) }
@@ -23163,7 +25090,7 @@ func (msgs Messages) PlayerFixNote() string { return msgs.text(textPlayerFixNote
 // in the language the app shows under cx.
 //
 // Toast after the learner's translation of a line was kept.
-func PlayerFixSaved(cx *core.Scope) string { return For(cx).PlayerFixSaved() }
+func PlayerFixSaved(cx *core.Scope) string { return textFor(cx, textPlayerFixSaved) }
 
 // PlayerFixSaved is the package's PlayerFixSaved in the language of msgs.
 func (msgs Messages) PlayerFixSaved() string { return msgs.text(textPlayerFixSaved) }
@@ -23172,7 +25099,7 @@ func (msgs Messages) PlayerFixSaved() string { return msgs.text(textPlayerFixSav
 // in the language the app shows under cx.
 //
 // Toast after the learner's translation of a line was kept and the term added to the film's glossary on the computer.
-func PlayerFixSavedTerm(cx *core.Scope) string { return For(cx).PlayerFixSavedTerm() }
+func PlayerFixSavedTerm(cx *core.Scope) string { return textFor(cx, textPlayerFixSavedTerm) }
 
 // PlayerFixSavedTerm is the package's PlayerFixSavedTerm in the language of msgs.
 func (msgs Messages) PlayerFixSavedTerm() string { return msgs.text(textPlayerFixSavedTerm) }
@@ -23181,7 +25108,7 @@ func (msgs Messages) PlayerFixSavedTerm() string { return msgs.text(textPlayerFi
 // in the language the app shows under cx.
 //
 // Toast after the learner's translation was kept but the computer could not be reached, or refused, to add the term.
-func PlayerFixTermFailed(cx *core.Scope) string { return For(cx).PlayerFixTermFailed() }
+func PlayerFixTermFailed(cx *core.Scope) string { return textFor(cx, textPlayerFixTermFailed) }
 
 // PlayerFixTermFailed is the package's PlayerFixTermFailed in the language of msgs.
 func (msgs Messages) PlayerFixTermFailed() string { return msgs.text(textPlayerFixTermFailed) }
@@ -23190,7 +25117,7 @@ func (msgs Messages) PlayerFixTermFailed() string { return msgs.text(textPlayerF
 // in the language the app shows under cx.
 //
 // Toast when the learner's translation could not be kept, as the film's library is not known yet.
-func PlayerFixCannot(cx *core.Scope) string { return For(cx).PlayerFixCannot() }
+func PlayerFixCannot(cx *core.Scope) string { return textFor(cx, textPlayerFixCannot) }
 
 // PlayerFixCannot is the package's PlayerFixCannot in the language of msgs.
 func (msgs Messages) PlayerFixCannot() string { return msgs.text(textPlayerFixCannot) }
@@ -23199,7 +25126,7 @@ func (msgs Messages) PlayerFixCannot() string { return msgs.text(textPlayerFixCa
 // in the language the app shows under cx.
 //
 // Heading over the film's terms in the player's Info tab.
-func PlayerTerms(cx *core.Scope) string { return For(cx).PlayerTerms() }
+func PlayerTerms(cx *core.Scope) string { return textFor(cx, textPlayerTerms) }
 
 // PlayerTerms is the package's PlayerTerms in the language of msgs.
 func (msgs Messages) PlayerTerms() string { return msgs.text(textPlayerTerms) }
@@ -23208,7 +25135,7 @@ func (msgs Messages) PlayerTerms() string { return msgs.text(textPlayerTerms) }
 // in the language the app shows under cx.
 //
 // Beside the glossary's heading in the player's Info tab: the terms are changed on the computer.
-func PlayerTermsOnComputer(cx *core.Scope) string { return For(cx).PlayerTermsOnComputer() }
+func PlayerTermsOnComputer(cx *core.Scope) string { return textFor(cx, textPlayerTermsOnComputer) }
 
 // PlayerTermsOnComputer is the package's PlayerTermsOnComputer in the language of msgs.
 func (msgs Messages) PlayerTermsOnComputer() string { return msgs.text(textPlayerTermsOnComputer) }
@@ -23217,7 +25144,7 @@ func (msgs Messages) PlayerTermsOnComputer() string { return msgs.text(textPlaye
 // in the language the app shows under cx.
 //
 // Shown in the player's Info tab in place of the glossary when the film has no terms.
-func PlayerTermsEmpty(cx *core.Scope) string { return For(cx).PlayerTermsEmpty() }
+func PlayerTermsEmpty(cx *core.Scope) string { return textFor(cx, textPlayerTermsEmpty) }
 
 // PlayerTermsEmpty is the package's PlayerTermsEmpty in the language of msgs.
 func (msgs Messages) PlayerTermsEmpty() string { return msgs.text(textPlayerTermsEmpty) }
@@ -23226,7 +25153,7 @@ func (msgs Messages) PlayerTermsEmpty() string { return msgs.text(textPlayerTerm
 // in the language the app shows under cx.
 //
 // Accessible name of the lock beside a term of the glossary the translation must write as it is.
-func PlayerTermLocked(cx *core.Scope) string { return For(cx).PlayerTermLocked() }
+func PlayerTermLocked(cx *core.Scope) string { return textFor(cx, textPlayerTermLocked) }
 
 // PlayerTermLocked is the package's PlayerTermLocked in the language of msgs.
 func (msgs Messages) PlayerTermLocked() string { return msgs.text(textPlayerTermLocked) }
@@ -23235,7 +25162,7 @@ func (msgs Messages) PlayerTermLocked() string { return msgs.text(textPlayerTerm
 // in the language the app shows under cx.
 //
 // Heading of the card over the picture once a film ends and the next of its course, disc, season or playlist plays after it.
-func PlayerNextUp(cx *core.Scope) string { return For(cx).PlayerNextUp() }
+func PlayerNextUp(cx *core.Scope) string { return textFor(cx, textPlayerNextUp) }
 
 // PlayerNextUp is the package's PlayerNextUp in the language of msgs.
 func (msgs Messages) PlayerNextUp() string { return msgs.text(textPlayerNextUp) }
@@ -23251,9 +25178,30 @@ func (msgs Messages) PlayerNextIn(seconds int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PlayerNextIn(seconds))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].PlayerNextIn; f != nil {
-			return f(seconds)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "playerNextIn", seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PlayerNextIn; f != nil {
+					return f(seconds)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "playerNextIn", seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PlayerNextIn; f != nil {
+					return f(seconds)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23284,7 +25232,7 @@ func (msgs Messages) PlayerNextIn(seconds int) string {
 // in the language the app shows under cx.
 //
 // Button of the Up Next card that plays the next film at once.
-func PlayerNextPlay(cx *core.Scope) string { return For(cx).PlayerNextPlay() }
+func PlayerNextPlay(cx *core.Scope) string { return textFor(cx, textPlayerNextPlay) }
 
 // PlayerNextPlay is the package's PlayerNextPlay in the language of msgs.
 func (msgs Messages) PlayerNextPlay() string { return msgs.text(textPlayerNextPlay) }
@@ -23293,7 +25241,7 @@ func (msgs Messages) PlayerNextPlay() string { return msgs.text(textPlayerNextPl
 // in the language the app shows under cx.
 //
 // Button of the Up Next card that puts it away, the film staying at its end.
-func PlayerNextCancel(cx *core.Scope) string { return For(cx).PlayerNextCancel() }
+func PlayerNextCancel(cx *core.Scope) string { return textFor(cx, textPlayerNextCancel) }
 
 // PlayerNextCancel is the package's PlayerNextCancel in the language of msgs.
 func (msgs Messages) PlayerNextCancel() string { return msgs.text(textPlayerNextCancel) }
@@ -23302,7 +25250,7 @@ func (msgs Messages) PlayerNextCancel() string { return msgs.text(textPlayerNext
 // in the language the app shows under cx.
 //
 // Playback setting: once a film ends, the next of its course, disc, season or playlist plays after a short countdown, when the phone keeps it.
-func PlayerAutoNext(cx *core.Scope) string { return For(cx).PlayerAutoNext() }
+func PlayerAutoNext(cx *core.Scope) string { return textFor(cx, textPlayerAutoNext) }
 
 // PlayerAutoNext is the package's PlayerAutoNext in the language of msgs.
 func (msgs Messages) PlayerAutoNext() string { return msgs.text(textPlayerAutoNext) }
@@ -23311,7 +25259,7 @@ func (msgs Messages) PlayerAutoNext() string { return msgs.text(textPlayerAutoNe
 // in the language the app shows under cx.
 //
 // Under the Play Next Automatically switch in the playback settings.
-func PlayerAutoNextNote(cx *core.Scope) string { return For(cx).PlayerAutoNextNote() }
+func PlayerAutoNextNote(cx *core.Scope) string { return textFor(cx, textPlayerAutoNextNote) }
 
 // PlayerAutoNextNote is the package's PlayerAutoNextNote in the language of msgs.
 func (msgs Messages) PlayerAutoNextNote() string { return msgs.text(textPlayerAutoNextNote) }
@@ -23320,7 +25268,7 @@ func (msgs Messages) PlayerAutoNextNote() string { return msgs.text(textPlayerAu
 // in the language the app shows under cx.
 //
 // Playback setting, and the pill over the picture while it is on: once a film ends it plays again from its start, in place of the next film.
-func PlayerRepeat(cx *core.Scope) string { return For(cx).PlayerRepeat() }
+func PlayerRepeat(cx *core.Scope) string { return textFor(cx, textPlayerRepeat) }
 
 // PlayerRepeat is the package's PlayerRepeat in the language of msgs.
 func (msgs Messages) PlayerRepeat() string { return msgs.text(textPlayerRepeat) }
@@ -23329,7 +25277,7 @@ func (msgs Messages) PlayerRepeat() string { return msgs.text(textPlayerRepeat) 
 // in the language the app shows under cx.
 //
 // Under the Repeat Film switch in the playback settings.
-func PlayerRepeatNote(cx *core.Scope) string { return For(cx).PlayerRepeatNote() }
+func PlayerRepeatNote(cx *core.Scope) string { return textFor(cx, textPlayerRepeatNote) }
 
 // PlayerRepeatNote is the package's PlayerRepeatNote in the language of msgs.
 func (msgs Messages) PlayerRepeatNote() string { return msgs.text(textPlayerRepeatNote) }
@@ -23338,7 +25286,7 @@ func (msgs Messages) PlayerRepeatNote() string { return msgs.text(textPlayerRepe
 // in the language the app shows under cx.
 //
 // Title of the Settings page, and of its row, that lists the NAS shares and servers the phone reaches itself over SMB, SFTP or WebDAV, without the computer.
-func SourcesTitle(cx *core.Scope) string { return For(cx).SourcesTitle() }
+func SourcesTitle(cx *core.Scope) string { return textFor(cx, textSourcesTitle) }
 
 // SourcesTitle is the package's SourcesTitle in the language of msgs.
 func (msgs Messages) SourcesTitle() string { return msgs.text(textSourcesTitle) }
@@ -23354,9 +25302,30 @@ func (msgs Messages) SourcesCount(count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourcesCount(count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourcesCount; f != nil {
-			return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourcesCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourcesCount; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourcesCount", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourcesCount; f != nil {
+					return f(count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23377,7 +25346,7 @@ func (msgs Messages) SourcesCount(count int) string {
 // in the language the app shows under cx.
 //
 // Row at the end of the NAS & Servers list that opens the form adding one; also the form's title for a new one.
-func SourcesAdd(cx *core.Scope) string { return For(cx).SourcesAdd() }
+func SourcesAdd(cx *core.Scope) string { return textFor(cx, textSourcesAdd) }
 
 // SourcesAdd is the package's SourcesAdd in the language of msgs.
 func (msgs Messages) SourcesAdd() string { return msgs.text(textSourcesAdd) }
@@ -23386,7 +25355,7 @@ func (msgs Messages) SourcesAdd() string { return msgs.text(textSourcesAdd) }
 // in the language the app shows under cx.
 //
 // Footnote under the NAS & Servers list.
-func SourcesNote(cx *core.Scope) string { return For(cx).SourcesNote() }
+func SourcesNote(cx *core.Scope) string { return textFor(cx, textSourcesNote) }
 
 // SourcesNote is the package's SourcesNote in the language of msgs.
 func (msgs Messages) SourcesNote() string { return msgs.text(textSourcesNote) }
@@ -23395,7 +25364,7 @@ func (msgs Messages) SourcesNote() string { return msgs.text(textSourcesNote) }
 // in the language the app shows under cx.
 //
 // Header of the Library's group listing the NAS shares and servers the phone reaches itself.
-func SourcesGroup(cx *core.Scope) string { return For(cx).SourcesGroup() }
+func SourcesGroup(cx *core.Scope) string { return textFor(cx, textSourcesGroup) }
 
 // SourcesGroup is the package's SourcesGroup in the language of msgs.
 func (msgs Messages) SourcesGroup() string { return msgs.text(textSourcesGroup) }
@@ -23404,7 +25373,7 @@ func (msgs Messages) SourcesGroup() string { return msgs.text(textSourcesGroup) 
 // in the language the app shows under cx.
 //
 // Title of the form editing a NAS or server the phone reaches.
-func SourceEditTitle(cx *core.Scope) string { return For(cx).SourceEditTitle() }
+func SourceEditTitle(cx *core.Scope) string { return textFor(cx, textSourceEditTitle) }
 
 // SourceEditTitle is the package's SourceEditTitle in the language of msgs.
 func (msgs Messages) SourceEditTitle() string { return msgs.text(textSourceEditTitle) }
@@ -23422,9 +25391,30 @@ func (msgs Messages) SourceSummary(kind string, place string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceSummary(kind, place))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceSummary; f != nil {
-			return f(kind, place)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceSummary", kind, place); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceSummary; f != nil {
+					return f(kind, place)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceSummary", kind, place); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceSummary; f != nil {
+					return f(kind, place)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23445,7 +25435,7 @@ func (msgs Messages) SourceSummary(kind string, place string) string {
 // in the language the app shows under cx.
 //
 // Name of the kind of source that is a shared folder of a NAS or a Windows computer, reached over SMB. A protocol's name, which most languages keep.
-func SourceKindSMB(cx *core.Scope) string { return For(cx).SourceKindSMB() }
+func SourceKindSMB(cx *core.Scope) string { return textFor(cx, textSourceKindSMB) }
 
 // SourceKindSMB is the package's SourceKindSMB in the language of msgs.
 func (msgs Messages) SourceKindSMB() string { return msgs.text(textSourceKindSMB) }
@@ -23454,7 +25444,7 @@ func (msgs Messages) SourceKindSMB() string { return msgs.text(textSourceKindSMB
 // in the language the app shows under cx.
 //
 // Name of the kind of source that is a folder of a server reached over SSH (SFTP). A protocol's name, which most languages keep.
-func SourceKindSFTP(cx *core.Scope) string { return For(cx).SourceKindSFTP() }
+func SourceKindSFTP(cx *core.Scope) string { return textFor(cx, textSourceKindSFTP) }
 
 // SourceKindSFTP is the package's SourceKindSFTP in the language of msgs.
 func (msgs Messages) SourceKindSFTP() string { return msgs.text(textSourceKindSFTP) }
@@ -23463,7 +25453,7 @@ func (msgs Messages) SourceKindSFTP() string { return msgs.text(textSourceKindSF
 // in the language the app shows under cx.
 //
 // Name of the kind of source that is a folder of a WebDAV server, as many NAS systems and cloud drives offer. A protocol's name, which most languages keep.
-func SourceKindWebDAV(cx *core.Scope) string { return For(cx).SourceKindWebDAV() }
+func SourceKindWebDAV(cx *core.Scope) string { return textFor(cx, textSourceKindWebDAV) }
 
 // SourceKindWebDAV is the package's SourceKindWebDAV in the language of msgs.
 func (msgs Messages) SourceKindWebDAV() string { return msgs.text(textSourceKindWebDAV) }
@@ -23472,7 +25462,7 @@ func (msgs Messages) SourceKindWebDAV() string { return msgs.text(textSourceKind
 // in the language the app shows under cx.
 //
 // Field of the source form choosing SMB, SFTP or WebDAV.
-func SourceKind(cx *core.Scope) string { return For(cx).SourceKind() }
+func SourceKind(cx *core.Scope) string { return textFor(cx, textSourceKind) }
 
 // SourceKind is the package's SourceKind in the language of msgs.
 func (msgs Messages) SourceKind() string { return msgs.text(textSourceKind) }
@@ -23481,7 +25471,7 @@ func (msgs Messages) SourceKind() string { return msgs.text(textSourceKind) }
 // in the language the app shows under cx.
 //
 // Field of the source form: the name it is listed by.
-func SourceName(cx *core.Scope) string { return For(cx).SourceName() }
+func SourceName(cx *core.Scope) string { return textFor(cx, textSourceName) }
 
 // SourceName is the package's SourceName in the language of msgs.
 func (msgs Messages) SourceName() string { return msgs.text(textSourceName) }
@@ -23490,7 +25480,7 @@ func (msgs Messages) SourceName() string { return msgs.text(textSourceName) }
 // in the language the app shows under cx.
 //
 // Placeholder of the source form's Name field: an example name.
-func SourceNamePlaceholder(cx *core.Scope) string { return For(cx).SourceNamePlaceholder() }
+func SourceNamePlaceholder(cx *core.Scope) string { return textFor(cx, textSourceNamePlaceholder) }
 
 // SourceNamePlaceholder is the package's SourceNamePlaceholder in the language of msgs.
 func (msgs Messages) SourceNamePlaceholder() string { return msgs.text(textSourceNamePlaceholder) }
@@ -23499,7 +25489,7 @@ func (msgs Messages) SourceNamePlaceholder() string { return msgs.text(textSourc
 // in the language the app shows under cx.
 //
 // Field of an SMB or SFTP source: the server's name or IP address.
-func SourceHost(cx *core.Scope) string { return For(cx).SourceHost() }
+func SourceHost(cx *core.Scope) string { return textFor(cx, textSourceHost) }
 
 // SourceHost is the package's SourceHost in the language of msgs.
 func (msgs Messages) SourceHost() string { return msgs.text(textSourceHost) }
@@ -23508,7 +25498,7 @@ func (msgs Messages) SourceHost() string { return msgs.text(textSourceHost) }
 // in the language the app shows under cx.
 //
 // Field of an SMB source: the name of the shared folder on the server.
-func SourceShare(cx *core.Scope) string { return For(cx).SourceShare() }
+func SourceShare(cx *core.Scope) string { return textFor(cx, textSourceShare) }
 
 // SourceShare is the package's SourceShare in the language of msgs.
 func (msgs Messages) SourceShare() string { return msgs.text(textSourceShare) }
@@ -23517,7 +25507,7 @@ func (msgs Messages) SourceShare() string { return msgs.text(textSourceShare) }
 // in the language the app shows under cx.
 //
 // Hint under the Share field of an SMB source: left empty, browsing it starts with the server's shares.
-func SourceShareHint(cx *core.Scope) string { return For(cx).SourceShareHint() }
+func SourceShareHint(cx *core.Scope) string { return textFor(cx, textSourceShareHint) }
 
 // SourceShareHint is the package's SourceShareHint in the language of msgs.
 func (msgs Messages) SourceShareHint() string { return msgs.text(textSourceShareHint) }
@@ -23526,7 +25516,7 @@ func (msgs Messages) SourceShareHint() string { return msgs.text(textSourceShare
 // in the language the app shows under cx.
 //
 // Field of a source: the folder on the server browsing starts in.
-func SourceRoot(cx *core.Scope) string { return For(cx).SourceRoot() }
+func SourceRoot(cx *core.Scope) string { return textFor(cx, textSourceRoot) }
 
 // SourceRoot is the package's SourceRoot in the language of msgs.
 func (msgs Messages) SourceRoot() string { return msgs.text(textSourceRoot) }
@@ -23535,7 +25525,7 @@ func (msgs Messages) SourceRoot() string { return msgs.text(textSourceRoot) }
 // in the language the app shows under cx.
 //
 // Hint under the Folder field of an SMB source.
-func SourceRootHintSMB(cx *core.Scope) string { return For(cx).SourceRootHintSMB() }
+func SourceRootHintSMB(cx *core.Scope) string { return textFor(cx, textSourceRootHintSMB) }
 
 // SourceRootHintSMB is the package's SourceRootHintSMB in the language of msgs.
 func (msgs Messages) SourceRootHintSMB() string { return msgs.text(textSourceRootHintSMB) }
@@ -23544,7 +25534,7 @@ func (msgs Messages) SourceRootHintSMB() string { return msgs.text(textSourceRoo
 // in the language the app shows under cx.
 //
 // Hint under the Folder field of an SFTP source.
-func SourceRootHintSFTP(cx *core.Scope) string { return For(cx).SourceRootHintSFTP() }
+func SourceRootHintSFTP(cx *core.Scope) string { return textFor(cx, textSourceRootHintSFTP) }
 
 // SourceRootHintSFTP is the package's SourceRootHintSFTP in the language of msgs.
 func (msgs Messages) SourceRootHintSFTP() string { return msgs.text(textSourceRootHintSFTP) }
@@ -23553,7 +25543,7 @@ func (msgs Messages) SourceRootHintSFTP() string { return msgs.text(textSourceRo
 // in the language the app shows under cx.
 //
 // Hint under the Folder field of a WebDAV source.
-func SourceRootHintWebDAV(cx *core.Scope) string { return For(cx).SourceRootHintWebDAV() }
+func SourceRootHintWebDAV(cx *core.Scope) string { return textFor(cx, textSourceRootHintWebDAV) }
 
 // SourceRootHintWebDAV is the package's SourceRootHintWebDAV in the language of msgs.
 func (msgs Messages) SourceRootHintWebDAV() string { return msgs.text(textSourceRootHintWebDAV) }
@@ -23562,7 +25552,7 @@ func (msgs Messages) SourceRootHintWebDAV() string { return msgs.text(textSource
 // in the language the app shows under cx.
 //
 // Field of a source: the user name to sign in with.
-func SourceUser(cx *core.Scope) string { return For(cx).SourceUser() }
+func SourceUser(cx *core.Scope) string { return textFor(cx, textSourceUser) }
 
 // SourceUser is the package's SourceUser in the language of msgs.
 func (msgs Messages) SourceUser() string { return msgs.text(textSourceUser) }
@@ -23571,7 +25561,7 @@ func (msgs Messages) SourceUser() string { return msgs.text(textSourceUser) }
 // in the language the app shows under cx.
 //
 // Hint under the User field of an SMB source. guest is the literal user name, not translated.
-func SourceUserHintSMB(cx *core.Scope) string { return For(cx).SourceUserHintSMB() }
+func SourceUserHintSMB(cx *core.Scope) string { return textFor(cx, textSourceUserHintSMB) }
 
 // SourceUserHintSMB is the package's SourceUserHintSMB in the language of msgs.
 func (msgs Messages) SourceUserHintSMB() string { return msgs.text(textSourceUserHintSMB) }
@@ -23580,7 +25570,7 @@ func (msgs Messages) SourceUserHintSMB() string { return msgs.text(textSourceUse
 // in the language the app shows under cx.
 //
 // Field of a source: the user's password.
-func SourcePassword(cx *core.Scope) string { return For(cx).SourcePassword() }
+func SourcePassword(cx *core.Scope) string { return textFor(cx, textSourcePassword) }
 
 // SourcePassword is the package's SourcePassword in the language of msgs.
 func (msgs Messages) SourcePassword() string { return msgs.text(textSourcePassword) }
@@ -23589,7 +25579,7 @@ func (msgs Messages) SourcePassword() string { return msgs.text(textSourcePasswo
 // in the language the app shows under cx.
 //
 // Placeholder of a secret field when editing a source whose secret is kept in the phone's secure storage.
-func SourceSecretKept(cx *core.Scope) string { return For(cx).SourceSecretKept() }
+func SourceSecretKept(cx *core.Scope) string { return textFor(cx, textSourceSecretKept) }
 
 // SourceSecretKept is the package's SourceSecretKept in the language of msgs.
 func (msgs Messages) SourceSecretKept() string { return msgs.text(textSourceSecretKept) }
@@ -23598,7 +25588,7 @@ func (msgs Messages) SourceSecretKept() string { return msgs.text(textSourceSecr
 // in the language the app shows under cx.
 //
 // Field of an SFTP source: the PEM text of the user's private key.
-func SourcePrivateKey(cx *core.Scope) string { return For(cx).SourcePrivateKey() }
+func SourcePrivateKey(cx *core.Scope) string { return textFor(cx, textSourcePrivateKey) }
 
 // SourcePrivateKey is the package's SourcePrivateKey in the language of msgs.
 func (msgs Messages) SourcePrivateKey() string { return msgs.text(textSourcePrivateKey) }
@@ -23607,7 +25597,7 @@ func (msgs Messages) SourcePrivateKey() string { return msgs.text(textSourcePriv
 // in the language the app shows under cx.
 //
 // Hint under the Private Key field. PEM is a file format's name, not translated.
-func SourcePrivateKeyHint(cx *core.Scope) string { return For(cx).SourcePrivateKeyHint() }
+func SourcePrivateKeyHint(cx *core.Scope) string { return textFor(cx, textSourcePrivateKeyHint) }
 
 // SourcePrivateKeyHint is the package's SourcePrivateKeyHint in the language of msgs.
 func (msgs Messages) SourcePrivateKeyHint() string { return msgs.text(textSourcePrivateKeyHint) }
@@ -23616,7 +25606,7 @@ func (msgs Messages) SourcePrivateKeyHint() string { return msgs.text(textSource
 // in the language the app shows under cx.
 //
 // Field of an SFTP source: the passphrase of an encrypted private key.
-func SourcePassphrase(cx *core.Scope) string { return For(cx).SourcePassphrase() }
+func SourcePassphrase(cx *core.Scope) string { return textFor(cx, textSourcePassphrase) }
 
 // SourcePassphrase is the package's SourcePassphrase in the language of msgs.
 func (msgs Messages) SourcePassphrase() string { return msgs.text(textSourcePassphrase) }
@@ -23625,7 +25615,7 @@ func (msgs Messages) SourcePassphrase() string { return msgs.text(textSourcePass
 // in the language the app shows under cx.
 //
 // Field of an SMB or SFTP source: the server's port.
-func SourcePort(cx *core.Scope) string { return For(cx).SourcePort() }
+func SourcePort(cx *core.Scope) string { return textFor(cx, textSourcePort) }
 
 // SourcePort is the package's SourcePort in the language of msgs.
 func (msgs Messages) SourcePort() string { return msgs.text(textSourcePort) }
@@ -23641,9 +25631,30 @@ func (msgs Messages) SourcePortHint(port string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourcePortHint(port))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourcePortHint; f != nil {
-			return f(port)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourcePortHint", port); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourcePortHint; f != nil {
+					return f(port)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourcePortHint", port); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourcePortHint; f != nil {
+					return f(port)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23664,7 +25675,7 @@ func (msgs Messages) SourcePortHint(port string) string {
 // in the language the app shows under cx.
 //
 // Field of an SMB source: the Windows domain or workgroup the user signs in to.
-func SourceDomain(cx *core.Scope) string { return For(cx).SourceDomain() }
+func SourceDomain(cx *core.Scope) string { return textFor(cx, textSourceDomain) }
 
 // SourceDomain is the package's SourceDomain in the language of msgs.
 func (msgs Messages) SourceDomain() string { return msgs.text(textSourceDomain) }
@@ -23673,7 +25684,7 @@ func (msgs Messages) SourceDomain() string { return msgs.text(textSourceDomain) 
 // in the language the app shows under cx.
 //
 // Hint under the Domain field of an SMB source. WORKGROUP is the literal default name, not translated.
-func SourceDomainHint(cx *core.Scope) string { return For(cx).SourceDomainHint() }
+func SourceDomainHint(cx *core.Scope) string { return textFor(cx, textSourceDomainHint) }
 
 // SourceDomainHint is the package's SourceDomainHint in the language of msgs.
 func (msgs Messages) SourceDomainHint() string { return msgs.text(textSourceDomainHint) }
@@ -23682,7 +25693,7 @@ func (msgs Messages) SourceDomainHint() string { return msgs.text(textSourceDoma
 // in the language the app shows under cx.
 //
 // Field of a WebDAV source: the server's https:// address.
-func SourceURL(cx *core.Scope) string { return For(cx).SourceURL() }
+func SourceURL(cx *core.Scope) string { return textFor(cx, textSourceURL) }
 
 // SourceURL is the package's SourceURL in the language of msgs.
 func (msgs Messages) SourceURL() string { return msgs.text(textSourceURL) }
@@ -23691,7 +25702,7 @@ func (msgs Messages) SourceURL() string { return msgs.text(textSourceURL) }
 // in the language the app shows under cx.
 //
 // Switch of an SMB source that lets the phone connect without SMB message signing, which it otherwise requires.
-func SourceNoSigning(cx *core.Scope) string { return For(cx).SourceNoSigning() }
+func SourceNoSigning(cx *core.Scope) string { return textFor(cx, textSourceNoSigning) }
 
 // SourceNoSigning is the package's SourceNoSigning in the language of msgs.
 func (msgs Messages) SourceNoSigning() string { return msgs.text(textSourceNoSigning) }
@@ -23700,7 +25711,7 @@ func (msgs Messages) SourceNoSigning() string { return msgs.text(textSourceNoSig
 // in the language the app shows under cx.
 //
 // Hint under the switch This NAS doesn't support signing.
-func SourceNoSigningHint(cx *core.Scope) string { return For(cx).SourceNoSigningHint() }
+func SourceNoSigningHint(cx *core.Scope) string { return textFor(cx, textSourceNoSigningHint) }
 
 // SourceNoSigningHint is the package's SourceNoSigningHint in the language of msgs.
 func (msgs Messages) SourceNoSigningHint() string { return msgs.text(textSourceNoSigningHint) }
@@ -23709,7 +25720,7 @@ func (msgs Messages) SourceNoSigningHint() string { return msgs.text(textSourceN
 // in the language the app shows under cx.
 //
 // Warning in the source form while This NAS doesn't support signing is on.
-func SourceNoSigningRisk(cx *core.Scope) string { return For(cx).SourceNoSigningRisk() }
+func SourceNoSigningRisk(cx *core.Scope) string { return textFor(cx, textSourceNoSigningRisk) }
 
 // SourceNoSigningRisk is the package's SourceNoSigningRisk in the language of msgs.
 func (msgs Messages) SourceNoSigningRisk() string { return msgs.text(textSourceNoSigningRisk) }
@@ -23718,7 +25729,7 @@ func (msgs Messages) SourceNoSigningRisk() string { return msgs.text(textSourceN
 // in the language the app shows under cx.
 //
 // Note in the form of an SMB source: a server pretending to be the NAS could see the sign-in and guess the password offline.
-func SourceSMBWarning(cx *core.Scope) string { return For(cx).SourceSMBWarning() }
+func SourceSMBWarning(cx *core.Scope) string { return textFor(cx, textSourceSMBWarning) }
 
 // SourceSMBWarning is the package's SourceSMBWarning in the language of msgs.
 func (msgs Messages) SourceSMBWarning() string { return msgs.text(textSourceSMBWarning) }
@@ -23727,7 +25738,7 @@ func (msgs Messages) SourceSMBWarning() string { return msgs.text(textSourceSMBW
 // in the language the app shows under cx.
 //
 // Note in the form of a WebDAV source whose address starts with http:// rather than https://.
-func SourcePlainHTTP(cx *core.Scope) string { return For(cx).SourcePlainHTTP() }
+func SourcePlainHTTP(cx *core.Scope) string { return textFor(cx, textSourcePlainHTTP) }
 
 // SourcePlainHTTP is the package's SourcePlainHTTP in the language of msgs.
 func (msgs Messages) SourcePlainHTTP() string { return msgs.text(textSourcePlainHTTP) }
@@ -23736,7 +25747,7 @@ func (msgs Messages) SourcePlainHTTP() string { return msgs.text(textSourcePlain
 // in the language the app shows under cx.
 //
 // Field of an SFTP source showing the fingerprint of the server's key the phone trusts.
-func SourceHostKey(cx *core.Scope) string { return For(cx).SourceHostKey() }
+func SourceHostKey(cx *core.Scope) string { return textFor(cx, textSourceHostKey) }
 
 // SourceHostKey is the package's SourceHostKey in the language of msgs.
 func (msgs Messages) SourceHostKey() string { return msgs.text(textSourceHostKey) }
@@ -23745,7 +25756,7 @@ func (msgs Messages) SourceHostKey() string { return msgs.text(textSourceHostKey
 // in the language the app shows under cx.
 //
 // Field of a WebDAV source showing the fingerprint of the server's certificate the phone trusts, for a server whose certificate the system does not.
-func SourceCertificate(cx *core.Scope) string { return For(cx).SourceCertificate() }
+func SourceCertificate(cx *core.Scope) string { return textFor(cx, textSourceCertificate) }
 
 // SourceCertificate is the package's SourceCertificate in the language of msgs.
 func (msgs Messages) SourceCertificate() string { return msgs.text(textSourceCertificate) }
@@ -23754,7 +25765,7 @@ func (msgs Messages) SourceCertificate() string { return msgs.text(textSourceCer
 // in the language the app shows under cx.
 //
 // Value of the Server Key or Certificate field before any is trusted: the first test asks whether to trust it.
-func SourceTrustedNone(cx *core.Scope) string { return For(cx).SourceTrustedNone() }
+func SourceTrustedNone(cx *core.Scope) string { return textFor(cx, textSourceTrustedNone) }
 
 // SourceTrustedNone is the package's SourceTrustedNone in the language of msgs.
 func (msgs Messages) SourceTrustedNone() string { return msgs.text(textSourceTrustedNone) }
@@ -23763,7 +25774,7 @@ func (msgs Messages) SourceTrustedNone() string { return msgs.text(textSourceTru
 // in the language the app shows under cx.
 //
 // Error in the source form: what keeps it from being tested or saved.
-func SourceNeedsHost(cx *core.Scope) string { return For(cx).SourceNeedsHost() }
+func SourceNeedsHost(cx *core.Scope) string { return textFor(cx, textSourceNeedsHost) }
 
 // SourceNeedsHost is the package's SourceNeedsHost in the language of msgs.
 func (msgs Messages) SourceNeedsHost() string { return msgs.text(textSourceNeedsHost) }
@@ -23772,7 +25783,7 @@ func (msgs Messages) SourceNeedsHost() string { return msgs.text(textSourceNeeds
 // in the language the app shows under cx.
 //
 // Error in the source form: what keeps it from being tested or saved.
-func SourceNeedsPort(cx *core.Scope) string { return For(cx).SourceNeedsPort() }
+func SourceNeedsPort(cx *core.Scope) string { return textFor(cx, textSourceNeedsPort) }
 
 // SourceNeedsPort is the package's SourceNeedsPort in the language of msgs.
 func (msgs Messages) SourceNeedsPort() string { return msgs.text(textSourceNeedsPort) }
@@ -23781,7 +25792,7 @@ func (msgs Messages) SourceNeedsPort() string { return msgs.text(textSourceNeeds
 // in the language the app shows under cx.
 //
 // Error in the source form: what keeps it from being tested or saved.
-func SourceNeedsUser(cx *core.Scope) string { return For(cx).SourceNeedsUser() }
+func SourceNeedsUser(cx *core.Scope) string { return textFor(cx, textSourceNeedsUser) }
 
 // SourceNeedsUser is the package's SourceNeedsUser in the language of msgs.
 func (msgs Messages) SourceNeedsUser() string { return msgs.text(textSourceNeedsUser) }
@@ -23790,7 +25801,7 @@ func (msgs Messages) SourceNeedsUser() string { return msgs.text(textSourceNeeds
 // in the language the app shows under cx.
 //
 // Error in the source form: what keeps it from being tested or saved.
-func SourceNeedsSecret(cx *core.Scope) string { return For(cx).SourceNeedsSecret() }
+func SourceNeedsSecret(cx *core.Scope) string { return textFor(cx, textSourceNeedsSecret) }
 
 // SourceNeedsSecret is the package's SourceNeedsSecret in the language of msgs.
 func (msgs Messages) SourceNeedsSecret() string { return msgs.text(textSourceNeedsSecret) }
@@ -23799,7 +25810,7 @@ func (msgs Messages) SourceNeedsSecret() string { return msgs.text(textSourceNee
 // in the language the app shows under cx.
 //
 // Error in the source form: what keeps it from being tested or saved.
-func SourceNeedsShare(cx *core.Scope) string { return For(cx).SourceNeedsShare() }
+func SourceNeedsShare(cx *core.Scope) string { return textFor(cx, textSourceNeedsShare) }
 
 // SourceNeedsShare is the package's SourceNeedsShare in the language of msgs.
 func (msgs Messages) SourceNeedsShare() string { return msgs.text(textSourceNeedsShare) }
@@ -23808,7 +25819,7 @@ func (msgs Messages) SourceNeedsShare() string { return msgs.text(textSourceNeed
 // in the language the app shows under cx.
 //
 // Error in the source form: what keeps it from being tested or saved.
-func SourceNeedsShareForRoot(cx *core.Scope) string { return For(cx).SourceNeedsShareForRoot() }
+func SourceNeedsShareForRoot(cx *core.Scope) string { return textFor(cx, textSourceNeedsShareForRoot) }
 
 // SourceNeedsShareForRoot is the package's SourceNeedsShareForRoot in the language of msgs.
 func (msgs Messages) SourceNeedsShareForRoot() string { return msgs.text(textSourceNeedsShareForRoot) }
@@ -23817,7 +25828,7 @@ func (msgs Messages) SourceNeedsShareForRoot() string { return msgs.text(textSou
 // in the language the app shows under cx.
 //
 // Error in the source form: what keeps it from being tested or saved.
-func SourceNeedsURL(cx *core.Scope) string { return For(cx).SourceNeedsURL() }
+func SourceNeedsURL(cx *core.Scope) string { return textFor(cx, textSourceNeedsURL) }
 
 // SourceNeedsURL is the package's SourceNeedsURL in the language of msgs.
 func (msgs Messages) SourceNeedsURL() string { return msgs.text(textSourceNeedsURL) }
@@ -23826,7 +25837,7 @@ func (msgs Messages) SourceNeedsURL() string { return msgs.text(textSourceNeedsU
 // in the language the app shows under cx.
 //
 // Button of the source form: connect to the server and read the folder.
-func SourceTest(cx *core.Scope) string { return For(cx).SourceTest() }
+func SourceTest(cx *core.Scope) string { return textFor(cx, textSourceTest) }
 
 // SourceTest is the package's SourceTest in the language of msgs.
 func (msgs Messages) SourceTest() string { return msgs.text(textSourceTest) }
@@ -23835,7 +25846,7 @@ func (msgs Messages) SourceTest() string { return msgs.text(textSourceTest) }
 // in the language the app shows under cx.
 //
 // Shown on the Test Connection button while it connects.
-func SourceTesting(cx *core.Scope) string { return For(cx).SourceTesting() }
+func SourceTesting(cx *core.Scope) string { return textFor(cx, textSourceTesting) }
 
 // SourceTesting is the package's SourceTesting in the language of msgs.
 func (msgs Messages) SourceTesting() string { return msgs.text(textSourceTesting) }
@@ -23844,7 +25855,7 @@ func (msgs Messages) SourceTesting() string { return msgs.text(textSourceTesting
 // in the language the app shows under cx.
 //
 // Result of Test Connection once it reached the server and read the folder.
-func SourceConnected(cx *core.Scope) string { return For(cx).SourceConnected() }
+func SourceConnected(cx *core.Scope) string { return textFor(cx, textSourceConnected) }
 
 // SourceConnected is the package's SourceConnected in the language of msgs.
 func (msgs Messages) SourceConnected() string { return msgs.text(textSourceConnected) }
@@ -23860,9 +25871,30 @@ func (msgs Messages) SourceShares(names string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceShares(names))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceShares; f != nil {
-			return f(names)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceShares", names); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceShares; f != nil {
+					return f(names)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceShares", names); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceShares; f != nil {
+					return f(names)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23883,7 +25915,7 @@ func (msgs Messages) SourceShares(names string) string {
 // in the language the app shows under cx.
 //
 // Result of Test Connection of an SMB source without a share when the server listed none.
-func SourceNoShares(cx *core.Scope) string { return For(cx).SourceNoShares() }
+func SourceNoShares(cx *core.Scope) string { return textFor(cx, textSourceNoShares) }
 
 // SourceNoShares is the package's SourceNoShares in the language of msgs.
 func (msgs Messages) SourceNoShares() string { return msgs.text(textSourceNoShares) }
@@ -23892,7 +25924,7 @@ func (msgs Messages) SourceNoShares() string { return msgs.text(textSourceNoShar
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailSignIn(cx *core.Scope) string { return For(cx).SourceFailSignIn() }
+func SourceFailSignIn(cx *core.Scope) string { return textFor(cx, textSourceFailSignIn) }
 
 // SourceFailSignIn is the package's SourceFailSignIn in the language of msgs.
 func (msgs Messages) SourceFailSignIn() string { return msgs.text(textSourceFailSignIn) }
@@ -23901,7 +25933,7 @@ func (msgs Messages) SourceFailSignIn() string { return msgs.text(textSourceFail
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailDenied(cx *core.Scope) string { return For(cx).SourceFailDenied() }
+func SourceFailDenied(cx *core.Scope) string { return textFor(cx, textSourceFailDenied) }
 
 // SourceFailDenied is the package's SourceFailDenied in the language of msgs.
 func (msgs Messages) SourceFailDenied() string { return msgs.text(textSourceFailDenied) }
@@ -23917,9 +25949,30 @@ func (msgs Messages) SourceFailNoShare(share string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceFailNoShare(share))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceFailNoShare; f != nil {
-			return f(share)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceFailNoShare", share); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceFailNoShare; f != nil {
+					return f(share)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceFailNoShare", share); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceFailNoShare; f != nil {
+					return f(share)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23940,7 +25993,7 @@ func (msgs Messages) SourceFailNoShare(share string) string {
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailNoRoot(cx *core.Scope) string { return For(cx).SourceFailNoRoot() }
+func SourceFailNoRoot(cx *core.Scope) string { return textFor(cx, textSourceFailNoRoot) }
 
 // SourceFailNoRoot is the package's SourceFailNoRoot in the language of msgs.
 func (msgs Messages) SourceFailNoRoot() string { return msgs.text(textSourceFailNoRoot) }
@@ -23949,7 +26002,7 @@ func (msgs Messages) SourceFailNoRoot() string { return msgs.text(textSourceFail
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailBadRoot(cx *core.Scope) string { return For(cx).SourceFailBadRoot() }
+func SourceFailBadRoot(cx *core.Scope) string { return textFor(cx, textSourceFailBadRoot) }
 
 // SourceFailBadRoot is the package's SourceFailBadRoot in the language of msgs.
 func (msgs Messages) SourceFailBadRoot() string { return msgs.text(textSourceFailBadRoot) }
@@ -23967,9 +26020,30 @@ func (msgs Messages) SourceFailUnreachable(host string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceFailUnreachable(host))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceFailUnreachable; f != nil {
-			return f(host)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceFailUnreachable", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceFailUnreachable; f != nil {
+					return f(host)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceFailUnreachable", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceFailUnreachable; f != nil {
+					return f(host)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -23997,9 +26071,30 @@ func (msgs Messages) SourceFailTimeout(host string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceFailTimeout(host))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceFailTimeout; f != nil {
-			return f(host)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceFailTimeout", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceFailTimeout; f != nil {
+					return f(host)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceFailTimeout", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceFailTimeout; f != nil {
+					return f(host)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24029,9 +26124,30 @@ func (msgs Messages) SourceFailCertificate(host string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceFailCertificate(host))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceFailCertificate; f != nil {
-			return f(host)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceFailCertificate", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceFailCertificate; f != nil {
+					return f(host)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceFailCertificate", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceFailCertificate; f != nil {
+					return f(host)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24052,7 +26168,7 @@ func (msgs Messages) SourceFailCertificate(host string) string {
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailPrivateKey(cx *core.Scope) string { return For(cx).SourceFailPrivateKey() }
+func SourceFailPrivateKey(cx *core.Scope) string { return textFor(cx, textSourceFailPrivateKey) }
 
 // SourceFailPrivateKey is the package's SourceFailPrivateKey in the language of msgs.
 func (msgs Messages) SourceFailPrivateKey() string { return msgs.text(textSourceFailPrivateKey) }
@@ -24061,7 +26177,7 @@ func (msgs Messages) SourceFailPrivateKey() string { return msgs.text(textSource
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailSigning(cx *core.Scope) string { return For(cx).SourceFailSigning() }
+func SourceFailSigning(cx *core.Scope) string { return textFor(cx, textSourceFailSigning) }
 
 // SourceFailSigning is the package's SourceFailSigning in the language of msgs.
 func (msgs Messages) SourceFailSigning() string { return msgs.text(textSourceFailSigning) }
@@ -24070,7 +26186,7 @@ func (msgs Messages) SourceFailSigning() string { return msgs.text(textSourceFai
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailHostKey(cx *core.Scope) string { return For(cx).SourceFailHostKey() }
+func SourceFailHostKey(cx *core.Scope) string { return textFor(cx, textSourceFailHostKey) }
 
 // SourceFailHostKey is the package's SourceFailHostKey in the language of msgs.
 func (msgs Messages) SourceFailHostKey() string { return msgs.text(textSourceFailHostKey) }
@@ -24079,7 +26195,7 @@ func (msgs Messages) SourceFailHostKey() string { return msgs.text(textSourceFai
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailLocalNetwork(cx *core.Scope) string { return For(cx).SourceFailLocalNetwork() }
+func SourceFailLocalNetwork(cx *core.Scope) string { return textFor(cx, textSourceFailLocalNetwork) }
 
 // SourceFailLocalNetwork is the package's SourceFailLocalNetwork in the language of msgs.
 func (msgs Messages) SourceFailLocalNetwork() string { return msgs.text(textSourceFailLocalNetwork) }
@@ -24088,7 +26204,7 @@ func (msgs Messages) SourceFailLocalNetwork() string { return msgs.text(textSour
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailGone(cx *core.Scope) string { return For(cx).SourceFailGone() }
+func SourceFailGone(cx *core.Scope) string { return textFor(cx, textSourceFailGone) }
 
 // SourceFailGone is the package's SourceFailGone in the language of msgs.
 func (msgs Messages) SourceFailGone() string { return msgs.text(textSourceFailGone) }
@@ -24097,7 +26213,7 @@ func (msgs Messages) SourceFailGone() string { return msgs.text(textSourceFailGo
 // in the language the app shows under cx.
 //
 // Why a NAS or server could not be reached or read, as Test Connection and a folder's page say it.
-func SourceFailOther(cx *core.Scope) string { return For(cx).SourceFailOther() }
+func SourceFailOther(cx *core.Scope) string { return textFor(cx, textSourceFailOther) }
 
 // SourceFailOther is the package's SourceFailOther in the language of msgs.
 func (msgs Messages) SourceFailOther() string { return msgs.text(textSourceFailOther) }
@@ -24106,7 +26222,7 @@ func (msgs Messages) SourceFailOther() string { return msgs.text(textSourceFailO
 // in the language the app shows under cx.
 //
 // Result of Test Connection after the user declined to trust the server's key or certificate.
-func SourceNotTrusted(cx *core.Scope) string { return For(cx).SourceNotTrusted() }
+func SourceNotTrusted(cx *core.Scope) string { return textFor(cx, textSourceNotTrusted) }
 
 // SourceNotTrusted is the package's SourceNotTrusted in the language of msgs.
 func (msgs Messages) SourceNotTrusted() string { return msgs.text(textSourceNotTrusted) }
@@ -24122,9 +26238,30 @@ func (msgs Messages) SourceTrustTitle(host string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceTrustTitle(host))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceTrustTitle; f != nil {
-			return f(host)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceTrustTitle", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceTrustTitle; f != nil {
+					return f(host)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceTrustTitle", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceTrustTitle; f != nil {
+					return f(host)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24154,9 +26291,30 @@ func (msgs Messages) SourceTrustMessage(fingerprint string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceTrustMessage(fingerprint))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceTrustMessage; f != nil {
-			return f(fingerprint)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceTrustMessage", fingerprint); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceTrustMessage; f != nil {
+					return f(fingerprint)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceTrustMessage", fingerprint); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceTrustMessage; f != nil {
+					return f(fingerprint)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24186,9 +26344,30 @@ func (msgs Messages) SourceCertTrustMessage(fingerprint string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceCertTrustMessage(fingerprint))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceCertTrustMessage; f != nil {
-			return f(fingerprint)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceCertTrustMessage", fingerprint); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceCertTrustMessage; f != nil {
+					return f(fingerprint)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceCertTrustMessage", fingerprint); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceCertTrustMessage; f != nil {
+					return f(fingerprint)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24209,7 +26388,7 @@ func (msgs Messages) SourceCertTrustMessage(fingerprint string) string {
 // in the language the app shows under cx.
 //
 // Button of the alert that trusts a server's key or certificate at the first connection.
-func SourceTrust(cx *core.Scope) string { return For(cx).SourceTrust() }
+func SourceTrust(cx *core.Scope) string { return textFor(cx, textSourceTrust) }
 
 // SourceTrust is the package's SourceTrust in the language of msgs.
 func (msgs Messages) SourceTrust() string { return msgs.text(textSourceTrust) }
@@ -24227,9 +26406,30 @@ func (msgs Messages) SourceKeyChangedTitle(host string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceKeyChangedTitle(host))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceKeyChangedTitle; f != nil {
-			return f(host)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceKeyChangedTitle", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceKeyChangedTitle; f != nil {
+					return f(host)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceKeyChangedTitle", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceKeyChangedTitle; f != nil {
+					return f(host)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24259,9 +26459,30 @@ func (msgs Messages) SourceKeyChangedMessage(trusted string, offered string) str
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceKeyChangedMessage(trusted, offered))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceKeyChangedMessage; f != nil {
-			return f(trusted, offered)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceKeyChangedMessage", trusted, offered); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceKeyChangedMessage; f != nil {
+					return f(trusted, offered)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceKeyChangedMessage", trusted, offered); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceKeyChangedMessage; f != nil {
+					return f(trusted, offered)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24282,7 +26503,7 @@ func (msgs Messages) SourceKeyChangedMessage(trusted string, offered string) str
 // in the language the app shows under cx.
 //
 // Destructive button of the changed-key warning: trust the server's new key in place of the old one.
-func SourceReplaceKey(cx *core.Scope) string { return For(cx).SourceReplaceKey() }
+func SourceReplaceKey(cx *core.Scope) string { return textFor(cx, textSourceReplaceKey) }
 
 // SourceReplaceKey is the package's SourceReplaceKey in the language of msgs.
 func (msgs Messages) SourceReplaceKey() string { return msgs.text(textSourceReplaceKey) }
@@ -24300,9 +26521,30 @@ func (msgs Messages) SourceCertChangedTitle(host string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceCertChangedTitle(host))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceCertChangedTitle; f != nil {
-			return f(host)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceCertChangedTitle", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceCertChangedTitle; f != nil {
+					return f(host)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceCertChangedTitle", host); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceCertChangedTitle; f != nil {
+					return f(host)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24332,9 +26574,30 @@ func (msgs Messages) SourceCertChangedMessage(trusted string, offered string) st
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceCertChangedMessage(trusted, offered))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceCertChangedMessage; f != nil {
-			return f(trusted, offered)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceCertChangedMessage", trusted, offered); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceCertChangedMessage; f != nil {
+					return f(trusted, offered)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceCertChangedMessage", trusted, offered); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceCertChangedMessage; f != nil {
+					return f(trusted, offered)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24355,7 +26618,7 @@ func (msgs Messages) SourceCertChangedMessage(trusted string, offered string) st
 // in the language the app shows under cx.
 //
 // Destructive button of the changed-certificate warning: trust the server's new certificate in place of the old one.
-func SourceReplaceCert(cx *core.Scope) string { return For(cx).SourceReplaceCert() }
+func SourceReplaceCert(cx *core.Scope) string { return textFor(cx, textSourceReplaceCert) }
 
 // SourceReplaceCert is the package's SourceReplaceCert in the language of msgs.
 func (msgs Messages) SourceReplaceCert() string { return msgs.text(textSourceReplaceCert) }
@@ -24364,7 +26627,7 @@ func (msgs Messages) SourceReplaceCert() string { return msgs.text(textSourceRep
 // in the language the app shows under cx.
 //
 // Button saving the source form.
-func SourceSave(cx *core.Scope) string { return For(cx).SourceSave() }
+func SourceSave(cx *core.Scope) string { return textFor(cx, textSourceSave) }
 
 // SourceSave is the package's SourceSave in the language of msgs.
 func (msgs Messages) SourceSave() string { return msgs.text(textSourceSave) }
@@ -24373,7 +26636,7 @@ func (msgs Messages) SourceSave() string { return msgs.text(textSourceSave) }
 // in the language the app shows under cx.
 //
 // Shown on the Save button while the source's password is being kept in the phone's secure storage.
-func SourceSaving(cx *core.Scope) string { return For(cx).SourceSaving() }
+func SourceSaving(cx *core.Scope) string { return textFor(cx, textSourceSaving) }
 
 // SourceSaving is the package's SourceSaving in the language of msgs.
 func (msgs Messages) SourceSaving() string { return msgs.text(textSourceSaving) }
@@ -24382,7 +26645,7 @@ func (msgs Messages) SourceSaving() string { return msgs.text(textSourceSaving) 
 // in the language the app shows under cx.
 //
 // Shown in the source form when the phone could not keep it or its password.
-func SourceSaveFailed(cx *core.Scope) string { return For(cx).SourceSaveFailed() }
+func SourceSaveFailed(cx *core.Scope) string { return textFor(cx, textSourceSaveFailed) }
 
 // SourceSaveFailed is the package's SourceSaveFailed in the language of msgs.
 func (msgs Messages) SourceSaveFailed() string { return msgs.text(textSourceSaveFailed) }
@@ -24391,7 +26654,7 @@ func (msgs Messages) SourceSaveFailed() string { return msgs.text(textSourceSave
 // in the language the app shows under cx.
 //
 // Shown in the source form when Save could not keep the password because the phone offers no secure storage. Kando never keeps the password elsewhere.
-func SourceNoSecretStore(cx *core.Scope) string { return For(cx).SourceNoSecretStore() }
+func SourceNoSecretStore(cx *core.Scope) string { return textFor(cx, textSourceNoSecretStore) }
 
 // SourceNoSecretStore is the package's SourceNoSecretStore in the language of msgs.
 func (msgs Messages) SourceNoSecretStore() string { return msgs.text(textSourceNoSecretStore) }
@@ -24400,7 +26663,7 @@ func (msgs Messages) SourceNoSecretStore() string { return msgs.text(textSourceN
 // in the language the app shows under cx.
 //
 // Destructive button at the foot of a saved source's form.
-func SourceRemove(cx *core.Scope) string { return For(cx).SourceRemove() }
+func SourceRemove(cx *core.Scope) string { return textFor(cx, textSourceRemove) }
 
 // SourceRemove is the package's SourceRemove in the language of msgs.
 func (msgs Messages) SourceRemove() string { return msgs.text(textSourceRemove) }
@@ -24416,9 +26679,30 @@ func (msgs Messages) SourceRemoveTitle(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceRemoveTitle(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceRemoveTitle; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceRemoveTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceRemoveTitle; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceRemoveTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceRemoveTitle; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24439,7 +26723,7 @@ func (msgs Messages) SourceRemoveTitle(name string) string {
 // in the language the app shows under cx.
 //
 // Message of the alert confirming that a NAS or server is removed.
-func SourceRemoveMessage(cx *core.Scope) string { return For(cx).SourceRemoveMessage() }
+func SourceRemoveMessage(cx *core.Scope) string { return textFor(cx, textSourceRemoveMessage) }
 
 // SourceRemoveMessage is the package's SourceRemoveMessage in the language of msgs.
 func (msgs Messages) SourceRemoveMessage() string { return msgs.text(textSourceRemoveMessage) }
@@ -24448,7 +26732,7 @@ func (msgs Messages) SourceRemoveMessage() string { return msgs.text(textSourceR
 // in the language the app shows under cx.
 //
 // Destructive button of the alert confirming that a NAS or server is removed.
-func SourceRemoveConfirm(cx *core.Scope) string { return For(cx).SourceRemoveConfirm() }
+func SourceRemoveConfirm(cx *core.Scope) string { return textFor(cx, textSourceRemoveConfirm) }
 
 // SourceRemoveConfirm is the package's SourceRemoveConfirm in the language of msgs.
 func (msgs Messages) SourceRemoveConfirm() string { return msgs.text(textSourceRemoveConfirm) }
@@ -24457,7 +26741,7 @@ func (msgs Messages) SourceRemoveConfirm() string { return msgs.text(textSourceR
 // in the language the app shows under cx.
 //
 // Spoken name of the spinner while a NAS or server's folder is being read.
-func SourceLoading(cx *core.Scope) string { return For(cx).SourceLoading() }
+func SourceLoading(cx *core.Scope) string { return textFor(cx, textSourceLoading) }
 
 // SourceLoading is the package's SourceLoading in the language of msgs.
 func (msgs Messages) SourceLoading() string { return msgs.text(textSourceLoading) }
@@ -24466,7 +26750,7 @@ func (msgs Messages) SourceLoading() string { return msgs.text(textSourceLoading
 // in the language the app shows under cx.
 //
 // Shown in place of a NAS or server's folder that holds no folders and no videos the phone plays.
-func SourceEmpty(cx *core.Scope) string { return For(cx).SourceEmpty() }
+func SourceEmpty(cx *core.Scope) string { return textFor(cx, textSourceEmpty) }
 
 // SourceEmpty is the package's SourceEmpty in the language of msgs.
 func (msgs Messages) SourceEmpty() string { return msgs.text(textSourceEmpty) }
@@ -24475,7 +26759,7 @@ func (msgs Messages) SourceEmpty() string { return msgs.text(textSourceEmpty) }
 // in the language the app shows under cx.
 //
 // Button under why a NAS or server's folder could not be read: read it again.
-func SourceRetry(cx *core.Scope) string { return For(cx).SourceRetry() }
+func SourceRetry(cx *core.Scope) string { return textFor(cx, textSourceRetry) }
 
 // SourceRetry is the package's SourceRetry in the language of msgs.
 func (msgs Messages) SourceRetry() string { return msgs.text(textSourceRetry) }
@@ -24484,7 +26768,7 @@ func (msgs Messages) SourceRetry() string { return msgs.text(textSourceRetry) }
 // in the language the app shows under cx.
 //
 // Button under why a NAS or server's folder could not be read: open the source's form.
-func SourceEditSource(cx *core.Scope) string { return For(cx).SourceEditSource() }
+func SourceEditSource(cx *core.Scope) string { return textFor(cx, textSourceEditSource) }
 
 // SourceEditSource is the package's SourceEditSource in the language of msgs.
 func (msgs Messages) SourceEditSource() string { return msgs.text(textSourceEditSource) }
@@ -24493,7 +26777,7 @@ func (msgs Messages) SourceEditSource() string { return msgs.text(textSourceEdit
 // in the language the app shows under cx.
 //
 // Button under the note that the app may not reach the local network: opens the system's settings of the app.
-func SourceOpenSettings(cx *core.Scope) string { return For(cx).SourceOpenSettings() }
+func SourceOpenSettings(cx *core.Scope) string { return textFor(cx, textSourceOpenSettings) }
 
 // SourceOpenSettings is the package's SourceOpenSettings in the language of msgs.
 func (msgs Messages) SourceOpenSettings() string { return msgs.text(textSourceOpenSettings) }
@@ -24509,9 +26793,30 @@ func (msgs Messages) SourceDownload(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourceDownload(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourceDownload; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourceDownload", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourceDownload; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourceDownload", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourceDownload; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24539,9 +26844,30 @@ func (msgs Messages) SourcePause(name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SourcePause(name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].SourcePause; f != nil {
-			return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "sourcePause", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SourcePause; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "sourcePause", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SourcePause; f != nil {
+					return f(name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -24562,7 +26888,7 @@ func (msgs Messages) SourcePause(name string) string {
 // in the language the app shows under cx.
 //
 // Switch in Settings' This Device group that turns the anonymous usage statistics on or off.
-func SettingsAnalytics(cx *core.Scope) string { return For(cx).SettingsAnalytics() }
+func SettingsAnalytics(cx *core.Scope) string { return textFor(cx, textSettingsAnalytics) }
 
 // SettingsAnalytics is the package's SettingsAnalytics in the language of msgs.
 func (msgs Messages) SettingsAnalytics() string { return msgs.text(textSettingsAnalytics) }
@@ -24571,7 +26897,7 @@ func (msgs Messages) SettingsAnalytics() string { return msgs.text(textSettingsA
 // in the language the app shows under cx.
 //
 // Under the Usage Statistics switch: the statistics are anonymous and what they never contain.
-func SettingsAnalyticsDetail(cx *core.Scope) string { return For(cx).SettingsAnalyticsDetail() }
+func SettingsAnalyticsDetail(cx *core.Scope) string { return textFor(cx, textSettingsAnalyticsDetail) }
 
 // SettingsAnalyticsDetail is the package's SettingsAnalyticsDetail in the language of msgs.
 func (msgs Messages) SettingsAnalyticsDetail() string { return msgs.text(textSettingsAnalyticsDetail) }

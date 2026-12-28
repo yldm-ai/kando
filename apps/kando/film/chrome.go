@@ -180,7 +180,7 @@ func (s *screen) actions() ns.Node {
 						}
 					}),
 					Style: ns.Style{Direction: ns.Row, Height: ns.Pt(28), Padding: ns.Symmetric(0, 10), AlignItems: ns.AlignCenter, CornerRadius: 10,
-						Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.12)}, FocusVisible: ui.FocusRing(cx, -2)},
+						Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.12)}, FocusVisible: ui.FocusRing(-2)},
 					Children: []ns.Node{
 						ns.Icon{SVG: iconUpload, Style: ns.Style{Width: ns.Pt(15), Height: ns.Pt(17), FlexShrink: ns.NoShrink, Margin: ns.Edges{Right: 6}, Color: onGlass}},
 						ns.Text{ContentFunc: uploadLabel, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 17, Color: onGlass}},

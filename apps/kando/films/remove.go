@@ -26,7 +26,6 @@ type removeDialog struct{ a App }
 // Render implements core.Node.
 func (r removeDialog) Render(cx *core.Scope) core.Node {
 	a := r.a
-	colors := ui.ColorsOf(cx)
 	open := live.Func(a, func() bool {
 		open, _, _ := a.Removing()
 		return *open
@@ -94,7 +93,7 @@ func (r removeDialog) Render(cx *core.Scope) core.Node {
 			},
 			Footer: []core.Node{
 				ui.Button{TextFunc: func() string { return locales.FilmsCancel(cx) }, Variant: ui.ButtonSecondary, TestID: "remove-cancel", OnPress: cancel},
-				ui.Button{TextFunc: func() string { return locales.FilmsRemove(cx) }, Color: colors.Danger, TestID: "remove-confirm-trash", OnPress: trash},
+				ui.Button{TextFunc: func() string { return locales.FilmsRemove(cx) }, Variant: ui.ButtonDanger, TestID: "remove-confirm-trash", OnPress: trash},
 			},
 		}
 	}}

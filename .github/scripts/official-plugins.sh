@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # official-plugins.sh [plugin folder ...]
 #
-# Signs Kando's official script plugins and makes the .kandoplugin files Kando installs (docs/plugin-system.md 15, P3c), on the owner's computer: never in CI, which holds no plugin key. For each plugin folder, every folder of apps/kando/plugins/official with an nsgo.yaml when none is named, it compiles and signs plugin.tsx with go tool nsgo publish, under the official release key in NSGO_RELEASE_KEY and its certificate, the file KANDO_OFFICIAL_CERT names (kando-official.cert, which the plugin root certified for ai.yldm.kando.plugin.kando.* and which is kept outside the repository); checks that the package chains to Kando's plugin root and is the plugin its kando-plugin.json says; and lays it out as the community plugin repository, yldm-tech/kando-plugins, takes a script plugin: scripts/<id>/<id>-<version>.kandoplugin and the source it was signed from in scripts/<id>/src/ (the folder's files but its Go tests), which that repository's CI checks against each other. The layout goes into KANDO_PLUGINS_OUT, a new temporary folder when it is not set; KANDO_PLUGINS_OUT=<kando-plugins checkout> writes it into the checkout directly. A file already there is never replaced: publish a new version instead, as a Kando that cached the index checks the file it lists by its SHA-256. Publishing is then a pull request to kando-plugins with scripts/<id>/, which its Publish workflow signs into the index on merge.
+# Signs Kando's official script plugins and makes the .kandoplugin files Kando installs (docs/plugin-system.md 15, P3c), on the owner's computer: never in CI, which holds no plugin key. For each plugin folder, every folder of apps/kando/plugins/official with an nsgo.yaml when none is named, it compiles and signs plugin.tsx with go tool nsgo-tsx publish, under the official release key in NSGO_RELEASE_KEY and its certificate, the file KANDO_OFFICIAL_CERT names (kando-official.cert, which the plugin root certified for ai.yldm.kando.plugin.kando.* and which is kept outside the repository); checks that the package chains to Kando's plugin root and is the plugin its kando-plugin.json says; and lays it out as the community plugin repository, yldm-tech/kando-plugins, takes a script plugin: scripts/<id>/<id>-<version>.kandoplugin and the source it was signed from in scripts/<id>/src/ (the folder's files but its Go tests), which that repository's CI checks against each other. The layout goes into KANDO_PLUGINS_OUT, a new temporary folder when it is not set; KANDO_PLUGINS_OUT=<kando-plugins checkout> writes it into the checkout directly. A file already there is never replaced: publish a new version instead, as a Kando that cached the index checks the file it lists by its SHA-256. Publishing is then a pull request to kando-plugins with scripts/<id>/, which its Publish workflow signs into the index on merge.
 #
 #   NSGO_RELEASE_KEY=<release secret> KANDO_OFFICIAL_CERT=~/keys/kando-official.cert KANDO_PLUGINS_OUT=~/src/kando-plugins .github/scripts/official-plugins.sh
 set -euo pipefail
@@ -20,7 +20,7 @@ outside() {
     "$root"/*) fail "$1 is inside this repository; the packs are published from kando-plugins, so give a folder outside it" ;;
   esac
 }
-[ -n "${NSGO_RELEASE_KEY:-}" ] || fail "NSGO_RELEASE_KEY is not set: give the official release key's secret (go tool nsgo keygen) in it"
+[ -n "${NSGO_RELEASE_KEY:-}" ] || fail "NSGO_RELEASE_KEY is not set: give the official release key's secret (go tool nsgo-tsx keygen) in it"
 [ -n "${KANDO_OFFICIAL_CERT:-}" ] || fail "KANDO_OFFICIAL_CERT is not set: name the release key's certificate file, kando-official.cert"
 [ -f "$KANDO_OFFICIAL_CERT" ] || fail "$KANDO_OFFICIAL_CERT is not a file"
 cert=$(cd "$(dirname "$KANDO_OFFICIAL_CERT")" && pwd -P)/$(basename "$KANDO_OFFICIAL_CERT")
@@ -73,7 +73,7 @@ for dir in "${folders[@]}"; do
   package=$work/$name.nsgopkg
   # The package signs its manifest (-extra) when no Kando kando-plugin.json says it runs on refuses it (signature.SignsManifest); official manifest writes it then and prints its path, and prints nothing otherwise. plugin.tsx keeps kandoManifest until the manifest's oldest Kando compares the signed entry (signature.ComparesManifest), as an older one still asks the code.
   extra=$(go run ./apps/kando/plugins/official/cmd/official manifest -src "$dir" -out "$work/$name.manifest.json")
-  go tool nsgo publish -cert "$cert" -entry plugin.tsx ${extra:+-extra "$extra"} -out "$package" "$dir"
+  go tool nsgo-tsx publish -cert "$cert" -entry plugin.tsx ${extra:+-extra "$extra"} -out "$package" "$dir"
   # wrap writes into a folder of its own and prints the file's path; the file is <id>-<version>.kandoplugin, and wrap has checked the id against the signed package.
   file=$(go run ./apps/kando/plugins/official/cmd/official wrap -src "$dir" -package "$package" -dir "$work/$name.wrapped")
   file_name=$(basename "$file")

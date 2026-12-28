@@ -103,7 +103,7 @@ func (b Bar) windows(cx *core.Scope) core.Node {
 	k := theme.Of(cx)
 	mark := core.Image{Source: b.App.Logo(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink, Margin: core.Edges{Left: 4, Right: 6}}}
 	title := core.Text{TestID: "chrome-title", ContentFunc: b.Title, MaxLines: 1,
-		Style: core.Style{FontSize: 12, FlexShrink: core.NoShrink, Margin: core.Edges{Right: 4}}, StyleFunc: ui.Colored(k.Strong)}
+		Style: core.Style{FontSize: 12, FlexShrink: core.NoShrink, Margin: core.Edges{Right: 4}, Color: theme.ColorStrong}}
 	return core.View{
 		TestID:  "chrome-bar",
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
@@ -122,10 +122,9 @@ func (b Bar) windows(cx *core.Scope) core.Node {
 // linux is the design's GNOME header bar: 46 points high, the palette's button at the start, the window's title in bold in its middle, and the round minimize, maximize and close buttons at the end, 10 apart, with a hairline under it.
 func (b Bar) linux(cx *core.Scope) core.Node {
 	k := theme.Of(cx)
-	colors := ui.ColorsOf(cx)
 	// The title is centered in the whole bar, under the buttons, whatever they take at either end.
 	title := core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), Top: core.Pt(0), Bottom: core.Pt(0), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
-		Children: []core.Node{core.Text{TestID: "chrome-title", ContentFunc: b.Title, MaxLines: 1, Style: core.Style{FontSize: 13, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)}}}
+		Children: []core.Node{core.Text{TestID: "chrome-title", ContentFunc: b.Title, MaxLines: 1, Style: core.Style{FontSize: 13, FontWeight: ui.Bold, Color: core.ColorText}}}}
 	spacer := core.View{Style: core.Style{FlexGrow: 1}}
 	maximized := func() bool { return nsdesktop.Maximized(cx) }
 	buttons := core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Edges{Right: 4}, FlexShrink: core.NoShrink},
@@ -176,14 +175,14 @@ func (s search) Render(cx *core.Scope) core.Node {
 		LabelFunc: label,
 		OnPress:   live.On(a, func(core.PressEvent) { a.TogglePalette() }),
 		Style: core.Style{Direction: core.Row, Height: core.Pt(s.height), Padding: core.Symmetric(0, 10), Gap: 8, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink,
-			CornerRadius: s.radius, Margin: core.Edges{Left: s.margin}, Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, 2)},
+			CornerRadius: s.radius, Margin: core.Edges{Left: s.margin}, Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(2)},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Shade(0.06), Hover: &core.Style{Background: k.Shade(0.1)}, Active: &core.Style{Background: k.Shade(0.14)}}
 		},
 		Children: []core.Node{
-			ui.Icon(svg(iconSearch), 12, k.Strong),
-			core.Text{ContentFunc: label, MaxLines: 1, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(k.Strong)},
-			core.Text{TestID: "chrome-search-key", ContentFunc: key, MaxLines: 1, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(k.Placeholder)},
+			core.Icon{SVG: iconSearch, Style: core.Style{Width: core.Pt(12), Height: core.Pt(12), Color: theme.ColorStrong}},
+			core.Text{ContentFunc: label, MaxLines: 1, Style: core.Style{FontSize: 12, Color: theme.ColorStrong}},
+			core.Text{TestID: "chrome-search-key", ContentFunc: key, MaxLines: 1, Style: core.Style{FontSize: 12, Color: theme.ColorPlaceholder}},
 		},
 	}
 }
@@ -204,11 +203,11 @@ func (r Round) Render(cx *core.Scope) core.Node {
 		LabelFunc: r.Label,
 		OnPress:   func(core.PressEvent) { r.OnPress() },
 		Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 12, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
-			Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, 2)},
+			Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(2)},
 		StyleFunc: func() core.Style {
 			return core.Style{Background: k.Shade(0.08), Hover: &core.Style{Background: k.Shade(0.14)}, Active: &core.Style{Background: k.Shade(0.2)}}
 		},
-		Children: []core.Node{ui.IconOf(r.Icon, 10, ui.ColorsOf(cx).Text)},
+		Children: []core.Node{core.Icon{SVGFunc: r.Icon, Style: core.Style{Width: core.Pt(10), Height: core.Pt(10), Color: core.ColorText}}},
 	}
 }
 

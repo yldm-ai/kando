@@ -112,7 +112,6 @@ func (d Ask) dialog(cx *ns.Scope, title, description, label func() string, child
 
 // field is the first step: the link field, and a spinner while the list is read or why it could not be.
 func (d Ask) field(cx *ns.Scope) ns.Node {
-	colors := ui.ColorsOf(cx)
 	field := ui.Input{TestID: "subscribe-link", Label: locales.SubscribeAddLink(cx), PlaceholderFunc: func() string { return locales.SubscribeAddPlaceholder(cx) },
 		AutoFocus: true, NoAutoCorrect: true, AutoCapitalize: ns.AutoCapitalizeNone, KeyboardType: ns.KeyboardURL,
 		Value: d.Link, OnChange: d.OnLink, OnSubmit: func(string) { d.OnSubmit() },
@@ -122,7 +121,7 @@ func (d Ask) field(cx *ns.Scope) ns.Node {
 		case d.Reading():
 			return ns.View{Style: ns.Style{Direction: ns.Row, Gap: 8, AlignItems: ns.AlignCenter}, Children: []ns.Node{
 				ui.Spinner{Size: 16, TestID: "subscribe-spinner"},
-				ns.Text{Content: locales.SubscribeAddReading(cx), Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)},
+				ns.Text{Content: locales.SubscribeAddReading(cx), Style: ui.TypeBody.Merge(ns.Style{Color: ns.ColorTextMuted})},
 			}}
 		case d.Err() != "":
 			return d.errLine(cx)
@@ -138,7 +137,7 @@ func (d Ask) field(cx *ns.Scope) ns.Node {
 
 // errLine says why the link could not be subscribed to.
 func (d Ask) errLine(cx *ns.Scope) ns.Node {
-	return ns.Text{TestID: "subscribe-error", Role: ns.RoleAlert, ContentFunc: d.Err, Selectable: ns.SelectableOn, Style: ui.TypeBody, StyleFunc: ui.Colored(ui.ColorsOf(cx).Danger)}
+	return ns.Text{TestID: "subscribe-error", Role: ns.RoleAlert, ContentFunc: d.Err, Selectable: ns.SelectableOn, Style: ui.TypeBody.Merge(ns.Style{Color: ns.ColorDanger})}
 }
 
 // pick changes the choice with change and hands it to the app.
@@ -150,7 +149,6 @@ func (d Ask) pick(change func(*Choice)) {
 
 // card is the second step, the design's card a pasted list opens: the list's mark, site, kind, name and how many videos it holds, then what is added now and the switch that subscribes, where the original lines come from, the picture, the sign-in and the chapters, a note on where the work is done, and the button that does it.
 func (d Ask) card(cx *ns.Scope, p Preview) ns.Node {
-	colors := ui.ColorsOf(cx)
 	children := []ns.Node{d.head(cx, p)}
 	follow := form.SwitchRow{TestID: "subscribe-follow", Title: locales.SubscribeAddFollow(cx, string(p.Kind)), Subtitle: locales.SubscribeAddFollowHint(cx),
 		On: func() bool { return d.Choice().Subscribe }, OnChange: func(on bool) { d.pick(func(c *Choice) { c.Subscribe = on }) }}
@@ -171,7 +169,7 @@ func (d Ask) card(cx *ns.Scope, p Preview) ns.Node {
 			On: func() bool { return d.Choice().Chapters }, OnChange: func(on bool) { d.pick(func(c *Choice) { c.Chapters = on }) }})
 	}
 	children = append(children, form.Card(keep...),
-		ns.Text{TestID: "subscribe-footnote", Content: locales.SubscribeAddFootnote(cx), Style: ns.Style{FontSize: 12, LineHeight: 17, Padding: ns.Symmetric(0, 4)}, StyleFunc: ui.Colored(colors.Muted)},
+		ns.Text{TestID: "subscribe-footnote", Content: locales.SubscribeAddFootnote(cx), Style: ns.Style{FontSize: 12, LineHeight: 17, Padding: ns.Symmetric(0, 4), Color: ns.ColorTextMuted}},
 		ns.Show{When: func() bool { return d.Err() != "" }, Then: func(cx *ns.Scope) ns.Node { return d.errLine(cx) }})
 	adding := ns.NewMemo(cx, d.Adding)
 	following := ns.NewMemo(cx, func() bool { return d.Choice().Subscribe })
@@ -196,7 +194,6 @@ func (d Ask) card(cx *ns.Scope, p Preview) ns.Node {
 
 // head is the card's top: the site's mark as a picture of the list, the site's tag and the kind, the list's name, and how many videos it holds, episodes for a collection.
 func (d Ask) head(cx *ns.Scope, p Preview) ns.Node {
-	colors := ui.ColorsOf(cx)
 	count := locales.SubscribeAddVideos(cx, p.Videos)
 	if p.Kind == KindCollection {
 		count = locales.SubscribeAddEpisodes(cx, p.Videos)
@@ -204,10 +201,10 @@ func (d Ask) head(cx *ns.Scope, p Preview) ns.Node {
 	titles := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 3}, Children: []ns.Node{
 		ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignCenter}, Children: []ns.Node{
 			SiteBadge(siteName(cx, p.Platform), p.Platform),
-			ns.Text{Content: kindName(cx, p.Kind), MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+			ns.Text{Content: kindName(cx, p.Kind), MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 17, Color: ns.ColorTextMuted}},
 		}},
-		ns.Text{TestID: "subscribe-name", Content: p.Name, Role: ns.RoleHeader, MaxLines: 2, Style: ns.Style{FontSize: 17, LineHeight: 22, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)},
-		ns.Text{TestID: "subscribe-count", Content: count, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Muted)},
+		ns.Text{TestID: "subscribe-name", Content: p.Name, Role: ns.RoleHeader, MaxLines: 2, Style: ns.Style{FontSize: 17, LineHeight: 22, FontWeight: ui.Bold, Color: ns.ColorText}},
+		ns.Text{TestID: "subscribe-count", Content: count, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 18, Color: ns.ColorTextMuted}},
 	}}
 	return ns.View{Style: ns.Style{Direction: ns.Row, Gap: 16, AlignItems: ns.AlignCenter}, Children: []ns.Node{Thumb(p.Platform, 104, 58), titles}}
 }
@@ -233,10 +230,9 @@ func (d Ask) wholeRow(cx *ns.Scope, p Preview) ns.Node {
 
 // seriesRow is 作为一个系列 as the design's card draws it, a checkbox before its title and its line.
 func (d Ask) seriesRow(cx *ns.Scope) ns.Node {
-	colors := ui.ColorsOf(cx)
 	texts := ns.View{Style: ns.Style{Gap: 1, FlexShrink: ns.Shrink(1)}, Children: []ns.Node{
-		ns.Text{Content: locales.SubscribeSeries(cx), Style: ns.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
-		ns.Text{Content: locales.SubscribeAddSeriesNote(cx), Style: ns.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
+		ns.Text{Content: locales.SubscribeSeries(cx), Style: ns.Style{FontSize: 13, LineHeight: 18, Color: ns.ColorText}},
+		ns.Text{Content: locales.SubscribeAddSeriesNote(cx), Style: ns.Style{FontSize: 11, LineHeight: 15, Color: ns.ColorTextMuted}},
 	}}
 	return ui.Checkbox{TestID: "subscribe-series", Label: locales.SubscribeSeries(cx), Hint: locales.SubscribeAddSeriesNote(cx), Children: []ns.Node{texts},
 		Checked: func() bool { return d.Choice().Series }, OnChange: func(on bool) { d.pick(func(c *Choice) { c.Series = on }) },
@@ -268,7 +264,7 @@ func (d Ask) sourceRadios(cx *ns.Scope, p Preview) ns.Node {
 		recommended, auto = core.SubtitlesLocal, locales.AddSheetSourceAutoBilibili(cx)
 	}
 	option := func(value core.SubtitleSource, title, hint, id string) ns.Node {
-		line := []ns.Node{ns.Text{Content: title, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)}}
+		line := []ns.Node{ns.Text{Content: title, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold, Color: ns.ColorText}}}
 		if value == recommended {
 			line = append(line, ns.Text{Content: locales.SettingsSpeechRecommended(cx), MaxLines: 1, Role: ns.RoleNone,
 				Style:     ns.Style{FontSize: 10, LineHeight: 16, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 6), CornerRadius: 6, FlexShrink: ns.NoShrink},
@@ -276,7 +272,7 @@ func (d Ask) sourceRadios(cx *ns.Scope, p Preview) ns.Node {
 		}
 		texts := ns.View{Style: ns.Style{Gap: 1, FlexShrink: ns.Shrink(1)}, Children: []ns.Node{
 			ns.View{Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignCenter}, Children: line},
-			ns.Text{Content: hint, Style: ns.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
+			ns.Text{Content: hint, Style: ns.Style{FontSize: 11, LineHeight: 15, Color: ns.ColorTextMuted}},
 		}}
 		return ui.Radio{TestID: id, Label: title, Hint: hint, Children: []ns.Node{texts}, Style: ns.Style{Padding: ns.Symmetric(5, 14)},
 			Checked: func() bool { return source() == value }, OnChange: func(bool) { d.pick(func(c *Choice) { c.Source = value }) }}

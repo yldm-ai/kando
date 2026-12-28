@@ -204,10 +204,10 @@ func recapSheet(cx *core.Scope, p *play, r *recapper) core.Node {
 				Active: &core.Style{Opacity: core.Alpha(0.7)}},
 			StyleFunc: func() core.Style { return core.Style{Background: ui.Alpha(colors.Text(), 0.06)} },
 			Children: []core.Node{
-				ui.Tabular(core.Text{ContentFunc: func() string { return clock(it().start) }, MaxLines: 1, PointerEvents: core.PointerEventsNone,
-					Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightSemibold}), StyleFunc: ui.Colored(colors.Accent)}),
+				core.Text{ContentFunc: func() string { return clock(it().start) }, MaxLines: 1, PointerEvents: core.PointerEventsNone,
+					Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightSemibold, Color: core.ColorAccent, FontVariant: core.FontTabularNums})},
 				core.Text{TestID: "player-recap-text", ContentFunc: func() string { return it().text }, PointerEvents: core.PointerEventsNone,
-					Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
+					Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorText})},
 			}}
 	})
 	at := func() string { return clock(c().at) }
@@ -216,22 +216,22 @@ func recapSheet(cx *core.Scope, p *play, r *recapper) core.Node {
 			core.View{Style: core.Style{Gap: 14, Padding: core.Edges{Bottom: 8}}, Children: []core.Node{
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
 					core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(32), CornerRadius: 9, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: theme.AI.Faded(0.18)},
-						Children: []core.Node{ui.IconOf(lucide.Clock, 18, ai)}},
+						Children: []core.Node{core.Icon{SVG: lucide.Clock(), Style: core.Style{Width: core.Pt(18), Height: core.Pt(18)}, StyleFunc: func() core.Style { return core.Style{Color: ai()} }}}},
 					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
-						core.Text{ContentFunc: func() string { return locales.PlayerRecapTitle(cx) }, Role: core.RoleHeader, Style: look.Title, StyleFunc: ui.Colored(colors.Text)},
-						core.Text{TestID: "player-recap-at", ContentFunc: func() string { return locales.PlayerRecapStoppedAt(cx, at()) }, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
+						core.Text{ContentFunc: func() string { return locales.PlayerRecapTitle(cx) }, Role: core.RoleHeader, Style: look.Title.Merge(core.Style{Color: core.ColorText})},
+						core.Text{TestID: "player-recap-at", ContentFunc: func() string { return locales.PlayerRecapStoppedAt(cx, at()) }, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted})},
 					}},
 					ui.IconButton{TestID: "player-recap-close", Icon: lucide.X, LabelFunc: func() string { return locales.PlayerClose(cx) }, Variant: ui.IconButtonGhost, Size: 36, OnPress: r.close},
 				}},
 				core.Show{When: func() bool { return c().busy }, Then: func(cx *core.Scope) core.Node {
 					return core.View{Style: core.Style{Gap: 8}, Children: []core.Node{
-						core.Text{TestID: "player-recap-busy", ContentFunc: func() string { return locales.PlayerRecapBusy(cx, computer(p)) }, Style: look.Subhead, StyleFunc: ui.Colored(colors.Muted)},
+						core.Text{TestID: "player-recap-busy", ContentFunc: func() string { return locales.PlayerRecapBusy(cx, computer(p)) }, Style: look.Subhead.Merge(core.Style{Color: core.ColorTextMuted})},
 						ui.Skeleton{Lines: 3},
 					}}
 				}},
 				core.View{TestID: "player-recap-items", Style: core.Style{Gap: 8}, Children: []core.Node{rows}},
 				core.Show{When: func() bool { return !c().busy }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{TestID: "player-recap-note", ContentFunc: func() string { return recapNote(cx, p, c()) }, LiveRegion: core.LiveRegionPolite, Style: look.Caption, StyleFunc: ui.Colored(colors.Faint)}
+					return core.Text{TestID: "player-recap-note", ContentFunc: func() string { return recapNote(cx, p, c()) }, LiveRegion: core.LiveRegionPolite, Style: look.Caption.Merge(core.Style{Color: ui.ColorFaint})}
 				}},
 				look.Button{TestID: "player-recap-continue", Kind: look.Primary, Icon: lucide.Play, Text: func() string { return locales.PlayerRecapContinue(cx, at()) }, OnPress: r.resume},
 				look.Button{TestID: "player-recap-start-over", Kind: look.Plain, Text: func() string { return locales.PlayerRecapStartOver(cx) }, OnPress: r.startOver},

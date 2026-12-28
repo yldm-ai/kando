@@ -20,7 +20,6 @@ type Dialog struct{ A App }
 func (d Dialog) Render(cx *ns.Scope) ns.Node {
 	a := d.A
 	return ns.Show{When: live.Func(a, a.SubexportOpen), Then: func(cx *ns.Scope) ns.Node {
-		colors := ui.ColorsOf(cx)
 		choice := live.Func(a, a.SubexportChoice)
 		set := func(change func(c *Choice)) {
 			live.Do(a, func() {
@@ -91,9 +90,9 @@ func (d Dialog) Render(cx *ns.Scope) ns.Node {
 			row(cx, delayText, delay),
 		}
 		summary := ns.Text{TestID: "export-count", ContentFunc: func() string { return countText(cx, choice(), live.Func(a, a.SubexportCount)()) },
-			Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}
+			Style: ui.TypeCaption.Merge(ns.Style{Color: ns.ColorTextMuted})}
 		path := ns.Text{TestID: "export-path", ContentFunc: func() string { return Display(live.Func(a, a.SubexportPath)()) }, Selectable: ns.SelectableOn,
-			Style: ui.TypeCaption.Merge(ns.Style{FontFamily: ui.Mono}), StyleFunc: ui.Colored(colors.Muted)}
+			Style: ui.TypeCaption.Merge(ns.Style{FontFamily: ui.Mono, Color: ns.ColorTextMuted})}
 		none := func() bool {
 			return live.Func(a, a.SubexportPath)() == "" || live.Func(a, a.SubexportCount)().Cues == 0
 		}

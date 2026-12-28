@@ -73,17 +73,17 @@ func (d Ask) recommended(cx *ns.Scope) ns.Node {
 			rows[i] = base.Button{TestID: "subscribe-recommended-" + p.Link[strings.LastIndex(p.Link, "@")+1:], Label: p.Name,
 				OnPress: func(ns.PressEvent) { d.OnLink(p.Link); d.OnSubmit() }, Disabled: d.Reading,
 				Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifySpaceBetween, Gap: 8, Padding: ns.Symmetric(7, 10), CornerRadius: 8, Cursor: ns.CursorDefault,
-					FocusVisible: ui.FocusRing(cx, 2), Disabled: &ns.Style{Opacity: ns.Alpha(0.45)}},
+					FocusVisible: ui.FocusRing(2), Disabled: &ns.Style{Opacity: ns.Alpha(0.45)}},
 				StyleFunc: func() ns.Style { return ns.Style{Hover: &ns.Style{Background: colors.Text().Faded(0.05)}} },
 				Children: []ns.Node{
-					ns.Text{Content: p.Name, MaxLines: 1, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
-					ns.Text{Content: strings.TrimPrefix(p.Link, "https://www."), MaxLines: 1, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 12, LineHeight: 17, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)}, StyleFunc: ui.Colored(colors.Muted)},
+					ns.Text{Content: p.Name, MaxLines: 1, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Color: ns.ColorText}},
+					ns.Text{Content: strings.TrimPrefix(p.Link, "https://www."), MaxLines: 1, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 12, LineHeight: 17, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Color: ns.ColorTextMuted}},
 				}}
 		}
 		return ns.View{TestID: "subscribe-recommended", Style: ns.Style{Gap: 2, AlignItems: ns.AlignStretch}, Children: rows}
 	})
 	return ns.View{Style: ns.Style{Gap: 8, AlignItems: ns.AlignStretch, Padding: ns.Edges{Top: 6}}, Children: []ns.Node{
-		ns.Text{ContentFunc: func() string { return locales.SubscribeAddRecommended(cx) }, Style: ns.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Muted)},
+		ns.Text{ContentFunc: func() string { return locales.SubscribeAddRecommended(cx) }, Style: ns.Style{FontSize: 12, LineHeight: 17, FontWeight: ui.Semibold, Color: ns.ColorTextMuted}},
 		tabs, list,
 	}}
 }

@@ -93,15 +93,17 @@ func wayCard(cx *core.Scope, testID string, icon func() *core.SVG, title, line f
 					}
 					return core.Style{Background: ui.Alpha(colors.Accent(), 0.12)}
 				},
-				Children: []core.Node{ui.Icon(icon, 22, func() core.Color {
-					if on() {
-						return colors.OnAccent()
-					}
-					return colors.Accent()
-				})}},
+				Children: []core.Node{core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22)}, StyleFunc: func() core.Style {
+					return core.Style{Color: func() core.Color {
+						if on() {
+							return colors.OnAccent()
+						}
+						return colors.Accent()
+					}()}
+				}}}},
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Gap: 2}, Children: []core.Node{
-				core.Text{ContentFunc: title, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
-				core.Text{ContentFunc: line, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: title, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold, Color: core.ColorText}},
+				core.Text{ContentFunc: line, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorTextMuted}},
 			}},
 		}}
 }

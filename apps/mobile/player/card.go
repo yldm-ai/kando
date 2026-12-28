@@ -94,7 +94,7 @@ func card(cx *core.Scope, p *play, w *words) core.Node {
 			}}
 		},
 		Else: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "player-card-empty", ContentFunc: func() string { return locales.PlayerNoLines(cx) }, Style: look.Body, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{TestID: "player-card-empty", ContentFunc: func() string { return locales.PlayerNoLines(cx) }, Style: look.Body.Merge(core.Style{Color: core.ColorTextMuted})}
 		}}
 	return core.View{TestID: "player-card", Style: core.Style{Gap: 12, Padding: core.Edges{Top: 14, Right: 16, Bottom: 12, Left: 16}, CornerRadius: 20, BorderCurve: core.BorderCurveContinuous, BorderWidth: 0.5},
 		StyleFunc: func() core.Style {
@@ -126,7 +126,7 @@ func actions(cx *core.Scope, p *play, w *words) core.Node {
 				return core.Style{Color: c, Background: fill, Active: &core.Style{Opacity: core.Alpha(0.7)}, Disabled: &core.Style{Opacity: core.Alpha(0.4)}}
 			},
 			Children: []core.Node{
-				ui.IconOf(icon, 14, ink),
+				core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: func() core.Style { return core.Style{Color: ink()} }},
 				core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 16, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}},
 			}}
 	}

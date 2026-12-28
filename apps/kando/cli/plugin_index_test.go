@@ -15,7 +15,7 @@ import (
 	"kando/apps/kando/plugins/index"
 	"kando/apps/kando/plugins/script"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // zipFolder zips the files of the folder dir, at its top, into path.
@@ -51,13 +51,13 @@ func zipFolder(t *testing.T, dir, path string) {
 // indexKey puts a new index key's secret in IndexKeyEnv for the test and returns its public key.
 func indexKey(t *testing.T) ed25519.PublicKey {
 	t.Helper()
-	key, err := pkg.GenerateKey()
+	key, err := nsgopkg.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(IndexKeyEnv, pkg.EncodeSecretKey(key))
+	t.Setenv(IndexKeyEnv, nsgopkg.EncodeSecretKey(key))
 	public := key.Public().(ed25519.PublicKey)
-	indexPublicKey = func() string { return pkg.EncodePublicKey(public) }
+	indexPublicKey = func() string { return nsgopkg.EncodePublicKey(public) }
 	t.Cleanup(func() { indexPublicKey = func() string { return script.IndexKey } })
 	return public
 }
@@ -142,8 +142,8 @@ func TestPluginIndexRefuses(t *testing.T) {
 	}
 	// A key that is not the one Kando checks with signs nothing.
 	indexKey(t)
-	other, _ := pkg.GenerateKey()
-	t.Setenv(IndexKeyEnv, pkg.EncodeSecretKey(other))
+	other, _ := nsgopkg.GenerateKey()
+	t.Setenv(IndexKeyEnv, nsgopkg.EncodeSecretKey(other))
 	if code, _, stderr := run("plugin", "index", packs, "--base", "https://plugins.example.org", "--out", out); code != 1 || !strings.Contains(stderr, "signature.IndexKey") {
 		t.Errorf("another key = %d, %q", code, stderr)
 	}

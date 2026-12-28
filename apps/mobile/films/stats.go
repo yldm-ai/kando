@@ -48,16 +48,15 @@ func (v *view) stats(cx *core.Scope) core.Node {
 
 // statTile is one of the stats: its number with its unit, over what it counts, read as one by assistive technology (spoken, the number with its unit as words).
 func statTile(cx *core.Scope, testID string, number func() int, unit, spoken, label func() string, tone func() core.Color) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{TestID: testID, Role: core.RoleText, LabelFunc: func() string { return label() + ", " + spoken() },
 		Style:     core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Padding: core.Symmetric(10, 12)},
 		StyleFunc: func() core.Style { return look.Card(cx) },
 		Children: []core.Node{core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Gap: 1}, Children: []core.Node{
 			core.View{TestID: testID + "-value", Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: 2}, Children: []core.Node{
-				ui.Tabular(core.Text{ContentFunc: func() string { return strconv.Itoa(number()) }, MaxLines: 1, Style: core.Style{FontSize: 20, LineHeight: 24, FontWeight: look.Heavy, LetterSpacing: -0.4}, StyleFunc: ui.Colored(tone)}),
-				core.Text{ContentFunc: unit, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(tone)},
+				core.Text{ContentFunc: func() string { return strconv.Itoa(number()) }, MaxLines: 1, Style: core.Style{FontSize: 20, LineHeight: 24, FontWeight: look.Heavy, LetterSpacing: -0.4, FontVariant: core.FontTabularNums}, StyleFunc: func() core.Style { return core.Style{Color: tone()} }},
+				core.Text{ContentFunc: unit, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1)}, StyleFunc: func() core.Style { return core.Style{Color: tone()} }},
 			}},
-			core.Text{ContentFunc: label, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: label, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 		}}}}
 }
 

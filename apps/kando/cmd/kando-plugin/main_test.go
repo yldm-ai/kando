@@ -20,7 +20,7 @@ import (
 	"kando/apps/kando/plugins/script"
 	"kando/apps/kando/plugins/script/signature"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 const glossary = `{
@@ -46,7 +46,7 @@ func newFixture(t *testing.T, root ed25519.PublicKey, indexKey ed25519.PublicKey
 	f := &fixture{out: &bytes.Buffer{}, errOut: &bytes.Buffer{}, env: map[string]string{}}
 	f.tool = tool{getenv: func(k string) string { return f.env[k] }, roots: signature.Roots{Official: root}, now: func() time.Time { return time.Date(2026, 11, 19, 10, 0, 0, 0, time.UTC) }, stdout: f.out, stderr: f.errOut}
 	if indexKey != nil {
-		f.indexPublicKey = pkg.EncodePublicKey(indexKey)
+		f.indexPublicKey = nsgopkg.EncodePublicKey(indexKey)
 	}
 	return f
 }
@@ -144,7 +144,7 @@ func signedScriptPlugin(t *testing.T, path, code string) (ed25519.PrivateKey, st
 // revocationList writes the revocation list root signs, sequence 1, revoking the release keys keys and the packages packages, into a file of its own and returns the file and its bytes.
 func revocationList(t *testing.T, root ed25519.PrivateKey, keys, packages []string) (string, []byte) {
 	t.Helper()
-	list, err := pkg.Revoke(root, 1, time.Now().Add(24*time.Hour), keys, packages)
+	list, err := nsgopkg.Revoke(root, 1, time.Now().Add(24*time.Hour), keys, packages)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,7 +292,7 @@ func TestIndex(t *testing.T) {
 	packs := t.TempDir()
 	zipFolder(t, folder(t, glossary), filepath.Join(packs, "terms.zip"))
 	root := scriptPlugin(t, filepath.Join(packs, "hello 1.kandoplugin"))
-	key, _ := pkg.GenerateKey()
+	key, _ := nsgopkg.GenerateKey()
 	public := key.Public().(ed25519.PublicKey)
 	f := newFixture(t, root, public)
 	out := filepath.Join(t.TempDir(), "index.json")
@@ -300,12 +300,12 @@ func TestIndex(t *testing.T) {
 	if code, _, errOut := f.run("index", packs, "--base", "https://kando.yldm.ai/plugin/packs/", "--out", out); code != exitFailed || !strings.Contains(errOut, "KANDO_PLUGINS_INDEX_KEY is not set") {
 		t.Errorf("no key = %d, %q", code, errOut)
 	}
-	other, _ := pkg.GenerateKey()
-	f.env["KANDO_PLUGINS_INDEX_KEY"] = pkg.EncodeSecretKey(other)
+	other, _ := nsgopkg.GenerateKey()
+	f.env["KANDO_PLUGINS_INDEX_KEY"] = nsgopkg.EncodeSecretKey(other)
 	if code, _, errOut := f.run("index", packs, "--base", "https://kando.yldm.ai/plugin/packs/", "--out", out); code != exitFailed || !strings.Contains(errOut, "another key") {
 		t.Errorf("another key = %d, %q", code, errOut)
 	}
-	f.env["KANDO_PLUGINS_INDEX_KEY"] = pkg.EncodeSecretKey(key)
+	f.env["KANDO_PLUGINS_INDEX_KEY"] = nsgopkg.EncodeSecretKey(key)
 	if code, _, _ := f.run("index", packs, "--out", out); code != exitUsage {
 		t.Errorf("no --base = %d", code)
 	}
@@ -322,7 +322,7 @@ func TestIndex(t *testing.T) {
 		Signer  string        `json:"signer"`
 		Entries []index.Entry `json:"entries"`
 	}
-	if err := json.Unmarshal([]byte(stdout), &got); code != exitOK || err != nil || got.Signer != pkg.KeyID(public) || len(got.Entries) != 2 {
+	if err := json.Unmarshal([]byte(stdout), &got); code != exitOK || err != nil || got.Signer != nsgopkg.KeyID(public) || len(got.Entries) != 2 {
 		t.Fatalf("index --json = %d, %q, %q, %v", code, stdout, errOut, err)
 	}
 	data, err := os.ReadFile(out)
@@ -370,7 +370,7 @@ export async function run() {
 
 // TestHostNotes checks what hostNotes reads of a bundle: the calls with the permission's name written out, how many arguments each has whatever brackets, literals and comments its arguments hold, and the permissions declared, needed or optional.
 func TestHostNotes(t *testing.T) {
-	m := plugins.Manifest{Capabilities: &pkg.Capabilities{Host: []string{"kando.net.credentialFetch", "kando.sound.read"}}, Optional: []plugins.Perm{plugins.PermToast}}
+	m := plugins.Manifest{Capabilities: &nsgopkg.Capabilities{Host: []string{"kando.net.credentialFetch", "kando.sound.read"}}, Optional: []plugins.Perm{plugins.PermToast}}
 	bundle := `var WAIT = { timeout: 150000 };
 async function send(body) {
   return await import_nsgo.host.call("kando.net.credentialFetch", { url: "https://a/(", header: { "X": [1, 2] }, body: ` + "`a,${body})`" + ` /* , */ }, WAIT);
@@ -402,7 +402,7 @@ func TestHostNotesBounds(t *testing.T) {
 		t.Errorf("names past noteNamesMax: %v", notes)
 	}
 
-	m := plugins.Manifest{Capabilities: &pkg.Capabilities{Host: []string{"kando.toast"}}}
+	m := plugins.Manifest{Capabilities: &nsgopkg.Capabilities{Host: []string{"kando.toast"}}}
 	flood := strings.Repeat(`host.call("kando.x", (`, hostCallsMax+1) + `host.call("kando.toast", {}, W)`
 	notes = hostNotes(m, flood)
 	want := []string{
@@ -418,7 +418,7 @@ func TestHostNotesBounds(t *testing.T) {
 		t.Errorf("a call cut off at hostCallArgsMax: %v", notes)
 	}
 
-	panel := plugins.Manifest{Capabilities: &pkg.Capabilities{Host: []string{"kando.line.current"}}}
+	panel := plugins.Manifest{Capabilities: &nsgopkg.Capabilities{Host: []string{"kando.line.current"}}}
 	if notes := hostNotes(panel, ""); len(notes) != 1 {
 		t.Errorf("kando.line.current never called nor heard: %v", notes)
 	}
@@ -481,7 +481,7 @@ func TestRevocations(t *testing.T) {
 	}
 
 	// A list another root signed is refused before any pack is checked.
-	other, _ := pkg.GenerateKey()
+	other, _ := nsgopkg.GenerateKey()
 	forged, _ := revocationList(t, other, nil, nil)
 	if code, out, errOut := f.run("validate", "--json", "--revocations", forged, terms); code != exitFailed || out != "" || !strings.Contains(errOut, "the revocation list") {
 		t.Errorf("a list of another root = %d, %q, %q", code, out, errOut)
@@ -521,9 +521,9 @@ func TestRevocations(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	indexKey, _ := pkg.GenerateKey()
-	f.indexPublicKey = pkg.EncodePublicKey(indexKey.Public().(ed25519.PublicKey))
-	f.env["KANDO_PLUGINS_INDEX_KEY"] = pkg.EncodeSecretKey(indexKey)
+	indexKey, _ := nsgopkg.GenerateKey()
+	f.indexPublicKey = nsgopkg.EncodePublicKey(indexKey.Public().(ed25519.PublicKey))
+	f.env["KANDO_PLUGINS_INDEX_KEY"] = nsgopkg.EncodeSecretKey(indexKey)
 	out := filepath.Join(t.TempDir(), "index.json")
 	if code, _, errOut := f.run("index", packsDir, "--base", "https://kando.yldm.ai/plugin/packs/", "--out", out, "--revocations", srv.URL+"/revoked.json"); code != exitFailed || !strings.Contains(errOut, "hello.kandoplugin") || !strings.Contains(errOut, "revoked") {
 		t.Errorf("index of a revoked pack = %d, %q", code, errOut)
@@ -541,7 +541,7 @@ func TestRevocations(t *testing.T) {
 
 // TestPreviewAsksMediaSources checks that the preview tells the reviewer of each media source what kando.source.fetch's methods cannot narrow: the paths under the user's server its plugin may POST to (docs/media-sources.md 11.4).
 func TestPreviewAsksMediaSources(t *testing.T) {
-	m := plugins.Manifest{Capabilities: &pkg.Capabilities{Host: []string{"kando.source.fetch"}}, Contributes: &plugins.Contributes{Sources: []plugins.MediaSource{{ID: "webdav"}, {ID: "alist", PostPaths: []string{"/api/auth/login", "/api/fs/"}}}}}
+	m := plugins.Manifest{Capabilities: &nsgopkg.Capabilities{Host: []string{"kando.source.fetch"}}, Contributes: &plugins.Contributes{Sources: []plugins.MediaSource{{ID: "webdav"}, {ID: "alist", PostPaths: []string{"/api/auth/login", "/api/fs/"}}}}}
 	got := strings.Join(previewAsks(m), "\n")
 	for _, want := range []string{
 		"permissions: ` kando.source.fetch `",

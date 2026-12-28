@@ -72,7 +72,6 @@ type StatsDialog struct {
 // Render implements core.Node.
 func (d StatsDialog) Render(cx *core.Scope) core.Node {
 	a := d.App
-	colors := ui.ColorsOf(cx)
 	tab := live.Func(a, a.StatsTab)
 	title := func() string { return locales.VocabStatsTitle(cx) }
 	tabs := ui.Tabs[string]{
@@ -87,7 +86,7 @@ func (d StatsDialog) Render(cx *core.Scope) core.Node {
 	}
 	head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, LabelFunc: title, Style: core.Style{FlexGrow: 1}, Children: []core.Node{
-			core.Text{ContentFunc: title, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: title, Style: ui.TypeTitle.Merge(core.Style{Color: core.ColorText})},
 		}},
 		tabs,
 	}}
@@ -113,7 +112,7 @@ func (d StatsDialog) Render(cx *core.Scope) core.Node {
 					s := summary()
 					return locales.VocabSummary(cx, s.Words, s.Lines, s.Films)
 				}
-				return core.Text{TestID: "stats-export-status", ContentFunc: text, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{TestID: "stats-export-status", ContentFunc: text, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})}
 			}},
 		}},
 		core.Show{When: func() bool { return tab() == TabExport && exported().File != "" }, Then: func(cx *core.Scope) core.Node {
@@ -143,7 +142,6 @@ func (d StatsDialog) Render(cx *core.Scope) core.Node {
 
 // statsTab is the Stats tab: four cards of numbers, the chart of the last seven days and the bar of how well the words and lines are known.
 func statsTab(cx *core.Scope, a StatsApp) core.Node {
-	colors := ui.ColorsOf(cx)
 	stats := live.Func(a, a.StudyStats)
 	week := func() string {
 		s := stats()
@@ -163,7 +161,7 @@ func statsTab(cx *core.Scope, a StatsApp) core.Node {
 		kpi(cx, "stats-lines", func() string { return locales.VocabLines(cx) }, func() string { return locales.VocabLineCount(cx, stats().Lines) }, func() string { return locales.VocabLinesDue(cx, stats().LinesDue) }),
 	}}
 	section := func(label func() string) core.Node {
-		return core.Text{ContentFunc: label, Role: core.RoleHeader, Style: ui.TypeLabel, StyleFunc: ui.Colored(colors.Text)}
+		return core.Text{ContentFunc: label, Role: core.RoleHeader, Style: ui.TypeLabel.Merge(core.Style{Color: core.ColorText})}
 	}
 	return core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
 		core.View{Style: core.Style{Gap: 18, Padding: core.Edges{Bottom: 4}}, Children: []core.Node{
@@ -177,17 +175,16 @@ func statsTab(cx *core.Scope, a StatsApp) core.Node {
 
 // libraries says which libraries the stats count when they count any, as they do not while every library is locked or missing or none is open, and how many locked ones they leave out when there are any.
 func libraries(cx *core.Scope, a StatsApp) core.Node {
-	colors := ui.ColorsOf(cx)
 	names := live.Func(a, a.StatsLibraries)
 	locked := live.Func(a, a.StatsLocked)
 	return core.View{Style: core.Style{Gap: 2}, Children: []core.Node{
 		core.Show{When: func() bool { return len(names()) > 0 }, Then: func(cx *core.Scope) core.Node {
 			return core.Text{TestID: "stats-libraries", ContentFunc: func() string {
 				return locales.VocabStatsLibraries(cx, strings.Join(names(), locales.VocabLibrarySeparator(cx)))
-			}, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}
+			}, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})}
 		}},
 		core.Show{When: func() bool { return locked() > 0 }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "stats-locked", ContentFunc: func() string { return locales.VocabStatsLocked(cx, locked()) }, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{TestID: "stats-locked", ContentFunc: func() string { return locales.VocabStatsLocked(cx, locked()) }, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})}
 		}},
 	}}
 }
@@ -207,9 +204,9 @@ func kpi(cx *core.Scope, id string, title, value, detail func() string) core.Nod
 		Style:     core.Style{FlexGrow: 1, FlexBasis: core.Pt(240), Gap: 2, Padding: core.Symmetric(12, 14), CornerRadius: 10, BorderWidth: 1},
 		StyleFunc: func() core.Style { return core.Style{Background: colors.Inset(), BorderColor: colors.Border()} },
 		Children: []core.Node{
-			core.Text{ContentFunc: title, Role: core.RoleNone, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
-			core.Text{ContentFunc: value, Role: core.RoleNone, Style: ui.TypeHeading, StyleFunc: ui.Colored(colors.Text)},
-			core.Text{ContentFunc: detail, Role: core.RoleNone, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: title, Role: core.RoleNone, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
+			core.Text{ContentFunc: value, Role: core.RoleNone, Style: ui.TypeHeading.Merge(core.Style{Color: core.ColorText})},
+			core.Text{ContentFunc: detail, Role: core.RoleNone, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 		}}
 }
 
@@ -241,7 +238,7 @@ func chart(cx *core.Scope, stats func() saved.Stats) core.Node {
 						return core.Style{Height: core.Pt(height(day().Here)), Background: colors.Accent(), CornerRadius: 3}
 					}},
 				}},
-				core.Text{ContentFunc: func() string { return dayLabel(day().Day) }, Role: core.RoleNone, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: func() string { return dayLabel(day().Day) }, Role: core.RoleNone, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 			}})
 	}
 	legend := core.View{Style: core.Style{Direction: core.Row, Gap: 14}, Children: []core.Node{
@@ -268,10 +265,9 @@ const elsewhere = 0.35
 
 // swatch is a key of a legend: a square of color, at opacity, and what it stands for.
 func swatch(cx *core.Scope, color func() core.Color, opacity float32, label func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
 		core.View{Style: core.Style{Width: core.Pt(10), Height: core.Pt(10), CornerRadius: 2, Opacity: core.Alpha(opacity)}, StyleFunc: func() core.Style { return core.Style{Background: color()} }},
-		core.Text{ContentFunc: label, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: label, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 }
 
@@ -296,7 +292,7 @@ func mastery(cx *core.Scope, stats func() saved.Stats) core.Node {
 			swatch(cx, colors.Accent, 1, func() string { return locales.VocabLearning(cx, stats().Learning) }),
 			swatch(cx, colors.Accent, elsewhere, func() string { return locales.VocabNew(cx, stats().New) }),
 		}},
-		core.Text{ContentFunc: func() string { return locales.VocabMasteryNote(cx) }, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return locales.VocabMasteryNote(cx) }, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 }
 
@@ -330,9 +326,9 @@ func exportTab(cx *core.Scope, a StatsApp) core.Node {
 	}
 	preview := live.Func(a, a.VocabPreview)
 	return core.View{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), Gap: 14}, Children: []core.Node{
-		core.Text{ContentFunc: func() string { return locales.VocabExportIntro(cx) }, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return locales.VocabExportIntro(cx) }, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})},
 		core.View{Style: core.Style{Gap: 6}, Children: []core.Node{
-			core.Text{ContentFunc: func() string { return locales.VocabFormat(cx) }, Style: ui.TypeLabel, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: func() string { return locales.VocabFormat(cx) }, Style: ui.TypeLabel.Merge(core.Style{Color: core.ColorText})},
 			format,
 		}},
 		core.View{Style: core.Style{Gap: 6}, Children: []core.Node{
@@ -341,16 +337,16 @@ func exportTab(cx *core.Scope, a StatsApp) core.Node {
 			check("stats-with-lines", locales.VocabWithLines, func(o saved.VocabOptions) bool { return o.Lines }, func(o *saved.VocabOptions, on bool) { o.Lines = on }),
 		}},
 		core.View{Style: core.Style{Gap: 6, FlexGrow: 1, MinHeight: core.Pt(0)}, Children: []core.Node{
-			core.Text{ContentFunc: func() string { return locales.VocabPreview(cx) }, Style: ui.TypeLabel, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: func() string { return locales.VocabPreview(cx) }, Style: ui.TypeLabel.Merge(core.Style{Color: core.ColorText})},
 			core.Scroll{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(60), CornerRadius: 8, BorderWidth: 1},
 				StyleFunc: func() core.Style { return core.Style{Background: colors.Inset(), BorderColor: colors.Border()} },
 				Children: []core.Node{core.View{Style: core.Style{Padding: core.Symmetric(8, 10)}, Children: []core.Node{
 					core.Show{When: func() bool { return preview() != "" },
 						Then: func(cx *core.Scope) core.Node {
-							return core.Text{TestID: "stats-preview", ContentFunc: preview, Selectable: core.SelectableOn, Style: ui.TypeCode, StyleFunc: ui.Colored(colors.Text)}
+							return core.Text{TestID: "stats-preview", ContentFunc: preview, Selectable: core.SelectableOn, Style: ui.TypeCode.Merge(core.Style{Color: core.ColorText})}
 						},
 						Else: func(cx *core.Scope) core.Node {
-							return core.Text{TestID: "stats-preview-empty", ContentFunc: func() string { return locales.VocabExportEmpty(cx) }, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)}
+							return core.Text{TestID: "stats-preview-empty", ContentFunc: func() string { return locales.VocabExportEmpty(cx) }, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})}
 						}},
 				}}}},
 		}},

@@ -97,13 +97,12 @@ func white(cx *core.Scope, alpha float32) func() core.Style {
 
 // status is the line under the title while the computers could not be reached at the last sync: the phone shows what it kept. In sync it shows nothing, as the words, lines and positions follow the learner from device to device without being asked and the week's card says its counts are every device's.
 func status(cx *core.Scope, s *session.Session) core.Node {
-	colors := ui.ColorsOf(cx)
 	offline := func() bool { p := s.LearnProblem(); return p != session.NoProblem && len(s.Desktops()) > 0 }
 	return core.Show{When: offline, Then: func(cx *core.Scope) core.Node {
 		// The icon stays by the first line of a note that wraps, as the design pins it.
 		return core.View{TestID: "learn-offline", Style: core.Style{Direction: core.Row, AlignItems: core.AlignStart, Gap: 6}, Children: []core.Node{
-			core.View{Style: core.Style{Margin: core.Edges{Top: 2}, FlexShrink: core.NoShrink}, Children: []core.Node{ui.Icon(lucide.WifiOff, 14, colors.Muted)}},
-			core.Text{ContentFunc: func() string { return locales.LearnOffline(cx) }, Style: look.Caption.Merge(core.Style{LineHeight: 18, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
+			core.View{Style: core.Style{Margin: core.Edges{Top: 2}, FlexShrink: core.NoShrink}, Children: []core.Node{core.Icon{SVG: lucide.WifiOff(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: core.ColorTextMuted}}}},
+			core.Text{ContentFunc: func() string { return locales.LearnOffline(cx) }, Style: look.Caption.Merge(core.Style{LineHeight: 18, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted})},
 		}}
 	}}
 }
@@ -128,8 +127,8 @@ func goal(cx *core.Scope, s *session.Session) core.Node {
 			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Width: core.Pt(ring), Height: core.Pt(ring)}},
 		core.View{Style: core.Style{Width: core.Pt(disc), Height: core.Pt(disc), CornerRadius: disc / 2, Background: theme.GoalDisc, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 			Children: []core.Node{
-				ui.Tabular(core.Text{TestID: "learn-goal-minutes", ContentFunc: func() string { return strconv.Itoa(minutes()) }, MaxLines: 1,
-					Style: core.Style{FontSize: 22, LineHeight: 24, FontWeight: look.Heavy}, StyleFunc: white(cx, 1)}),
+				core.Text{TestID: "learn-goal-minutes", ContentFunc: func() string { return strconv.Itoa(minutes()) }, MaxLines: 1,
+					Style: core.Style{FontSize: 22, LineHeight: 24, FontWeight: look.Heavy, FontVariant: core.FontTabularNums}, StyleFunc: white(cx, 1)},
 				core.Text{ContentFunc: func() string { return locales.LearnGoalOfShort(cx, s.Goal()) }, MaxLines: 1, Style: core.Style{FontSize: 10, LineHeight: 13}, StyleFunc: white(cx, 0.85)},
 			}},
 	}}
@@ -176,16 +175,15 @@ func pill(cx *core.Scope, testID string, text func() string, grey bool, press fu
 			Active: &core.Style{Opacity: core.Alpha(0.7)}},
 		StyleFunc: func() core.Style {
 			if grey {
-				return core.Style{Background: colors.Inset(), Color: colors.Muted(), FocusVisible: ui.FocusRing(cx, -2)}
+				return core.Style{Background: colors.Inset(), Color: colors.Muted(), FocusVisible: ui.FocusRing(-2)}
 			}
-			return core.Style{Background: colors.Accent(), Color: colors.OnAccent(), FocusVisible: ui.FocusRing(cx, -2)}
+			return core.Style{Background: colors.Accent(), Color: colors.OnAccent(), FocusVisible: ui.FocusRing(-2)}
 		},
 		Children: []core.Node{core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 20, FontWeight: core.FontWeightBold}}}}
 }
 
 // review is the card that starts the review of the items due, or says none is: once something is saved, when the next review is; before anything is saved, how words get in; and while no computer is paired and nothing is saved, it leads to pairing.
 func review(cx *core.Scope, s *session.Session, items, due func() []learning.Item, act Actions) core.Node {
-	colors := ui.ColorsOf(cx)
 	n := func() int { return len(due()) }
 	unpaired := func() bool { return len(s.Desktops()) == 0 && len(items()) == 0 }
 	// done is a review with nothing left to go through though something is saved.
@@ -200,7 +198,7 @@ func review(cx *core.Scope, s *session.Session, items, due func() []learning.Ite
 	}
 	tile := core.View{Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: ui.Alpha(theme.TileOrange, 0.14)},
-		Children: []core.Node{ui.Icon(lucide.Copy, 22, func() core.Color { return theme.Streak })}}
+		Children: []core.Node{core.Icon{SVG: lucide.Copy(), Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), Color: theme.Streak}}}}
 	texts := core.View{Style: core.Style{Gap: 2, FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 		core.Text{TestID: "learn-review-title", ContentFunc: func() string {
 			switch {
@@ -212,7 +210,7 @@ func review(cx *core.Scope, s *session.Session, items, due func() []learning.Ite
 				return locales.LearnReviewDueWords(cx, n())
 			}
 			return locales.LearnReviewDue(cx, n())
-		}, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
+		}, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold, Color: core.ColorText}},
 		core.Text{TestID: "learn-review-detail", ContentFunc: func() string {
 			switch {
 			case unpaired():
@@ -224,7 +222,7 @@ func review(cx *core.Scope, s *session.Session, items, due func() []learning.Ite
 				return locales.LearnReviewNoneDetail(cx)
 			}
 			return locales.LearnReviewDueDetail(cx, max(1, (n()*2+4)/5))
-		}, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
+		}, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 	action := core.Show{When: func() bool { return n() > 0 },
 		Then: func(cx *core.Scope) core.Node {
@@ -254,7 +252,7 @@ func mode(cx *core.Scope, s *session.Session, settings func()) core.Node {
 			}}}
 	}
 	row := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
-		core.Text{ContentFunc: func() string { return locales.LearnReviewMode(cx) }, MaxLines: 1, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return locales.LearnReviewMode(cx) }, MaxLines: 1, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted})},
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			ui.Tabs[string]{TestID: "learn-review-mode", LabelFunc: func() string { return locales.LearnReviewMode(cx) }, Equal: true, Size: ui.SizeLarge,
 				Options: []ui.Option[string]{
@@ -269,7 +267,7 @@ func mode(cx *core.Scope, s *session.Session, settings func()) core.Node {
 		text := func() string { return locales.LearnReminderCaption(cx, fmt.Sprintf("%d:00", learning.ReminderHour)) }
 		return base.Button{TestID: "learn-reminder", LabelFunc: text, OnPress: func(core.PressEvent) { settings() },
 			Style:    core.Style{AlignSelf: core.AlignStart, Active: &core.Style{Opacity: core.Alpha(0.6)}},
-			Children: []core.Node{core.Text{ContentFunc: text, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}}}
+			Children: []core.Node{core.Text{ContentFunc: text, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})}}}
 	}}
 	return core.View{Style: core.Style{Gap: 10}, Children: []core.Node{row, reminder}}
 }
@@ -312,7 +310,7 @@ func week(cx *core.Scope, s *session.Session, words func() []learning.Item) core
 					return locales.LearnTodayShort(cx)
 				}
 				return dayName(cx, learning.WeekDays(s.Now())[i])
-			}, MaxLines: 1, Style: core.Style{FontSize: 10, LineHeight: 12, FontWeight: dayWeight(i)}, StyleFunc: ui.Colored(colors.Muted)},
+			}, MaxLines: 1, Style: core.Style{FontSize: 10, LineHeight: 12, FontWeight: dayWeight(i), Color: core.ColorTextMuted}},
 		}})
 	}
 	newWords := func() int {
@@ -328,10 +326,10 @@ func week(cx *core.Scope, s *session.Session, words func() []learning.Item) core
 	kpi := func(id string, value, unit, label func() string) core.Node {
 		return core.View{TestID: id, Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), Gap: 1}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Gap: 2}, Children: []core.Node{
-				ui.Tabular(core.Text{ContentFunc: value, MaxLines: 1, Style: core.Style{FontSize: 22, LineHeight: 26, FontWeight: look.Heavy, LetterSpacing: -0.4}, StyleFunc: ui.Colored(colors.Text)}),
-				core.Text{ContentFunc: unit, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: value, MaxLines: 1, Style: core.Style{FontSize: 22, LineHeight: 26, FontWeight: look.Heavy, LetterSpacing: -0.4, Color: core.ColorText, FontVariant: core.FontTabularNums}},
+				core.Text{ContentFunc: unit, MaxLines: 1, Style: core.Style{FontSize: 12, LineHeight: 15, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted}},
 			}},
-			core.Text{ContentFunc: label, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: label, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 		}}
 	}
 	// The week's time is in minutes under an hour, else in hours to a tenth.
@@ -339,8 +337,8 @@ func week(cx *core.Scope, s *session.Session, words func() []learning.Item) core
 	streak := func() int { return s.Watched().Streak(s.Now()) }
 	return card(cx, "learn-week", core.Style{Padding: core.Symmetric(14, 16), Gap: 12},
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifySpaceBetween}, Children: []core.Node{
-			core.Text{ContentFunc: func() string { return locales.LearnWeek(cx) }, Role: core.RoleHeader, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
-			core.Text{ContentFunc: func() string { return locales.LearnWeekAll(cx) }, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: func() string { return locales.LearnWeek(cx) }, Role: core.RoleHeader, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.ColorText}},
+			core.Text{ContentFunc: func() string { return locales.LearnWeekAll(cx) }, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 		}},
 		core.View{Style: core.Style{Direction: core.Row, Gap: 8}, Children: []core.Node{
 			kpi("learn-week-streak", func() string { return strconv.Itoa(streak()) }, func() string { return locales.LearnDaysUnit(cx, streak()) }, func() string { return locales.LearnStreakLabel(cx) }),
@@ -395,10 +393,10 @@ func mastery(cx *core.Scope, words func() []learning.Item) core.Node {
 	l := func() int { _, b, _ := counts(); return b }
 	f := func() int { _, _, c := counts(); return c }
 	legend := func(text func() string) core.Node {
-		return core.Text{ContentFunc: text, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{ContentFunc: text, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})}
 	}
 	return core.View{TestID: "learn-mastery", Style: core.Style{Gap: 6}, Children: []core.Node{
-		core.View{Style: core.Style{Direction: core.Row, Height: core.Pt(6), CornerRadius: 3, Overflow: core.Hidden}, StyleFunc: ui.Filled(colors.Inset), Children: []core.Node{
+		core.View{Style: core.Style{Direction: core.Row, Height: core.Pt(6), CornerRadius: 3, Overflow: core.Hidden, Background: ui.ColorInset}, Children: []core.Node{
 			part(m, func() core.Color { return theme.Mastered }),
 			part(l, func() core.Color { return theme.Learning }),
 			part(f, colors.Inset),
@@ -432,10 +430,9 @@ func dayName(cx *core.Scope, day time.Time) string {
 
 // sectionHead is a section's title with what it counts at its end, and trailing after that.
 func sectionHead(cx *core.Scope, title, count func() string, trailing ...core.Node) core.Node {
-	colors := ui.ColorsOf(cx)
 	children := []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{look.SectionTitle(cx, title)}},
-		ui.Tabular(core.Text{ContentFunc: count, MaxLines: 1, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)}),
+		core.Text{ContentFunc: count, MaxLines: 1, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted, FontVariant: core.FontTabularNums})},
 	}
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10}, Children: append(children, trailing...)}
 }
@@ -465,13 +462,13 @@ func wordList(cx *core.Scope, s *session.Session, words, due func() []learning.I
 	exportPill := base.Button{TestID: "learn-export", LabelFunc: func() string { return locales.LearnExportShort(cx) }, OnPress: func(core.PressEvent) { export() },
 		Style: core.Style{Height: core.Pt(28), Padding: core.Symmetric(0, 12), CornerRadius: 14, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 		StyleFunc: func() core.Style {
-			return core.Style{Background: colors.Inset(), Color: colors.Accent(), FocusVisible: ui.FocusRing(cx, -2)}
+			return core.Style{Background: colors.Inset(), Color: colors.Accent(), FocusVisible: ui.FocusRing(-2)}
 		},
 		Children: []core.Node{core.Text{ContentFunc: func() string { return locales.LearnExportShort(cx) }, MaxLines: 1, Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightSemibold})}}}
 	list := core.Show{When: func() bool { return len(words()) == 0 },
 		Then: func(cx *core.Scope) core.Node {
 			return card(cx, "learn-empty", core.Style{Padding: core.Symmetric(24, 16)},
-				core.Text{ContentFunc: func() string { return locales.LearnEmpty(cx) }, Style: core.Style{FontSize: 14, LineHeight: 19, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)})
+				core.Text{ContentFunc: func() string { return locales.LearnEmpty(cx) }, Style: core.Style{FontSize: 14, LineHeight: 19, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}})
 		},
 		Else: func(cx *core.Scope) core.Node {
 			return look.Group{TestID: "learn-words", Children: []core.Node{
@@ -493,19 +490,19 @@ func wordRow(cx *core.Scope, s *session.Session, it func() learning.Item, i func
 	// The 2 above and below make the row the design's 62 over look.Row's padding.
 	left := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2, Padding: core.Symmetric(2, 0)}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, Wrap: core.Wrap, ColumnGap: 8}, Children: []core.Node{
-			core.Text{ContentFunc: func() string { return it().Text }, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: func() string { return it().Text }, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold, Color: core.ColorText}},
 			core.Show{When: func() bool { return it().Reading != "" }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{ContentFunc: func() string { return it().Reading }, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{ContentFunc: func() string { return it().Reading }, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})}
 			}},
 		}},
 		core.Text{ContentFunc: func() string { return it().Meaning }, MaxLines: 2, Style: look.Caption, StyleFunc: func() core.Style { return core.Style{Color: ui.Alpha(colors.Text(), 0.85)} }},
 	}}
 	right := core.View{Style: core.Style{MaxWidth: core.Pt(120), FlexShrink: core.NoShrink, AlignItems: core.AlignEnd, Gap: 4}, Children: []core.Node{
-		core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return it().Title }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 		core.Show{When: func() bool { return it().IsDue(s.Now()) },
 			Then: func(cx *core.Scope) core.Node { return dueBadge(cx) },
 			Else: func(cx *core.Scope) core.Node {
-				return core.Text{ContentFunc: func() string { return schedule(cx, it(), s.Now()) }, MaxLines: 1, Style: core.Style{FontSize: 11, LineHeight: 14}, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{ContentFunc: func() string { return schedule(cx, it(), s.Now()) }, MaxLines: 1, Style: core.Style{FontSize: 11, LineHeight: 14, Color: core.ColorTextMuted}}
 			}},
 	}}
 	return look.Row{TestID: "learn-word-" + it().ID, Index: i, Below: left, Trailing: right, OnPress: open}
@@ -529,12 +526,11 @@ func schedule(cx *core.Scope, it learning.Item, now time.Time) string {
 
 // savedLines are the lines saved, the latest first, each on its card, or a card that says where they come from while none is.
 func savedLines(cx *core.Scope, s *session.Session, lines func() []learning.Item, act Actions) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{TestID: "learn-lines", Style: core.Style{Gap: 12}, Children: []core.Node{
 		sectionHead(cx, func() string { return locales.LearnSavedLines(cx) }, func() string { return locales.LearnLineCount(cx, len(lines())) }),
 		core.Show{When: func() bool { return len(lines()) == 0 }, Then: func(cx *core.Scope) core.Node {
 			return card(cx, "learn-lines-empty", core.Style{Padding: core.Symmetric(24, 16)},
-				core.Text{ContentFunc: func() string { return locales.LinesEmpty(cx) }, Style: core.Style{FontSize: 14, LineHeight: 19, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)})
+				core.Text{ContentFunc: func() string { return locales.LinesEmpty(cx) }, Style: core.Style{FontSize: 14, LineHeight: 19, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}})
 		}},
 		core.Each(func() []learning.Item { return first(lines()) }, func(it learning.Item) string { return it.Key() }, func(cx *core.Scope, it func() learning.Item, _ func() int) core.Node {
 			return lineCard(cx, s, it, act.Play)

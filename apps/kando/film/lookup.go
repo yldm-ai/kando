@@ -124,7 +124,7 @@ func lookupButton(cx *core.Scope, label func() string, id string, press func(), 
 		OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{Height: core.Pt(28), Padding: core.Symmetric(0, 12), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, CornerRadius: 10,
 			Background: core.RGBA(0xFFFFFF, 0.1),
-			Hover:      &core.Style{Background: core.RGBA(0xFFFFFF, 0.18)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.24)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover:      &core.Style{Background: core.RGBA(0xFFFFFF, 0.18)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.24)}, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() core.Style {
 			return core.Style{Selected: &core.Style{Background: ui.ColorsOf(cx).AccentFill().Faded(0.55)}}
 		},

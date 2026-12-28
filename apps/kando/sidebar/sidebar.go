@@ -142,7 +142,7 @@ type View struct {
 // Render implements core.Node.
 func (v View) Render(cx *ns.Scope) ns.Node {
 	a := v.App
-	colors, k := ui.ColorsOf(cx), theme.Of(cx)
+	k := theme.Of(cx)
 	// The hairlines are rings of half a point that take no room, as the prototype's box-shadows: the card's face just inside the edge, the shade just outside it.
 	card := ns.View{
 		Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), AlignItems: ns.AlignStretch, CornerRadius: theme.RadiiOf(cx).Card},
@@ -186,7 +186,7 @@ func (v View) Render(cx *ns.Scope) ns.Node {
 			ns.Show{
 				When: live.Func(a, func() bool { return a.SaveErr() != "" }),
 				Then: func(cx *ns.Scope) ns.Node {
-					return ns.Text{ContentFunc: live.Func(a, a.SaveErr), Style: ui.TypeBody.Merge(ns.Style{Padding: ns.Edges{Top: 8, Right: 16, Left: 16}}), StyleFunc: ui.Colored(colors.Danger)}
+					return ns.Text{ContentFunc: live.Func(a, a.SaveErr), Style: ui.TypeBody.Merge(ns.Style{Padding: ns.Edges{Top: 8, Right: 16, Left: 16}, Color: ns.ColorDanger})}
 				},
 			},
 			footer{a},

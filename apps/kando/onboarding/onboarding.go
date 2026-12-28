@@ -208,7 +208,7 @@ func (s sheet) Render(cx *core.Scope) core.Node {
 		}}
 	// The face clips itself to the rim's corners, which are tighter than the dialog's own clip on Windows and Linux.
 	return core.View{TestID: "onboarding-face", Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignStretch,
-		CornerRadius: inner, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden}, StyleFunc: ui.Filled(k.Window),
+		CornerRadius: inner, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, Background: theme.ColorWindow},
 		Children: []core.Node{art{a: a, step: step}, content{a: a, step: step}, rim}}
 }
 
@@ -221,7 +221,6 @@ type content struct {
 // Render implements core.Node.
 func (c content) Render(cx *core.Scope) core.Node {
 	a, step := c.a, c.step
-	colors, k := ui.ColorsOf(cx), theme.Of(cx)
 	skip := func() string {
 		if step() == Steps {
 			return locales.OnboardingLookAround(cx)
@@ -230,7 +229,7 @@ func (c content) Render(cx *core.Scope) core.Node {
 	}
 	head := core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
 		core.Text{ContentFunc: func() string { return locales.OnboardingStepCounter(cx, step(), Steps) },
-			Style: core.Style{FontSize: 12, FontWeight: core.FontWeightSemibold, FontVariant: core.FontTabularNums}, StyleFunc: ui.Colored(k.Placeholder)},
+			Style: core.Style{FontSize: 12, FontWeight: core.FontWeightSemibold, FontVariant: core.FontTabularNums, Color: theme.ColorPlaceholder}},
 		dots{step},
 		core.View{Style: core.Style{FlexGrow: 1}},
 		flatButton(cx, "onboarding-skip", skip, live.Do(a, a.OnboardingSkip)),
@@ -240,7 +239,7 @@ func (c content) Render(cx *core.Scope) core.Node {
 	titleText := core.View{Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, Accessible: true, LabelFunc: title,
 		Style:    core.Style{Margin: core.Edges{Top: 14}},
 		Children: []core.Node{core.Text{ContentFunc: title, Style: core.Style{FontSize: 22, FontWeight: core.FontWeightBold, LetterSpacing: -0.22}}}}
-	descriptionText := core.Text{ContentFunc: description, Style: core.Style{FontSize: 13, LineHeight: 20, Margin: core.Edges{Top: 6}}, StyleFunc: ui.Colored(colors.Muted)}
+	descriptionText := core.Text{ContentFunc: description, Style: core.Style{FontSize: 13, LineHeight: 20, Margin: core.Edges{Top: 6}, Color: core.ColorTextMuted}}
 	// The step's body is built again for each step; its parts follow the app's state through their bindings.
 	body := core.Dynamic(func(cx *core.Scope) core.Node {
 		switch step() {
@@ -254,9 +253,8 @@ func (c content) Render(cx *core.Scope) core.Node {
 	scroll := core.Scroll{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Margin: core.Edges{Top: 15, Left: -4, Right: -4}},
 		Children: []core.Node{core.View{Style: core.Style{Padding: core.Symmetric(3, 4), Gap: 16, AlignItems: core.AlignStretch}, Children: []core.Node{body}}}}
 	return core.View{
-		Style:     core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Padding: core.Edges{Top: 26, Right: 30, Bottom: 20, Left: 30}, AlignItems: core.AlignStretch},
-		StyleFunc: ui.Colored(colors.Text),
-		Children:  []core.Node{head, titleText, descriptionText, scroll, footer{a: a, step: step}},
+		Style:    core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Padding: core.Edges{Top: 26, Right: 30, Bottom: 20, Left: 30}, AlignItems: core.AlignStretch, Color: core.ColorText},
+		Children: []core.Node{head, titleText, descriptionText, scroll, footer{a: a, step: step}},
 	}
 }
 
@@ -306,7 +304,7 @@ type footer struct {
 // Render implements core.Node.
 func (f footer) Render(cx *core.Scope) core.Node {
 	a, step := f.a, f.step
-	privacy := core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 6, AlignItems: core.AlignCenter}, StyleFunc: ui.Colored(theme.Of(cx).Placeholder),
+	privacy := core.View{Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 6, AlignItems: core.AlignCenter, Color: theme.ColorPlaceholder},
 		Children: []core.Node{
 			core.Icon{SVG: lockIcon, Style: core.Style{Width: core.Pt(11), Height: core.Pt(11), FlexShrink: core.NoShrink}},
 			core.Text{ContentFunc: func() string { return locales.OnboardingPrivacy(cx) }, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
@@ -352,7 +350,7 @@ func flatButton(cx *core.Scope, id string, text func() string, press func()) cor
 	return base.Button{TestID: id, LabelFunc: text, OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{Height: core.Pt(24), Padding: core.Symmetric(0, 8), CornerRadius: 6, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style {
-			return core.Style{FocusVisible: ui.FocusRing(cx, 2), Hover: &core.Style{Background: k.Shade(0.05)}, Active: &core.Style{Background: k.Shade(0.09)}}
+			return core.Style{FocusVisible: ui.FocusRing(2), Hover: &core.Style{Background: k.Shade(0.05)}, Active: &core.Style{Background: k.Shade(0.09)}}
 		},
-		Children: []core.Node{core.Text{ContentFunc: text, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(k.Placeholder)}}}
+		Children: []core.Node{core.Text{ContentFunc: text, Style: core.Style{FontSize: 12, Color: theme.ColorPlaceholder}}}}
 }

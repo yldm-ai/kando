@@ -49,7 +49,7 @@ func TestSheetListsTheGroupsAndTheirKeys(t *testing.T) {
 	s := newSheet()
 	app := start(t, s, core.OSMacOS, 1304, 782)
 	msgs := testlocale.Messages()
-	for _, want := range []string{msgs.CheatsheetTitle(), msgs.CheatsheetHint(), "播放", "播放 / 暂停", "Space", "← →", "窗口", "⌘K", "Esc"} {
+	for _, want := range []string{msgs.CheatsheetTitle(), msgs.CheatsheetHint(), "播放", "播放 / 暂停", "空格", "← →", "窗口", "⌘K", "Esc"} {
 		if !app.Exists(`text:"` + want + `"`) {
 			t.Fatalf("missing %q in %q", want, app.Texts())
 		}

@@ -14,7 +14,6 @@ import (
 
 // SettingsPage is Settings › NAS & Servers: the sources added, each with its kind and where it is, which opens its form (edit, with its ID), the row that adds one (edit with ""), and that Kando only reads them and keeps their passwords in the phone's secure store.
 func SettingsPage(cx *core.Scope, s *session.Session, edit func(id string), back func()) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	ref := &core.Ref{}
 	count := func() int { return len(s.Sources()) }
 	return look.NavPage(cx, base.NavPage{TitleFunc: func() string { return locales.SourcesTitle(cx) }, TestID: "sources-page", Children: []core.Node{
@@ -35,7 +34,7 @@ func SettingsPage(cx *core.Scope, s *session.Session, edit func(id string), back
 							OnPress: func() { edit("") }},
 					}},
 					core.Text{TestID: "sources-note", ContentFunc: func() string { return locales.SourcesNote(cx) },
-						Style: look.Footnote.Merge(core.Style{Padding: core.Symmetric(0, 16)}), StyleFunc: ui.Colored(colors.Muted)},
+						Style: look.Footnote.Merge(core.Style{Padding: core.Symmetric(0, 16), Color: core.ColorTextMuted})},
 				}},
 			}},
 		}},

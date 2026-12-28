@@ -28,6 +28,27 @@ type sourceRows struct {
 	n    int
 }
 
+// row is the row of the source id, false for one not shown.
+func (s sourceRows) row(id string) (sourceRow, bool) {
+	for _, r := range s.rows[:s.n] {
+		if r.id == id {
+			return r, true
+		}
+	}
+	return sourceRow{}, false
+}
+
+// rowFollow is a row's content, drawn again as the row changes: ui.Sidebar keeps the content an item had when its ID first showed. row is the row as it is now, false once it is gone.
+func rowFollow[R any](row func() (R, bool), content func(R) core.Node) core.Node {
+	return core.Dynamic(func(*core.Scope) core.Node {
+		r, ok := row()
+		if !ok {
+			return nil
+		}
+		return content(r)
+	})
+}
+
 // Render implements core.Node.
 func (s sources) Render(cx *core.Scope) core.Node {
 	a := s.a
@@ -44,7 +65,6 @@ func (s sources) Render(cx *core.Scope) core.Node {
 		}
 		return true
 	})
-	colors := ui.ColorsOf(cx)
 	return core.View{
 		Style: core.Style{FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Padding: core.Symmetric(0, inset)},
 		Children: []core.Node{ui.Sidebar{
@@ -53,7 +73,7 @@ func (s sources) Render(cx *core.Scope) core.Node {
 				list := rows.Get()
 				items := make([]ui.SidebarItem, list.n)
 				for i, r := range list.rows[:list.n] {
-					items[i] = ui.SidebarItem{ID: r.id, Text: rowName(cx, r.label, r.count, r.counted), TestID: "source-" + r.id, Content: sourceContent(colors, theme.Of(cx).Glyph, r)}
+					items[i] = ui.SidebarItem{ID: r.id, Text: rowName(cx, r.label, r.count, r.counted), TestID: "source-" + r.id, Content: rowFollow(func() (sourceRow, bool) { return rows.Get().row(r.id) }, sourceContent)}
 				}
 				return []ui.SidebarSection{{Items: items}}
 			},
@@ -111,12 +131,12 @@ func rowName(cx *core.Scope, label string, count int, counted bool) string {
 }
 
 // sourceContent is a row's icon, label and count, as ui.Sidebar draws an item's icon and label, with the count at its end.
-func sourceContent(colors ui.Colors, glyph func() core.Color, r sourceRow) core.Node {
-	label := ui.Text(r.label, 13, ui.Regular, colors.Text)
+func sourceContent(r sourceRow) core.Node {
+	label := core.Text{Content: r.label, Style: core.Style{FontSize: 13, FontWeight: ui.Regular, Color: core.ColorText}}
 	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, core.Shrink(1)
-	children := []core.Node{ui.Icon(r.icon, 16, glyph), label}
+	children := []core.Node{core.Icon{SVGFunc: r.icon, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: theme.ColorGlyph}}, label}
 	if r.counted {
-		count := ui.Tabular(ui.Text(strconv.Itoa(r.count), 12, ui.Regular, colors.Muted))
+		count := core.Text{Content: strconv.Itoa(r.count), Style: core.Style{FontSize: 12, FontWeight: ui.Regular, Color: core.ColorTextMuted, FontVariant: core.FontTabularNums}}
 		count.TestID, count.Style.FlexShrink = "count-"+r.id, core.NoShrink
 		children = append(children, count)
 	}

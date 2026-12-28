@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // scriptPackage stands in for a script plugin's signed package: Validate checks only that it is the one the manifest names, by its hash.
@@ -181,10 +181,10 @@ func TestScriptSettingsResolve(t *testing.T) {
 
 // TestScriptGrantSubsets checks the update rules of docs/plugin-system.md 6.2: an update that asks for no more keeps the grant; one that adds a permission, adds an HTTP rule or changes one in any field asks for more, and runs with what both allow.
 func TestScriptGrantSubsets(t *testing.T) {
-	rule := pkg.HTTPRule{Host: "127.0.0.1", Port: 8765, Methods: []string{"POST"}, Paths: []string{"/"}}
-	before := Grant{Perms: []Perm{PermSavedRead, PermWordsRead}, Network: []pkg.HTTPRule{rule}}
-	granted := Grant{Perms: []Perm{PermSavedRead}, Network: []pkg.HTTPRule{rule}}
-	if g, widened := Regrant(granted, before, Grant{Perms: []Perm{PermSavedRead}, Network: []pkg.HTTPRule{rule}}); widened || len(g.Perms) != 1 || len(g.Network) != 1 {
+	rule := nsgopkg.HTTPRule{Host: "127.0.0.1", Port: 8765, Methods: []string{"POST"}, Paths: []string{"/"}}
+	before := Grant{Perms: []Perm{PermSavedRead, PermWordsRead}, Network: []nsgopkg.HTTPRule{rule}}
+	granted := Grant{Perms: []Perm{PermSavedRead}, Network: []nsgopkg.HTTPRule{rule}}
+	if g, widened := Regrant(granted, before, Grant{Perms: []Perm{PermSavedRead}, Network: []nsgopkg.HTTPRule{rule}}); widened || len(g.Perms) != 1 || len(g.Network) != 1 {
 		t.Errorf("a narrower update: %+v, widened %t", g, widened)
 	}
 	other := rule
@@ -192,10 +192,10 @@ func TestScriptGrantSubsets(t *testing.T) {
 	method := rule
 	method.Methods = []string{"POST", "DELETE"}
 	for name, now := range map[string]Grant{
-		"a permission":     {Perms: []Perm{PermSavedRead, PermWordsRead, PermLinesSeen}, Network: []pkg.HTTPRule{rule}},
-		"a rule":           {Perms: []Perm{PermSavedRead}, Network: []pkg.HTTPRule{rule, other}},
-		"a rule's path":    {Perms: []Perm{PermSavedRead}, Network: []pkg.HTTPRule{other}},
-		"a rule's methods": {Perms: []Perm{PermSavedRead}, Network: []pkg.HTTPRule{method}},
+		"a permission":     {Perms: []Perm{PermSavedRead, PermWordsRead, PermLinesSeen}, Network: []nsgopkg.HTTPRule{rule}},
+		"a rule":           {Perms: []Perm{PermSavedRead}, Network: []nsgopkg.HTTPRule{rule, other}},
+		"a rule's path":    {Perms: []Perm{PermSavedRead}, Network: []nsgopkg.HTTPRule{other}},
+		"a rule's methods": {Perms: []Perm{PermSavedRead}, Network: []nsgopkg.HTTPRule{method}},
 	} {
 		g, widened := Regrant(granted, before, now)
 		if !widened {
@@ -313,10 +313,10 @@ func TestScriptAudit(t *testing.T) {
 
 // TestScriptInstallAndGrantEntries checks the state.json entries a script plugin's install and a change of its grant start from: a first install, or one another key signed, is off and granted nothing; an update of the same signer keeps its switch and its grant as far as it still asks for it; a grant changed for a build another key signed starts from nothing, and one for a content the user never turned on keeps the grant but not the switch.
 func TestScriptInstallAndGrantEntries(t *testing.T) {
-	old := Pack{Manifest: Manifest{ID: "acme.a", Kind: KindScript, Capabilities: &pkg.Capabilities{Host: []string{"kando.saved.read", "kando.toast"}}}, Hash: "h1", Signer: "k1"}
+	old := Pack{Manifest: Manifest{ID: "acme.a", Kind: KindScript, Capabilities: &nsgopkg.Capabilities{Host: []string{"kando.saved.read", "kando.toast"}}}, Hash: "h1", Signer: "k1"}
 	entry := PluginState{ID: "acme.a", Hash: "h1", Signer: "k1", Enabled: true, Grant: Grant{Perms: []Perm{PermSavedRead, PermToast}}}
 	next := old
-	next.Hash, next.Capabilities = "h2", &pkg.Capabilities{Host: []string{"kando.saved.read"}}
+	next.Hash, next.Capabilities = "h2", &nsgopkg.Capabilities{Host: []string{"kando.saved.read"}}
 	if e := InstallEntry(next, &old, entry, true); !e.Enabled || len(e.Grant.Perms) != 1 || e.OldHash != "" || e.Hash != "h2" {
 		t.Errorf("a narrower update: %+v", e)
 	}
@@ -391,7 +391,7 @@ func TestScriptGrantStates(t *testing.T) {
 		{Grant{Perms: []Perm{PermSavedRead}, Network: declared.Network}, true},
 		{Grant{Perms: []Perm{PermSavedRead, PermWordsRead}, Network: declared.Network}, false},
 		// A rule it no longer declares grants nothing.
-		{Grant{Perms: []Perm{PermSavedRead, PermWordsRead}, Network: []pkg.HTTPRule{{Host: "example.com", Methods: []string{"GET"}, Paths: []string{"/"}}}}, true},
+		{Grant{Perms: []Perm{PermSavedRead, PermWordsRead}, Network: []nsgopkg.HTTPRule{{Host: "example.com", Methods: []string{"GET"}, Paths: []string{"/"}}}}, true},
 	} {
 		if got := Missing(p.Manifest, c.g); got != c.missing {
 			t.Errorf("Missing(%+v) = %v", c.g, got)
@@ -401,7 +401,7 @@ func TestScriptGrantStates(t *testing.T) {
 		t.Error("a plugin that needs its network works offline")
 	}
 	local := p.Manifest
-	local.Capabilities = &pkg.Capabilities{Host: []string{string(PermSavedRead)}}
+	local.Capabilities = &nsgopkg.Capabilities{Host: []string{string(PermSavedRead)}}
 	local.Optional = []Perm{PermLLMChat}
 	if Online(local) || Missing(local, Grant{Perms: []Perm{PermSavedRead}}) {
 		t.Error("a plugin that needs nothing online, with its needed permission granted")
@@ -414,7 +414,7 @@ func TestScriptGrantStates(t *testing.T) {
 	if got := Unscoped(declared.Network); len(got) != 1 || got[0] != "127.0.0.1:8765" {
 		t.Errorf("AnkiConnect's rule reads as narrowed: %q", got)
 	}
-	narrow := []pkg.HTTPRule{{Host: "api.deepl.com", Methods: []string{"POST"}, Paths: []string{"/v2/translate"}}, {Host: "example.com", Methods: []string{"GET"}, PathPrefixes: []string{"/"}}, {Host: "example.com", Methods: []string{"POST"}, Paths: []string{"/"}}}
+	narrow := []nsgopkg.HTTPRule{{Host: "api.deepl.com", Methods: []string{"POST"}, Paths: []string{"/v2/translate"}}, {Host: "example.com", Methods: []string{"GET"}, PathPrefixes: []string{"/"}}, {Host: "example.com", Methods: []string{"POST"}, Paths: []string{"/"}}}
 	if got := Unscoped(narrow); len(got) != 1 || got[0] != "example.com" {
 		t.Errorf("unscoped %q", got)
 	}

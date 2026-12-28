@@ -48,7 +48,7 @@ func (b topBar) Render(cx *ns.Scope) ns.Node {
 	// The sidebar's switcher names the open library, so the bar names only the source the page shows.
 	head := ns.View{Style: ns.Style{FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), JustifyContent: ns.JustifyCenter}, Children: []ns.Node{
 		heading(1, ns.Text{ContentFunc: title, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,
-			Style: ns.Style{FontSize: 15, FontWeight: ui.Bold, LetterSpacing: -0.1}, StyleFunc: ui.Colored(colors.Text)}),
+			Style: ns.Style{FontSize: 15, FontWeight: ui.Bold, LetterSpacing: -0.1, Color: ns.ColorText}}),
 	}}
 	// The prototype's toolbar pills are 34 points high; 开始处理 is the platform's primary button, its accent's shadow under it.
 	start := ns.View{Style: ns.Style{CornerRadius: 17}, StyleFunc: func() ns.Style {
@@ -85,13 +85,13 @@ func (b browseButton) Render(cx *ns.Scope) ns.Node {
 		LabelFunc: label,
 		OnPress:   live.On(a, func(ns.PressEvent) { a.Select(sidebar.PageBrowse) }),
 		Style: ns.Style{Direction: ns.Row, FlexGrow: 1, Height: ns.Pt(28), CornerRadius: 14, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, Gap: 6,
-			Padding: ns.Edges{Left: 10, Right: 12}, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
+			Padding: ns.Edges{Left: 10, Right: 12}, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() ns.Style {
 			return ns.Style{Hover: &ns.Style{Background: colors.Hover()}, Active: &ns.Style{Background: colors.Pressed()}}
 		},
 		Children: []ns.Node{
-			ui.Icon(lucide.Compass, 15, colors.Text),
-			ns.Text{ContentFunc: label, MaxLines: 1, Style: ns.Style{FontSize: 13}, StyleFunc: ui.Colored(colors.Text)},
+			ns.Icon{SVG: lucide.Compass(), Style: ns.Style{Width: ns.Pt(15), Height: ns.Pt(15), Color: ns.ColorText}},
+			ns.Text{ContentFunc: label, MaxLines: 1, Style: ns.Style{FontSize: 13, Color: ns.ColorText}},
 		},
 	}
 	k := theme.Of(cx)
@@ -107,15 +107,15 @@ func (l localButton) Render(cx *ns.Scope) ns.Node {
 	a := l.a
 	colors := ui.ColorsOf(cx)
 	face := ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 6}, Children: []ns.Node{
-		ui.Icon(svg(addVideoIcon), 16, colors.Text),
-		ns.Text{ContentFunc: func() string { return locales.FilmsLocalVideo(cx) }, MaxLines: 1, Style: ns.Style{FontSize: 13}, StyleFunc: ui.Colored(colors.Text)},
+		ns.Icon{SVG: addVideoIcon, Style: ns.Style{Width: ns.Pt(16), Height: ns.Pt(16), Color: ns.ColorText}},
+		ns.Text{ContentFunc: func() string { return locales.FilmsLocalVideo(cx) }, MaxLines: 1, Style: ns.Style{FontSize: 13, Color: ns.ColorText}},
 	}}
 	button := base.Button{
 		TestID:    "films-local",
 		LabelFunc: func() string { return locales.FilmsLocalVideo(cx) },
 		OnPress:   live.On(a, func(ns.PressEvent) { a.PickVideos() }),
 		Style: ns.Style{Direction: ns.Row, FlexGrow: 1, Height: ns.Pt(28), CornerRadius: 14, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter,
-			Padding: ns.Edges{Left: 10, Right: 12}, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
+			Padding: ns.Edges{Left: 10, Right: 12}, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() ns.Style {
 			return ns.Style{Hover: &ns.Style{Background: colors.Hover()}, Active: &ns.Style{Background: colors.Pressed()}}
 		},
@@ -180,7 +180,7 @@ func (l linkField) Render(cx *ns.Scope) ns.Node {
 			}
 			return s
 		},
-		Children: []ns.Node{ui.Icon(svg(linkIcon), 15, colors.Muted), input, badge},
+		Children: []ns.Node{ns.Icon{SVG: linkIcon, Style: ns.Style{Width: ns.Pt(15), Height: ns.Pt(15), Color: ns.ColorTextMuted}}, input, badge},
 	}
 }
 

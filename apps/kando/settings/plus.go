@@ -342,7 +342,7 @@ func plusAllowanceRow(cx *core.Scope, acc func() PlusAccount) core.Node {
 		return core.Style{Width: core.Pct(share * 100), Background: color}
 	}}
 	bar := core.View{TestID: "settings-plus-allowance-bar", Role: core.RoleImage, LabelFunc: line,
-		Style: core.Style{Width: core.Pt(140), Height: core.Pt(8), CornerRadius: 4, Overflow: core.Hidden, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(func() core.Color { return k.Shade(0.08) }),
+		Style: core.Style{Width: core.Pt(140), Height: core.Pt(8), CornerRadius: 4, Overflow: core.Hidden, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.08)} },
 		Children: []core.Node{fill}}
 	return form.Row{Title: locales.PlusAllowance(cx), SubtitleFunc: line, TestID: "settings-plus-allowance", Trailing: []core.Node{bar}}
 }
@@ -394,7 +394,7 @@ func plusCompare(cx *core.Scope, acc func() PlusAccount) core.Node {
 			color = colors.Muted
 		}
 		return core.Text{TestID: id, ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, TextAlign: core.TextAlignEnd}, StyleFunc: func() core.Style {
-			st := ui.Colored(color)()
+			st := func() core.Style { return core.Style{Color: color()} }()
 			if two() {
 				st.Width = core.Pt(plusCompareColumn)
 			}

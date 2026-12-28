@@ -273,11 +273,10 @@ func (s *screen) stage() core.Node {
 // pluginsRemedy is what goes under the note of a video the system's player cannot play for want of GStreamer plug-ins, on Linux: the command that installs them on Debian and Ubuntu, which can be selected, and a button that copies it.
 func (s *screen) pluginsRemedy(note func() stageNoteState) core.Node {
 	return core.Show{When: func() bool { return note().err == ErrMissingPlugins }, Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		copied := core.NewSignal(cx, false)
 		return core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, MaxWidth: core.Pct(100)}, Children: []core.Node{
 			core.Text{TestID: "film-stage-command", Content: GStreamerInstall, Selectable: core.SelectableOn,
-				Style: core.Style{FontFamily: "monospace", FontSize: 11, LineHeight: 16, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Muted)},
+				Style: core.Style{FontFamily: "monospace", FontSize: 11, LineHeight: 16, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorTextMuted}},
 			ui.Button{TestID: "film-stage-copy-command", Variant: ui.ButtonSecondary, Size: ui.SizeSmall,
 				TextFunc: func() string {
 					if copied.Get() {

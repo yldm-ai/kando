@@ -23,7 +23,7 @@ func (n notice) Render(cx *core.Scope) core.Node {
 
 // noticeBar is the bar itself, built while it shows: tinted as a warning or as a success, its text taking the room the buttons leave.
 func noticeBar(cx *core.Scope, a App) core.Node {
-	colors, tints := ui.ColorsOf(cx), ui.TintsOf(cx)
+	tints := ui.TintsOf(cx)
 	text := live.Func(a, func() string { return a.BrowseNotice().Text })
 	success := live.Memo(cx, a, func() bool { return a.BrowseNotice().Kind == "success" })
 	fixable := live.Memo(cx, a, func() bool { return a.BrowseNotice().Section != "" })
@@ -57,7 +57,7 @@ func noticeBar(cx *core.Scope, a App) core.Node {
 			return core.Style{Background: tints.Warn()}
 		},
 		Children: []core.Node{
-			core.Text{ContentFunc: text, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: text, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorText})},
 			settings,
 			film,
 			list,

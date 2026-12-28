@@ -8,7 +8,7 @@ import (
 	"kando/apps/kando/plugins/script"
 )
 
-// The revocation lists of the plugins' roots (docs/plugin-system.md 6.4): once a day while Kando is online and a script plugin is installed, the list published beside the release's appcasts (script.RevocationsURL) is fetched and given to the trust, which keeps the newest of each root's lists in plugins/trust/trust.json; the plugins are then verified again, so one it revokes is closed and shows 已被撤回. No list published yet (404) is no list, and the plugins go on as they were. A list that has passed its NotAfter pauses only the plugins that are not Kando's own and reach the network or send a credential (pluginsStale), as a plugin of this computer alone can do no harm a newer list would stop; Kando does not refuse every plugin then (pkg.Trust.RequireFreshRevocations), so a user long offline keeps the others.
+// The revocation lists of the plugins' roots (docs/plugin-system.md 6.4): once a day while Kando is online and a script plugin is installed, the list published beside the release's appcasts (script.RevocationsURL) is fetched and given to the trust, which keeps the newest of each root's lists in plugins/trust/trust.json; the plugins are then verified again, so one it revokes is closed and shows 已被撤回. No list published yet (404) is no list, and the plugins go on as they were. A list that has passed its NotAfter pauses only the plugins that are not Kando's own and reach the network or send a credential (pluginsStale), as a plugin of this computer alone can do no harm a newer list would stop; Kando does not refuse every plugin then (nsgopkg.Trust.RequireFreshRevocations), so a user long offline keeps the others.
 
 // pluginsRevocationsEvery is how often the list is fetched.
 const pluginsRevocationsEvery = 24 * time.Hour
@@ -68,7 +68,7 @@ func (a *app) pluginsRevocationsClient() *http.Client {
 	return &http.Client{Timeout: 30 * time.Second}
 }
 
-// pluginsStale reports whether the script plugin p is paused because the revocation list of the root it chains to has passed its NotAfter (pkg.Package.ExpiredRevocations) while it is not Kando's own and reaches the network or sends a credential.
+// pluginsStale reports whether the script plugin p is paused because the revocation list of the root it chains to has passed its NotAfter (nsgopkg.Package.ExpiredRevocations) while it is not Kando's own and reaches the network or sends a credential.
 func (a *app) pluginsStale(p plugins.Pack) bool {
 	v, ok := a.plugins.script.verified[p.ID]
 	if !ok || v.Package == nil || len(v.Package.ExpiredRevocations) == 0 || p.Source == plugins.SourceOfficial {

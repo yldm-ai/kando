@@ -43,16 +43,16 @@ func (h handoffBar) Render(cx *core.Scope) core.Node {
 		return !ok || !handoffInHero(a, l, film)
 	})
 	return core.Show{When: shown, Then: func(cx *core.Scope) core.Node {
-		colors, k := ui.ColorsOf(cx), theme.Of(cx)
+		k := theme.Of(cx)
 		title := core.Text{TestID: "handoff-title", ContentFunc: func() string {
 			l := look()
 			return locales.FilmsHandoff(cx, l.Device, filmName(l.Film), Clock(l.At))
-		}, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)}
+		}, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold, Color: core.ColorText}}
 		// Read through live.Func, so it follows time as well as the offer: the app runs the bindings again once a minute while the bar shows (phoneClockArm).
 		when := core.Text{ContentFunc: live.Func(a, func() string { return locales.FilmsHandoffWhen(cx, ago(cx, look().When)) }), MaxLines: 1,
-			Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)}
+			Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}}
 		text := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{title, when}}
-		dot := core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(colors.Accent)}
+		dot := core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, FlexShrink: core.NoShrink, Background: core.ColorAccent}}
 		resume := core.Dynamic(func(cx *core.Scope) core.Node {
 			return ui.Button{Text: locales.FilmsHandoffResume(cx, Clock(look().At)), Size: ui.SizeSmall, TestID: "handoff-resume",
 				OnPress: live.Do(a, func() {
@@ -64,9 +64,9 @@ func (h handoffBar) Render(cx *core.Scope) core.Node {
 		close := base.Button{TestID: "handoff-close", LabelFunc: func() string { return locales.FilmsCloseNotice(cx) },
 			OnPress: live.On(a, func(core.PressEvent) { a.CloseHandoff() }),
 			Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 12, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
-				Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
+				Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(-2)},
 			StyleFunc: func() core.Style { return core.Style{Hover: &core.Style{Background: k.Shade(0.06)}} },
-			Children:  []core.Node{core.Text{Content: "×", Style: core.Style{FontSize: 15}, StyleFunc: ui.Colored(colors.Muted)}}}
+			Children:  []core.Node{core.Text{Content: "×", Style: core.Style{FontSize: 15, Color: core.ColorTextMuted}}}}
 		return core.View{
 			TestID:     "films-handoff",
 			LiveRegion: core.LiveRegionPolite,
