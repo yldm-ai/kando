@@ -1,5 +1,5 @@
-github.com/go-ego/gse v1.3.3 h1:59991o7IqY/wxggLkgJTotMJKg67lNbAUMRvnEcWYq8=
-github.com/go-ego/gse v1.3.3/go.mod h1:K3EACmEtMgNNog8Rp7uY5FaY++yjFcWDWQUnDT3zk4w=
+github.com/go-ego/gse v1.3.4 h1:nMjirCmS0/YN7VAdkbSi4887phsvw8aaanN5bzyssO4=
+github.com/go-ego/gse v1.3.4/go.mod h1:K3EACmEtMgNNog8Rp7uY5FaY++yjFcWDWQUnDT3zk4w=
 github.com/ikawaha/kagome-dict v1.1.8 h1:AG6BevQzDaGrALlRo/KfpeXW5cbLr6sQ03ByOv7tEks=
 github.com/ikawaha/kagome-dict v1.1.8/go.mod h1:Hu5a23IqJLVTpapZSlHQQZdBeTtdFJMjk7ef8Mjgn4U=
 github.com/ikawaha/kagome-dict/ipa v1.2.7 h1:DSUP4YrGu6Ork+6/dvbdrkhrQEWniFk5TrZ+v1JG9NI=
