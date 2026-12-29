@@ -158,8 +158,8 @@ func topBar(cx *core.Scope, skip, back func(), canBack, sending, over func() boo
 				core.Show{When: canBack, Then: func(cx *core.Scope) core.Node {
 					return base.Button{TestID: "onboarding-back", LabelFunc: func() string { return locales.OnboardingBack(cx) }, OnPress: func(core.PressEvent) { back() }, Disabled: sending,
 						Style:     glass.Merge(core.Style{Width: core.Pt(34), Margin: core.Edges{Right: 2}}),
-						StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(cx, 2)} },
-						Children:  []core.Node{ui.Icon(lucide.ChevronLeft, 20, func() core.Color { return theme.OnPicture })}}
+						StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(2)} },
+						Children:  []core.Node{core.Icon{SVG: lucide.ChevronLeft(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: theme.OnPicture}}}}
 				}},
 				// The design's icon is a 24-point tile in a 30-point box, its margin clear.
 				core.View{Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
@@ -175,7 +175,7 @@ func topBar(cx *core.Scope, skip, back func(), canBack, sending, over func() boo
 			}},
 			base.Button{TestID: "onboarding-skip", LabelFunc: func() string { return locales.OnboardingSkip(cx) }, OnPress: func(core.PressEvent) { skip() }, Disabled: sending,
 				Style:     glass.Merge(core.Style{Padding: core.Symmetric(0, 14)}),
-				StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(cx, 2)} },
+				StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(2)} },
 				Children: []core.Node{core.Text{ContentFunc: func() string { return locales.OnboardingSkip(cx) }, MaxLines: 1,
 					Style: core.Style{Color: theme.OnPicture, FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightSemibold}}}},
 		}}

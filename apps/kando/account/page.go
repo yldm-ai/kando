@@ -59,7 +59,6 @@ type View struct {
 // Render implements core.Node.
 func (v View) Render(cx *core.Scope) core.Node {
 	a := v.App
-	colors := ui.ColorsOf(cx)
 	failed := live.Func(a, a.GoogleErr)
 	// Without an OAuth client nobody can sign in, so the account card only stays for an account signed in before, to sign it out. Uploads work either way (cloud.ObjectKey).
 	hasAccount := live.Memo(cx, a, func() bool { return a.GoogleConfigured() || a.GoogleEmail() != "" })
@@ -72,7 +71,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 					label(func() string { return locales.AccountSectionAccount(cx) }, 6),
 					card("account-google", googleRow{a}),
 					core.Show{When: func() bool { return failed() != "" }, Then: func(*core.Scope) core.Node {
-						return core.Text{ContentFunc: failed, Style: core.Style{FontSize: 11, Padding: core.Symmetric(0, 12)}, StyleFunc: ui.Colored(colors.Danger)}
+						return core.Text{ContentFunc: failed, Style: core.Style{FontSize: 11, Padding: core.Symmetric(0, 12), Color: core.ColorDanger}}
 					}},
 					note(func() string { return locales.AccountSignInNote(cx) }, 10),
 				}
@@ -209,6 +208,10 @@ type pathStyleRow struct{ a App }
 // Render implements core.Node.
 func (r pathStyleRow) Render(cx *core.Scope) core.Node {
 	a := r.a
+	// The switch is the system's own.
+	adapt := ui.AdaptOf(cx)
+	adapt.System = ui.SystemOn
+	ui.SetAdapt(cx, adapt)
 	on := live.Func(a, func() bool { return *a.CompatPathStyle() })
 	set := live.On(a, func(v bool) {
 		*a.CompatPathStyle() = v
@@ -225,7 +228,7 @@ func (r pathStyleRow) Render(cx *core.Scope) core.Node {
 				OnPress:  func(core.PressEvent) { set(!on()) },
 				Children: []core.Node{titles(title, subtitle)},
 			},
-			ui.Switch{TestID: "compat-path", LabelFunc: func() string { return locales.AccountPathStyle(cx) }, Variant: ui.SwitchSystem, Checked: on, OnChange: set},
+			ui.Switch{TestID: "compat-path", LabelFunc: func() string { return locales.AccountPathStyle(cx) }, Checked: on, OnChange: set},
 		},
 	}
 }
@@ -264,7 +267,6 @@ func (r googleRow) Render(cx *core.Scope) core.Node {
 	// The row is built again as the account signs in or out, for the button that goes with the account.
 	build := func(button core.Node) func(*core.Scope) core.Node {
 		return func(cx *core.Scope) core.Node {
-			colors := ui.ColorsOf(cx)
 			return core.View{
 				TestID:                       "google-row",
 				Role:                         core.RoleGroup,
@@ -273,10 +275,10 @@ func (r googleRow) Render(cx *core.Scope) core.Node {
 				Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(62), Padding: core.Symmetric(10, 14), Gap: 12,
 					AlignItems: core.AlignCenter},
 				Children: []core.Node{
-					core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 20, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(theme.Of(cx).Idle)},
+					core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 20, FlexShrink: core.NoShrink, Background: theme.ColorIdle}},
 					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
-						core.Text{ContentFunc: title, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},
-						core.Text{ContentFunc: subtitle, Style: core.Style{FontSize: 11}, StyleFunc: ui.Colored(colors.Muted)},
+						core.Text{ContentFunc: title, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, Color: core.ColorText}},
+						core.Text{ContentFunc: subtitle, Style: core.Style{FontSize: 11, Color: core.ColorTextMuted}},
 					}},
 					button,
 				},

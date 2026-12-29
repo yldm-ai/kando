@@ -14,9 +14,9 @@ import (
 	"kando/apps/kando/plugins"
 	"kando/apps/kando/plugins/script/signature"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/tsx"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/tsx"
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
 )
 
 // TestScriptVerify checks what Verify takes and refuses: a plugin of the official root, one whose certificate covers another publisher or every publisher, one under kando. that another root signed, one whose manifest asks for more than its package signed, one revoked, one older than a build accepted, and one of a root not trusted.
@@ -26,7 +26,7 @@ func TestScriptVerify(t *testing.T) {
 	trust := trustOf(t, roots)
 	p := official.pack(t, fixture{id: "kando.anki"})
 	v, err := Verify(trust, roots, p)
-	if err != nil || v.Source != plugins.SourceOfficial || v.Signer != pkg.KeyID(official.release.Public().(ed25519Public)) || v.Hash != p.Hash {
+	if err != nil || v.Source != plugins.SourceOfficial || v.Signer != nsgopkg.KeyID(official.release.Public().(ed25519Public)) || v.Hash != p.Hash {
 		t.Fatalf("verified %+v, %v", v, err)
 	}
 
@@ -54,15 +54,15 @@ func TestScriptVerify(t *testing.T) {
 	_, err = Verify(trustOf(t, kandoRoots), kandoRoots, kando.pack(t, fixture{id: "kando.anki"}))
 	wantErr(t, "kando. by a developer", err, ErrScope)
 
-	more := official.pack(t, fixture{id: "kando.anki", caps: `{"host": ["kando.toast", "kando.saved.read"]}`, signed: &pkg.Capabilities{Host: []string{"kando.toast"}}})
+	more := official.pack(t, fixture{id: "kando.anki", caps: `{"host": ["kando.toast", "kando.saved.read"]}`, signed: &nsgopkg.Capabilities{Host: []string{"kando.toast"}}})
 	_, err = Verify(trust, roots, more)
 	wantErr(t, "a manifest asking for more", err, plugins.ErrTampered)
-	extra := official.pack(t, fixture{id: "kando.anki", signed: &pkg.Capabilities{Host: []string{"kando.toast"}, Clipboard: true}})
+	extra := official.pack(t, fixture{id: "kando.anki", signed: &nsgopkg.Capabilities{Host: []string{"kando.toast"}, Clipboard: true}})
 	_, err = Verify(trust, roots, extra)
 	wantErr(t, "a package signing the clipboard", err, plugins.ErrBadCapabilities)
 
 	revoked := official.pack(t, fixture{id: "kando.revoked"})
-	list, err := pkg.Revoke(official.root, 1, time.Now().Add(time.Hour), nil, []string{revoked.Script.SHA256})
+	list, err := nsgopkg.Revoke(official.root, 1, time.Now().Add(time.Hour), nil, []string{revoked.Script.SHA256})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestScriptProbe(t *testing.T) {
 	}
 }
 
-// TestScriptSignedManifest checks a package that signed its manifest (pkg.Contents.Extra): Verify compares what it signed with the manifest, so for a manifest whose every Kando compares it Probe runs none of its code, whose kandoManifest need not say what it is, while for one that runs on a Kando that still asks the code Probe asks it, and Load checks the functions its contributions call; a manifest that is not what it signed, a signed entry with another key or that is no object, and a signed entry changed after signing are refused. A package that did not sign it, as every one published, is the kandoManifest's of TestScriptProbe.
+// TestScriptSignedManifest checks a package that signed its manifest (nsgopkg.Contents.Extra): Verify compares what it signed with the manifest, so for a manifest whose every Kando compares it Probe runs none of its code, whose kandoManifest need not say what it is, while for one that runs on a Kando that still asks the code Probe asks it, and Load checks the functions its contributions call; a manifest that is not what it signed, a signed entry with another key or that is no object, and a signed entry changed after signing are refused. A package that did not sign it, as every one published, is the kandoManifest's of TestScriptProbe.
 func TestScriptSignedManifest(t *testing.T) {
 	s := newSigner(t, AppIDPrefix+"acme.*")
 	roots := s.roots()
@@ -242,7 +242,7 @@ func TestScriptLimitsAreBounded(t *testing.T) {
 		if !v.FieldByName("Harden").Bool() {
 			t.Errorf("%s: not hardened", name)
 		}
-		for _, f := range []string{"Load", "Call", "Stack", "Nodes", "Timers", "Requests", "Body", "Storage", "Memory"} {
+		for _, f := range []string{"Load", "Call", "Nodes", "Timers", "Requests", "Body", "Storage", "Memory"} {
 			if v.FieldByName(f).Int() <= 0 {
 				t.Errorf("%s: %s is %v", name, f, v.FieldByName(f))
 			}
@@ -250,9 +250,9 @@ func TestScriptLimitsAreBounded(t *testing.T) {
 	}
 }
 
-// TestScriptGrantIsMadeFromNothing checks that the sandbox's grant holds nothing but the permissions and HTTP rules granted, whatever pkg.Capabilities may hold, is never nil, and that each sandbox is in a partition of its id and signer.
+// TestScriptGrantIsMadeFromNothing checks that the sandbox's grant holds nothing but the permissions and HTTP rules granted, whatever nsgopkg.Capabilities may hold, is never nil, and that each sandbox is in a partition of its id and signer.
 func TestScriptGrantIsMadeFromNothing(t *testing.T) {
-	grant := plugins.Grant{Perms: []plugins.Perm{plugins.PermToast}, Network: []pkg.HTTPRule{{Host: "127.0.0.1", Methods: []string{"POST"}, Paths: []string{"/"}}}}
+	grant := plugins.Grant{Perms: []plugins.Perm{plugins.PermToast}, Network: []nsgopkg.HTTPRule{{Host: "127.0.0.1", Methods: []string{"POST"}, Paths: []string{"/"}}}}
 	for name, s := range map[string]any{"granted": Sandbox("acme.tool", "k1", grant, nil, nil, nil), "nothing": Sandbox("acme.tool", "k1", plugins.Grant{}, nil, nil, nil), "probe": probeSandbox("p")} {
 		sb := reflect.ValueOf(s)
 		if sb.FieldByName("Capabilities").IsNil() == false {
@@ -275,7 +275,7 @@ func TestScriptGrantIsMadeFromNothing(t *testing.T) {
 	}
 }
 
-// TestScriptRegexpIsBounded checks that a backtracking pattern, which would hold the engine for about twenty minutes at n=32, fails within its call's budget: tsx gives the regular expressions a sandboxed call compiles the call's budget as their match timeout (Limits' Call, half a second), and regexp2 reads its clock every 100ms, so the match fails within a second.
+// TestScriptRegexpIsBounded checks that a backtracking pattern, which would hold the engine for about twenty minutes at n=32, fails within its call's budget: tsx gives the regular expressions a sandboxed call compiles the call's budget as their match timeout (Limits' Call, half a second), so the match fails within a second.
 func TestScriptRegexpIsBounded(t *testing.T) {
 	s := newSigner(t, AppIDPrefix+"acme.*")
 	roots := s.roots()
@@ -361,19 +361,20 @@ func TestScriptWatchdogStopsGrowingMemory(t *testing.T) {
 	trust := trustOf(t, roots)
 	e := newEngine(t)
 	watch := DefaultWatch
-	watch.Heap = 128 << 20
+	// A threshold under tsx's own memory quota (Limits.Memory, 64 MiB), which would stop the plugin first.
+	watch.Heap = 8 << 20
 	// The memory check is what this test is about: the collections of a heap this large, slower still under the race detector on a busy runner, can hold the engine's goroutine past three heartbeats, which would stop the plugin as slow first. TestScriptWatchdogStopsASlicedLoop covers the heartbeats.
 	watch.Stall = time.Hour
 	stopped := make(chan string, 4)
 	r := &Runner{Post: e.post, Watch: watch, Stopped: func(id, hash, reason string) { stopped <- reason }}
 	// A piece has to stay well under the call budget (tsx's half second), or tsx cuts it and the call fails before the watchdog sees the heap: a slow Windows runner took more than that for 100000 objects. Fewer still under the race detector, which slows each one down.
-	piece := 20000
+	piece := 5000
 	if raceOn {
-		piece = 10000
+		piece = 2500
 	}
 	hog := e.load(t, trust, roots, s.pack(t, fixture{id: "acme.hog", code: fmt.Sprintf(`export async function hog() {
   const keep = []
-  for (;;) { for (let i = 0; i < %d; i++) keep.push({ i, s: "x" + i }); await new Promise(r => setTimeout(r, 0)) }
+  for (;;) { for (let i = 0; i < %d; i++) keep.push({ i, s: "x" + i }); await new Promise(r => setTimeout(r, 20)) }
 }`, piece)}), plugins.Grant{})
 	start := time.Now()
 	got := wait(t, e.call(r, hog, "hog"), 60*time.Second)
@@ -727,7 +728,7 @@ func TestScriptPackFolder(t *testing.T) {
 		t.Errorf("a manifest that runs on every Kando signed: %s", v.Package.Extra)
 	}
 
-	// A manifest no Kando it runs on refuses a signed manifest for is signed as nsgo publish -extra signs it, and Probe still asks its code, as the oldest Kando it runs on does.
+	// A manifest no Kando it runs on refuses a signed manifest for is signed as nsgo-tsx publish -extra signs it, and Probe still asks its code, as the oldest Kando it runs on does.
 	os.WriteFile(filepath.Join(src, plugins.ManifestName), []byte(strings.Replace(manifest, `"license"`, `"kando": ">=`+signature.ManifestEntrySince+`", "license"`, 1)), 0o644)
 	dst = t.TempDir()
 	if err := PackFolder(src, dst, key); err != nil {
@@ -835,7 +836,7 @@ func TestScriptRunnerSparesAnInnocentPlugin(t *testing.T) {
 	e := newEngine(t)
 	pl := e.load(t, trustOf(t, roots), roots, s.pack(t, fixture{id: "acme.ping", code: `export function ping() { return 1 }`}), plugins.Grant{})
 	watch := DefaultWatch
-	watch.Heap = 64 << 20
+	watch.Heap = 8 << 20
 	stopped := make(chan string, 1)
 	r := &Runner{Post: e.post, Watch: watch, Stopped: func(id, hash, reason string) { stopped <- reason }}
 	t.Cleanup(func() { keep = nil })
@@ -861,11 +862,11 @@ func TestScriptRunnerSparesAnInnocentPlugin(t *testing.T) {
 // certified is a new release key that the root of s certifies for apps.
 func certified(t *testing.T, s signer, apps ...string) signer {
 	t.Helper()
-	release, err := pkg.GenerateKey()
+	release, err := nsgopkg.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	cert, err := pkg.Certify(s.root, release.Public().(ed25519Public), apps, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
+	cert, err := nsgopkg.Certify(s.root, release.Public().(ed25519Public), apps, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -877,11 +878,11 @@ func TestScriptIndexKeyIsItsOwn(t *testing.T) {
 	if IndexKey == OfficialRoot {
 		t.Fatal("IndexKey is OfficialRoot")
 	}
-	index, err := pkg.DecodePublicKey(IndexKey)
+	index, err := nsgopkg.DecodePublicKey(IndexKey)
 	if err != nil {
 		t.Fatalf("IndexKey: %v", err)
 	}
-	if pkg.KeyID(index) == pkg.KeyID(officialRoot) {
+	if nsgopkg.KeyID(index) == nsgopkg.KeyID(officialRoot) {
 		t.Fatal("IndexKey has the official root's key ID")
 	}
 }

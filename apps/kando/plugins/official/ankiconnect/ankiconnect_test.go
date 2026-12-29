@@ -1,4 +1,4 @@
-// Package ankiconnect is the source of Kando's official AnkiConnect plugin (kando-plugin.json, plugin.tsx, nsgo.yaml), which is not built into the app: .github/scripts/official-plugins.sh signs it with nsgo publish and official.Wrap makes the .kandoplugin of it. Its tests sign this folder as it is with a key they make, stand in for Kando's official root with it, and run the plugin in Kando's own sandbox against a fake AnkiConnect.
+// Package ankiconnect is the source of Kando's official AnkiConnect plugin (kando-plugin.json, plugin.tsx, nsgo.yaml), which is not built into the app: .github/scripts/official-plugins.sh signs it with nsgo-tsx publish and official.Wrap makes the .kandoplugin of it. Its tests sign this folder as it is with a key they make, stand in for Kando's official root with it, and run the plugin in Kando's own sandbox against a fake AnkiConnect.
 package ankiconnect
 
 import (
@@ -24,9 +24,9 @@ import (
 	"kando/apps/kando/plugins/official"
 	"kando/apps/kando/plugins/script"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/tsx"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/tsx"
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -803,29 +803,33 @@ func TestPluginAnkiConnectSlowAnki(t *testing.T) {
 	}
 }
 
-// TestPluginAnkiConnectPublishes checks that nsgo.yaml, which go tool nsgo publish signs the package from, says what kando-plugin.json says: the app ID Kando requires of the id, the version, and exactly the permissions and HTTP rules it declares, so the package it signs is the one Kando's checks expect (script.Verify refuses a package that signed anything else).
+// TestPluginAnkiConnectPublishes checks that nsgo.yaml, which go tool nsgo-tsx publish signs the package from, says what kando-plugin.json says: the app ID Kando requires of the id, the version, and exactly the permissions and HTTP rules it declares, so the package it signs is the one Kando's checks expect (script.Verify refuses a package that signed anything else).
 func TestPluginAnkiConnectPublishes(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(source(t), "nsgo.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var y struct {
-		Name         string `yaml:"name"`
-		ID           string `yaml:"id"`
-		Version      string `yaml:"version"`
-		Capabilities struct {
-			Host    []string `yaml:"host"`
-			Network struct {
-				HTTP []struct {
-					Host         string   `yaml:"host"`
-					Port         int      `yaml:"port"`
-					Schemes      []string `yaml:"schemes"`
-					Methods      []string `yaml:"methods"`
-					Paths        []string `yaml:"paths"`
-					PathPrefixes []string `yaml:"path_prefixes"`
-				} `yaml:"http"`
-			} `yaml:"network"`
-		} `yaml:"capabilities"`
+		Name    string `yaml:"name"`
+		ID      string `yaml:"id"`
+		Version string `yaml:"version"`
+		Plugins struct {
+			TSX struct {
+				Capabilities struct {
+					Host    []string `yaml:"host"`
+					Network struct {
+						HTTP []struct {
+							Host         string   `yaml:"host"`
+							Port         int      `yaml:"port"`
+							Schemes      []string `yaml:"schemes"`
+							Methods      []string `yaml:"methods"`
+							Paths        []string `yaml:"paths"`
+							PathPrefixes []string `yaml:"path_prefixes"`
+						} `yaml:"http"`
+					} `yaml:"network"`
+				} `yaml:"capabilities"`
+			} `yaml:"github.com/nsgo-dev/nsgo-tsx/cmd/nsgo-tsx"`
+		} `yaml:"plugins"`
 	}
 	dec := yaml.NewDecoder(strings.NewReader(string(data)))
 	dec.KnownFields(true)
@@ -848,12 +852,12 @@ func TestPluginAnkiConnectPublishes(t *testing.T) {
 	for _, p := range d.Perms {
 		perms = append(perms, string(p))
 	}
-	if !slices.Equal(sorted(y.Capabilities.Host), sorted(perms)) {
-		t.Errorf("nsgo.yaml signs the permissions %v, the manifest declares %v", y.Capabilities.Host, perms)
+	if !slices.Equal(sorted(y.Plugins.TSX.Capabilities.Host), sorted(perms)) {
+		t.Errorf("nsgo.yaml signs the permissions %v, the manifest declares %v", y.Plugins.TSX.Capabilities.Host, perms)
 	}
-	var rules []pkg.HTTPRule
-	for _, r := range y.Capabilities.Network.HTTP {
-		rules = append(rules, pkg.HTTPRule{Host: r.Host, Port: r.Port, Schemes: r.Schemes, Methods: r.Methods, Paths: r.Paths, PathPrefixes: r.PathPrefixes})
+	var rules []nsgopkg.HTTPRule
+	for _, r := range y.Plugins.TSX.Capabilities.Network.HTTP {
+		rules = append(rules, nsgopkg.HTTPRule{Host: r.Host, Port: r.Port, Schemes: r.Schemes, Methods: r.Methods, Paths: r.Paths, PathPrefixes: r.PathPrefixes})
 	}
 	got, _ := json.Marshal(rules)
 	want, _ := json.Marshal(d.Network)

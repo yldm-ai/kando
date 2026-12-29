@@ -211,7 +211,7 @@ func (s sortButton) Render(cx *core.Scope) core.Node {
 		Expanded:  open.Get,
 		OnPress:   press,
 		Style: core.Style{Direction: core.Row, Height: core.Pt(26), Padding: core.Symmetric(0, 10), Gap: 6, CornerRadius: ui.RadiusControl, AlignItems: core.AlignCenter,
-			Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, 2)},
+			Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(2)},
 		StyleFunc: func() core.Style {
 			s := core.Style{Hover: &core.Style{Background: colors.Hover()}, Active: &core.Style{Background: colors.Pressed()}}
 			if open.Get() {
@@ -220,8 +220,8 @@ func (s sortButton) Render(cx *core.Scope) core.Node {
 			return s
 		},
 		Children: []core.Node{
-			core.Text{ContentFunc: label, MaxLines: 1, Style: core.Style{FontSize: 13}, StyleFunc: ui.Colored(colors.Text)},
-			ui.Icon(svg(chevronIcon), 10, colors.Muted),
+			core.Text{ContentFunc: label, MaxLines: 1, Style: core.Style{FontSize: 13, Color: core.ColorText}},
+			core.Icon{SVG: chevronIcon, Style: core.Style{Width: core.Pt(10), Height: core.Pt(10), Color: core.ColorTextMuted}},
 		},
 	}
 	return core.View{Ref: place, Style: core.Style{FlexShrink: core.NoShrink}, Children: []core.Node{button}}

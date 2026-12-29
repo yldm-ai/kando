@@ -11,20 +11,20 @@ import (
 
 	"kando/apps/kando/plugins/script/signature"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // revocationsChecked is the file in the plugins folder that says when the list was last fetched, so a restart does not fetch it again the same day.
 const revocationsChecked = ".revocations-checked"
 
-// FetchRevocations fetches the revocation list at target with client (signature.FetchRevocations) and gives it to trust, and reports whether trust took it: a list it holds already, or an older one, is not taken (pkg.ErrStale), and a 404 is no list published, which is no error. It waits 30 seconds at most.
-func FetchRevocations(client *http.Client, target string, trust *pkg.Trust) (bool, error) {
+// FetchRevocations fetches the revocation list at target with client (signature.FetchRevocations) and gives it to trust, and reports whether trust took it: a list it holds already, or an older one, is not taken (nsgopkg.ErrStale), and a 404 is no list published, which is no error. It waits 30 seconds at most.
+func FetchRevocations(client *http.Client, target string, trust *nsgopkg.Trust) (bool, error) {
 	list, err := signature.FetchRevocations(client, target)
 	if err != nil || list == nil {
 		return false, err
 	}
 	if err := trust.UpdateRevocations(list); err != nil {
-		if errors.Is(err, pkg.ErrStale) {
+		if errors.Is(err, nsgopkg.ErrStale) {
 			return false, nil
 		}
 		return false, err

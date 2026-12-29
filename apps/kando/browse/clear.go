@@ -17,7 +17,6 @@ func (d clearDialog) Render(cx *core.Scope) core.Node {
 	a := d.a
 	cancel := live.Do(a, a.BrowseCancelClear)
 	return core.Show{When: live.Func(a, a.BrowseClearOpen), Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		// Enter answers 取消, the default answer, wherever the keyboard focus is in the dialog; the binding goes when the dialog does.
 		cx.OnKeyWith("enter", core.KeyOptions{When: core.KeyAlways, OverModals: true}, cancel)
 		return ui.Dialog{
@@ -34,7 +33,7 @@ func (d clearDialog) Render(cx *core.Scope) core.Node {
 			},
 			Footer: []core.Node{
 				ui.Button{TextFunc: func() string { return locales.BrowseCancel(cx) }, Variant: ui.ButtonSecondary, TestID: "browse-clear-cancel", OnPress: cancel},
-				ui.Button{TextFunc: func() string { return locales.BrowseClearConfirm(cx) }, Color: colors.Danger, TestID: "browse-clear-confirm-button", OnPress: live.Do(a, a.BrowseClear)},
+				ui.Button{TextFunc: func() string { return locales.BrowseClearConfirm(cx) }, Variant: ui.ButtonDanger, TestID: "browse-clear-confirm-button", OnPress: live.Do(a, a.BrowseClear)},
 			},
 		}
 	}}

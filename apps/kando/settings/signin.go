@@ -108,7 +108,7 @@ func (g signIn) Render(cx *core.Scope) core.Node {
 		check := form.Button{Text: locales.SettingsGeneralSignInCheck(cx), TestID: "settings-signin-check", OnPress: live.Do(a, a.CheckSignIn)}
 		switch state.Get() {
 		case signInReady:
-			return form.Status(ui.Fixed(form.OK), colors.Muted, static(locales.SettingsGeneralSignInReady(cx)))
+			return form.Status(func() core.Color { return form.OK }, colors.Muted, static(locales.SettingsGeneralSignInReady(cx)))
 		case signInTrouble:
 			return check
 		case signInDiskAccess:

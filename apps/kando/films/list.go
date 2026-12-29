@@ -36,7 +36,9 @@ type viewSwitch struct{ a App }
 // Render implements core.Node.
 func (v viewSwitch) Render(cx *core.Scope) core.Node {
 	a := v.a
-	icon := func(svg func() *core.SVG) core.Node { return ui.Icon(svg, 14, ui.Inherited) }
+	icon := func(svg func() *core.SVG) core.Node {
+		return core.Icon{SVGFunc: svg, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}}
+	}
 	return ui.Tabs[string]{
 		Options: []ui.Option[string]{
 			{Value: ViewGrid, LabelFunc: func() string { return locales.FilmsViewGrid(cx) }, Content: icon(lucide.LayoutGrid), TestID: "films-view-grid"},
@@ -384,7 +386,7 @@ func (l filmList) Render(cx *core.Scope) core.Node {
 			if key() == colDuration || key() == colProgress {
 				style.FontVariant = core.FontTabularNums
 			}
-			return core.Text{ContentFunc: func() string { return cell().Text }, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: style, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{ContentFunc: func() string { return cell().Text }, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: style.Merge(core.Style{Color: core.ColorTextMuted})}
 		})
 	}
 	return datatable.DataTable{
@@ -433,7 +435,7 @@ func (l filmList) Render(cx *core.Scope) core.Node {
 
 // listNameCell is a row's first cell: the film's poster, small, then its name on one line, and the mark of a video on a storage location after it (storedIcon).
 func listNameCell(cx *core.Scope, a App, item func() Film, name func() string) core.Node {
-	colors, k := ui.ColorsOf(cx), theme.Of(cx)
+	k := theme.Of(cx)
 	thumb := core.View{
 		Style:     core.Style{Width: core.Pt(listThumbW), AspectRatio: 16.0 / 9, CornerRadius: 4, BorderWidth: 0.5, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style { return core.Style{Background: k.Thumb(), BorderColor: k.Shade(0.1)} },
@@ -441,7 +443,7 @@ func listNameCell(cx *core.Scope, a App, item func() Film, name func() string) c
 	}
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, Height: core.Pct(100), MinWidth: core.Pt(0)}, Children: []core.Node{
 		thumb,
-		core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 		storedIcon(cx, storedMemo(cx, a, item)),
 	}}
 }
@@ -451,7 +453,7 @@ func listProgressCell(cx *core.Scope, a App, item func() Film, words func() stri
 	colors := ui.ColorsOf(cx)
 	seen := live.Memo(cx, a, func() watched { return watchedOf(a, item()) })
 	check := core.Show{When: func() bool { return seen().end }, Then: func(*core.Scope) core.Node {
-		return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)}, StyleFunc: ui.Colored(theme.Of(cx).Glyph)}
+		return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(12), Height: core.Pt(12), Color: theme.ColorGlyph}}
 	}}
 	bar := core.Show{When: func() bool { s := seen(); return s.part > 0 && !s.end }, Then: func(*core.Scope) core.Node {
 		return core.View{Style: core.Style{Width: core.Pt(40), Height: core.Pt(4), CornerRadius: 2, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style { return core.Style{Background: colors.Track()} },
@@ -462,7 +464,7 @@ func listProgressCell(cx *core.Scope, a App, item func() Film, words func() stri
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Height: core.Pct(100)}, Children: []core.Node{
 		check,
 		bar,
-		core.Text{ContentFunc: words, MaxLines: 1, Style: core.Style{FontSize: 12, FontVariant: core.FontTabularNums}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: words, MaxLines: 1, Style: core.Style{FontSize: 12, FontVariant: core.FontTabularNums, Color: core.ColorTextMuted}},
 	}}
 }
 

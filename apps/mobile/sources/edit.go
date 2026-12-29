@@ -109,8 +109,8 @@ func newForm(cx *core.Scope, s *session.Session, id string, done func(store.Sour
 	fields = append(fields,
 		core.Each(f.warnings, func(w string) string { return w }, func(cx *core.Scope, w func() string, _ func() int) core.Node {
 			return core.View{Style: core.Style{Direction: core.Row, Gap: 8, Padding: core.Symmetric(0, 4)}, Children: []core.Node{
-				ui.Icon(lucide.TriangleAlert, 15, colors.Warn),
-				core.Text{ContentFunc: w, Style: look.Caption.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
+				core.Icon{SVG: lucide.TriangleAlert(), Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), Color: core.ColorWarning}},
+				core.Text{ContentFunc: w, Style: look.Caption.Merge(core.Style{FlexShrink: core.Shrink(1), Color: core.ColorTextMuted})},
 			}}
 		}))
 	check = core.View{Style: core.Style{Gap: 10}, Children: []core.Node{
@@ -126,7 +126,7 @@ func newForm(cx *core.Scope, s *session.Session, id string, done func(store.Sour
 				}}
 		}},
 		core.Show{When: func() bool { return f.problem.Get() != "" }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "source-problem", ContentFunc: f.problem.Get, LiveRegion: core.LiveRegionPolite, Style: look.Subhead, StyleFunc: ui.Colored(colors.Danger)}
+			return core.Text{TestID: "source-problem", ContentFunc: f.problem.Get, LiveRegion: core.LiveRegionPolite, Style: look.Subhead.Merge(core.Style{Color: core.ColorDanger})}
 		}},
 	}}
 	save = look.Button{TestID: "source-save", Tall: intro, Text: func() string { return locales.SourceSave(cx) }, Busy: f.saving.Get, BusyLabel: func() string { return locales.SourceSaving(cx) }, OnPress: f.save}
@@ -148,13 +148,12 @@ func formColumn(cx *core.Scope) func() core.Style {
 
 // field is a field of the form: its title over control and the hint under it, when there is one.
 func field(cx *core.Scope, title func() string, hint string, control core.Node) core.Node {
-	colors := ui.ColorsOf(cx)
 	children := []core.Node{
-		core.Text{ContentFunc: title, Style: look.Section.Merge(core.Style{Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: title, Style: look.Section.Merge(core.Style{Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})},
 		control,
 	}
 	if hint != "" {
-		children = append(children, core.Text{ContentFunc: func() string { return hint }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)})
+		children = append(children, core.Text{ContentFunc: func() string { return hint }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})})
 	}
 	return core.View{Style: core.Style{Gap: 6}, Children: children}
 }
@@ -201,7 +200,7 @@ func (f *form) fields(cx *core.Scope, kind string) core.Node {
 						return look.Card(cx)
 					},
 					Children: []core.Node{
-						core.Text{ContentFunc: title, Style: look.Body.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Text)},
+						core.Text{ContentFunc: title, Style: look.Body.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText})},
 						look.Switch{TestID: testID, Label: title, Checked: func() bool { return f.value(key) == "true" }, OnChange: func(on bool) {
 							v := ""
 							if on {
@@ -210,7 +209,7 @@ func (f *form) fields(cx *core.Scope, kind string) core.Node {
 							f.set(key, v)
 						}},
 					}},
-				core.Text{ContentFunc: func() string { return hint }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: func() string { return hint }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})},
 			}})
 		case nas.Trusted:
 			out = append(out, field(cx, title, "", core.Text{TestID: testID, ContentFunc: func() string {
@@ -222,7 +221,7 @@ func (f *form) fields(cx *core.Scope, kind string) core.Node {
 				default:
 					return v
 				}
-			}, Style: look.Subhead.Merge(core.Style{FontFamily: ui.Mono, Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Text)}))
+			}, Style: look.Subhead.Merge(core.Style{FontFamily: ui.Mono, Padding: core.Edges{Left: 4}, Color: core.ColorText})}))
 		default:
 			in := ui.Input{TestID: testID, LabelFunc: title, Value: func() string { return f.value(key) }, OnChange: func(v string) { f.set(key, v) },
 				AutoCapitalize: core.AutoCapitalizeNone, NoAutoCorrect: true, Masked: fl.Type == nas.Secret && !fl.Multiline, Multiline: fl.Multiline, Style: inputStyle}

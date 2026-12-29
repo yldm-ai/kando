@@ -182,7 +182,7 @@ func Page(cx *core.Scope, s *session.Session, done func()) core.Node {
 
 	column := []core.Node{content, actions}
 	if phone {
-		return core.View{TestID: "onboarding", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0)}, StyleFunc: ui.Filled(colors.Surface), Children: column}
+		return core.View{TestID: "onboarding", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), Background: core.ColorSurface}, Children: column}
 	}
 	// A tablet's is the design's 480 by 780 card over the screen dimmed.
 	return core.View{TestID: "onboarding", Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinHeight: core.Pt(0), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.All(24)},
@@ -191,14 +191,12 @@ func Page(cx *core.Scope, s *session.Session, done func()) core.Node {
 		},
 		Children: []core.Node{
 			core.View{TestID: "onboarding-card", Style: core.Style{Width: core.Pt(480), Height: core.Pt(780), MaxWidth: core.Pct(100), MaxHeight: core.Pct(100), CornerRadius: 28, BorderCurve: core.BorderCurveContinuous,
-				Overflow: core.Hidden, Shadows: []core.BoxShadow{{Offset: core.Point{Y: 30}, Blur: 80, Color: ui.Black(0.3)}}},
-				StyleFunc: ui.Filled(colors.Surface), Children: column},
+				Overflow: core.Hidden, Shadows: []core.BoxShadow{{Offset: core.Point{Y: 30}, Blur: 80, Color: ui.Black(0.3)}}, Background: core.ColorSurface}, Children: column},
 		}}
 }
 
 // heading is a step's title and the line under it: the first step's larger, the others' tighter to leave room for their choices.
 func heading(cx *core.Scope, first bool, title, line func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	titleStyle := core.Style{FontSize: 26, LineHeight: 34, FontWeight: black, LetterSpacing: -0.4}
 	lineStyle := core.Style{FontSize: 14, LineHeight: 20}
 	gap := core.Points(6)
@@ -208,7 +206,7 @@ func heading(cx *core.Scope, first bool, title, line func() string) core.Node {
 		gap = 12
 	}
 	return core.View{Style: core.Style{Gap: gap}, Children: []core.Node{
-		core.Text{ContentFunc: title, Role: core.RoleHeader, Style: titleStyle, StyleFunc: ui.Colored(colors.Text)},
-		core.Text{ContentFunc: line, Style: lineStyle, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: title, Role: core.RoleHeader, Style: titleStyle.Merge(core.Style{Color: core.ColorText})},
+		core.Text{ContentFunc: line, Style: lineStyle.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 }

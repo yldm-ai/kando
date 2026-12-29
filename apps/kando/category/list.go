@@ -21,10 +21,8 @@ func (l List) Render(cx *core.Scope) core.Node {
 	a := l.App
 	rows := core.NewMemoFunc(cx, live.Func(a, a.CategoryRows), slices.Equal[[]Row])
 	current := live.Func(a, a.CategoryFilter)
-	colors := ui.ColorsOf(cx)
-	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.CategoryNew(cx) }, Size: 22, TestID: "category-add", OnPress: live.Do(a, func() { a.AskNewCategory() })}
-	actions := ui.Tooltip{TextFunc: func() string { return locales.CategoryNew(cx) }, Trigger: add, Style: core.Style{FlexShrink: core.NoShrink}}
-	empty := core.Text{TestID: "category-empty", ContentFunc: func() string { return locales.CategoryEmpty(cx) }, Style: core.Style{FontSize: 11, LineHeight: 16, Padding: core.Edges{Top: 2, Right: 10, Left: 10}}, StyleFunc: ui.Colored(colors.Muted)}
+	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.CategoryNew(cx) }, Size: 22, TestID: "category-add", OnPress: live.Do(a, func() { a.AskNewCategory() }), Style: core.Style{FlexShrink: core.NoShrink}}
+	empty := core.Text{TestID: "category-empty", ContentFunc: func() string { return locales.CategoryEmpty(cx) }, Style: core.Style{FontSize: 11, LineHeight: 16, Padding: core.Edges{Top: 2, Right: 10, Left: 10}, Color: core.ColorTextMuted}}
 	return core.Show{When: live.Func(a, a.CategoriesShown), Then: func(cx *core.Scope) core.Node {
 		return core.View{
 			// The list takes the room its rows need and scrolls when the sidebar is too short for it.
@@ -34,15 +32,23 @@ func (l List) Render(cx *core.Scope) core.Node {
 				SectionsFunc: func() []ui.SidebarSection {
 					list := rows.Get()
 					all := locales.CategoryAll(cx)
-					items := []ui.SidebarItem{{ID: All, Text: all, TestID: "category-" + All, Content: rowContent(cx, Row{ID: All, Name: all}, false)}}
+					items := []ui.SidebarItem{{ID: All, Text: all, TestID: "category-" + All, Content: core.Dynamic(func(cx *core.Scope) core.Node { return rowContent(Row{ID: All, Name: locales.CategoryAll(cx)}, false) })}}
 					for _, r := range list {
-						item := ui.SidebarItem{ID: r.ID, Text: rowName(cx, r), TestID: "category-" + r.ID, Content: rowContent(cx, r, true)}
+						item := ui.SidebarItem{ID: r.ID, Text: rowName(cx, r), TestID: "category-" + r.ID, Content: core.Dynamic(func(*core.Scope) core.Node {
+							// ui.Sidebar keeps the content an item had when its ID first showed, so the content follows its row itself.
+							list := rows.Get()
+							at := slices.IndexFunc(list, func(o Row) bool { return o.ID == r.ID })
+							if at < 0 {
+								return nil
+							}
+							return rowContent(list[at], true)
+						})}
 						if r.ID != None {
 							item.Menu = rowMenu(cx, a, r.ID)
 						}
 						items = append(items, item)
 					}
-					section := ui.SidebarSection{Title: locales.CategorySection(cx), Items: items, Actions: actions}
+					section := ui.SidebarSection{Title: locales.CategorySection(cx), Items: items, Actions: add}
 					if len(list) == 0 {
 						section.Note = empty
 					}
@@ -68,8 +74,7 @@ func rowName(cx *core.Scope, r Row) string {
 }
 
 // rowContent is a row's mark, name and, when counted, how many films it holds: a stack of tags for 全部, a tag for a category and a dashed circle for 未分类.
-func rowContent(cx *core.Scope, r Row, counted bool) core.Node {
-	colors := ui.ColorsOf(cx)
+func rowContent(r Row, counted bool) core.Node {
 	icon := lucide.Tag
 	switch r.ID {
 	case All:
@@ -77,21 +82,21 @@ func rowContent(cx *core.Scope, r Row, counted bool) core.Node {
 	case None:
 		icon = lucide.CircleDashed
 	}
-	name := ui.Text(r.Name, 13, ui.Regular, colors.Text)
+	name := core.Text{Content: r.Name, Style: core.Style{FontSize: 13, FontWeight: ui.Regular, Color: core.ColorText}}
 	name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, core.Shrink(1)
-	children := []core.Node{ui.Icon(icon, 16, theme.Of(cx).Glyph), name}
+	children := []core.Node{core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: theme.ColorGlyph}}, name}
 	if counted {
-		count := ui.Tabular(ui.Text(strconv.Itoa(r.Count), 12, ui.Regular, colors.Muted))
+		count := core.Text{Content: strconv.Itoa(r.Count), Style: core.Style{FontSize: 12, FontWeight: ui.Regular, Color: core.ColorTextMuted, FontVariant: core.FontTabularNums}}
 		count.TestID, count.Style.FlexShrink = "category-count-"+r.ID, core.NoShrink
 		children = append(children, count)
 	}
 	return core.Group(children)
 }
 
-// rowMenu is a category row's menu: 重命名… and 删除分类…. The section builds it in its SectionsFunc, so its words follow the interface language with the rows.
+// rowMenu is a category row's menu: 重命名… and 删除分类…. ui.Sidebar keeps the menu a row first had, so its words are bound to follow the interface language.
 func rowMenu(cx *core.Scope, a App, id string) []core.Node {
 	return []core.Node{
-		ui.MenuItem{Text: locales.CategoryRename(cx), TestID: "category-rename-" + id, OnSelect: live.Do(a, func() { a.AskRenameCategory(id) })},
-		ui.MenuItem{Text: locales.CategoryDelete(cx), Variant: ui.MenuItemDanger, TestID: "category-delete-" + id, OnSelect: live.Do(a, func() { a.AskDeleteCategory(id) })},
+		ui.MenuItem{TextFunc: func() string { return locales.CategoryRename(cx) }, TestID: "category-rename-" + id, OnSelect: live.Do(a, func() { a.AskRenameCategory(id) })},
+		ui.MenuItem{TextFunc: func() string { return locales.CategoryDelete(cx) }, Variant: ui.MenuItemDanger, TestID: "category-delete-" + id, OnSelect: live.Do(a, func() { a.AskDeleteCategory(id) })},
 	}
 }

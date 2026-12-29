@@ -37,7 +37,6 @@ func (v *view) waiting() bool {
 
 // list is the films under their heading, with the source chips, or what shows in their place: rows of placeholders while the computers are first read, or why there are none.
 func (v *view) list(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	hasFilms := func() bool { return len(v.entries.Get()) > 0 }
 	shown := func() bool { return len(v.results()) > 0 }
 	return core.View{TestID: "films-list", Style: core.Style{Gap: 12, Margin: core.Edges{Top: 14}}, Children: []core.Node{
@@ -50,7 +49,7 @@ func (v *view) list(cx *core.Scope) core.Node {
 						}
 						return locales.FilmsAll(cx)
 					})}},
-					core.Text{TestID: "films-count", ContentFunc: func() string { return locales.FilmsCount(cx, len(v.results())) }, MaxLines: 1, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
+					core.Text{TestID: "films-count", ContentFunc: func() string { return locales.FilmsCount(cx, len(v.results())) }, MaxLines: 1, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted})},
 				}},
 				v.chips(cx),
 			}}
@@ -77,7 +76,7 @@ func (v *view) list(cx *core.Scope) core.Node {
 								return locales.FilmsNoResults(cx, q)
 							}
 							return locales.FilmsNoSource(cx)
-						}, Style: core.Style{FontSize: 14, LineHeight: 19, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)}}}
+						}, Style: core.Style{FontSize: 14, LineHeight: 19, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}}}}
 				},
 				Else: func(cx *core.Scope) core.Node {
 					return look.Empty{TestID: "films-empty", Icon: lucide.Film, Title: func() string { return locales.FilmsEmpty(cx) }}
@@ -110,7 +109,7 @@ func (v *view) list(cx *core.Scope) core.Node {
 		}},
 		core.Show{When: func() bool { return len(v.s.Films()) > 0 }, Then: func(cx *core.Scope) core.Node {
 			return core.Text{TestID: "films-used", ContentFunc: func() string { return locales.FilmsUsed(cx, look.Size(v.s.Used())) },
-				Style: look.Footnote.Merge(core.Style{Padding: core.Edges{Right: 16, Left: 16}, TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)}
+				Style: look.Footnote.Merge(core.Style{Padding: core.Edges{Right: 16, Left: 16}, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})}
 		}},
 	}}
 }
@@ -177,7 +176,7 @@ func sourceMark(source func() string) core.Node {
 	}
 	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), CornerRadius: 4, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: func() core.Style { return core.Style{Background: fill()} },
-		Children:  []core.Node{ui.IconOf(glyph, 8, func() core.Color { return core.RGB(0xFFFFFF) })}}
+		Children:  []core.Node{core.Icon{SVGFunc: glyph, Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), Color: core.RGB(0xFFFFFF)}}}}
 }
 
 // The source marks' glyphs, 8 points square: YouTube's play, Bilibili's B, a web page's ring and a file's square.
@@ -190,7 +189,6 @@ var (
 
 // switcher is the pill at the top of the page that picks the library the list shows, or every library: the app's icon, the library's name and a chevron.
 func (v *view) switcher(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	// The pill names the library alone, as the design's does; its spoken name says its computer too.
 	name := func() string {
 		if lib := v.library.Get(); lib.Desktop != "" {
@@ -201,11 +199,11 @@ func (v *view) switcher(cx *core.Scope) core.Node {
 	return base.Button{TestID: "films-library", LabelFunc: func() string { return locales.FilmsLibrary(cx, LibraryName(cx, v.library)) }, OnPress: func(core.PressEvent) { v.act.PickLibrary() },
 		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Height: core.Pt(32), Padding: core.Edges{Left: 4, Right: 10}, CornerRadius: 16, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0),
 			Active: &core.Style{Opacity: core.Alpha(0.6)}},
-		StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(cx, -2)} },
+		StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(-2)} },
 		Children: []core.Node{
 			core.Image{Source: brand.Icon(), ResizeMode: core.Cover, ElementsHidden: true, Style: core.Style{Width: core.Pt(26), Height: core.Pt(26), CornerRadius: 6, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink}},
-			core.Text{ContentFunc: name, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(theme.Of(cx).Subtext)},
-			ui.Icon(lucide.ChevronDown, 9, colors.Muted),
+			core.Text{ContentFunc: name, MaxLines: 1, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightSemibold, FlexShrink: core.Shrink(1), Color: theme.ColorSubtext}},
+			core.Icon{SVG: lucide.ChevronDown(), Style: core.Style{Width: core.Pt(9), Height: core.Pt(9), Color: core.ColorTextMuted}},
 		}}
 }
 
@@ -232,7 +230,6 @@ func (v *view) thumb(cx *core.Scope, e func() catalog.Entry, width core.Points, 
 
 // poster is thumb, its length left out unless withLength, as on a work's row, which stands for more than the film it shows.
 func (v *view) poster(cx *core.Scope, e func() catalog.Entry, width core.Points, radius core.Points, withLength bool) core.Node {
-	colors := ui.ColorsOf(cx)
 	length := func() time.Duration { return time.Duration(e().Film.DurationMS) * time.Millisecond }
 	fraction := func() float32 {
 		if !catalog.Resumable(e().Position, length()) {
@@ -248,20 +245,19 @@ func (v *view) poster(cx *core.Scope, e func() catalog.Entry, width core.Points,
 	}
 	src, blank, failed := posterOf(cx, v.s, e)
 	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: size.Merge(core.Style{CornerRadius: radius, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink,
-		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}),
-		StyleFunc: ui.Filled(colors.Inset),
+		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: ui.ColorInset}),
 		Children: []core.Node{
 			// A film with no poster, or one the platform could not draw, shows a film's mark on the fill, as a job's thumbnail does.
 			core.Show{When: blank, Then: func(cx *core.Scope) core.Node {
-				return core.View{TestID: "films-poster-mark-" + e().Desktop + "-" + e().Film.ID, Children: []core.Node{ui.Icon(lucide.Film, mark, colors.Faint)}}
+				return core.View{TestID: "films-poster-mark-" + e().Desktop + "-" + e().Film.ID, Children: []core.Node{core.Icon{SVG: lucide.Film(), Style: core.Style{Width: core.Pt(mark), Height: core.Pt(mark), Color: ui.ColorFaint}}}}
 			}},
 			core.Image{SourceFunc: src, ResizeMode: core.Cover, ElementsHidden: true, OnError: failed,
 				Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}},
 			core.Show{When: func() bool { return withLength && length() > 0 }, Then: func(cx *core.Scope) core.Node {
 				return core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(4), Bottom: core.Pt(4), Height: core.Pt(16), Padding: core.Symmetric(0, 5), CornerRadius: 5, JustifyContent: core.JustifyCenter,
 					Background: core.RGBA(0x000000, 0.72)},
-					Children: []core.Node{ui.Tabular(core.Text{ContentFunc: func() string { return look.Duration(length()) }, MaxLines: 1,
-						Style: core.Style{FontSize: 10, LineHeight: 16, FontWeight: core.FontWeightSemibold, Color: core.RGB(0xFFFFFF)}})}}
+					Children: []core.Node{core.Text{ContentFunc: func() string { return look.Duration(length()) }, MaxLines: 1,
+						Style: core.Style{FontSize: 10, LineHeight: 16, FontWeight: core.FontWeightSemibold, Color: core.RGB(0xFFFFFF), FontVariant: core.FontTabularNums}}}}
 			}},
 			core.Show{When: func() bool { return fraction() > 0 }, Then: func(cx *core.Scope) core.Node {
 				return core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Bottom: core.Pt(0), Height: core.Pt(3), Background: theme.PlayerBlue},
@@ -274,13 +270,12 @@ func (v *view) poster(cx *core.Scope, e func() catalog.Entry, width core.Points,
 func (v *view) meta(cx *core.Scope, r func() catalog.Result, tone func() core.Color) core.Node {
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 5}, Children: []core.Node{
 		sourceMark(func() string { return catalog.SourceOf(r().Film) }),
-		core.Text{ContentFunc: func() string { return v.facts(cx, r().Entry) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(tone)},
+		core.Text{ContentFunc: func() string { return v.facts(cx, r().Entry) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: func() core.Style { return core.Style{Color: tone()} }},
 	}}
 }
 
 // hit is the line a search found in a film, its time and its words in the accent, on one line.
 func (v *view) hit(cx *core.Scope, r func() catalog.Result, id string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.Show{When: func() bool { return r().Hit != nil }, Then: func(cx *core.Scope) core.Node {
 		return core.Text{TestID: "films-hit-" + id, ContentFunc: func() string {
 			h := r().Hit
@@ -288,7 +283,7 @@ func (v *view) hit(cx *core.Scope, r func() catalog.Result, id string) core.Node
 				return ""
 			}
 			return locales.FilmsHit(cx, look.Duration(h.At), h.Text)
-		}, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Accent)}
+		}, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorAccent})}
 	}}
 }
 
@@ -351,7 +346,7 @@ func (v *view) row(cx *core.Scope, r func() catalog.Result, i func() int) core.N
 				}},
 			v.thumb(cx, func() catalog.Entry { return r().Entry }, 112, 9),
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 4}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return r().Film.Title }, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{ContentFunc: func() string { return r().Film.Title }, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightSemibold, Color: core.ColorText}},
 				v.meta(cx, r, v.detailTone(cx, key)),
 				v.hit(cx, r, id),
 				core.Show{When: func() bool {
@@ -379,7 +374,6 @@ var dots = core.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" wid
 
 // cell is a film of a tablet's grid: its poster with its length and how far it was watched, its title, its meta and the line a search found, and its options beside the title, at the poster's foot. Pressed, it does what a row does.
 func (v *view) cell(cx *core.Scope, r func() catalog.Result) core.Node {
-	colors := ui.ColorsOf(cx)
 	key := func() string { return v.s.Copy(r().Key()) }
 	id := r().Desktop + "-" + r().Film.ID
 	return core.View{Style: core.Style{Width: core.Pct(33.333), Padding: core.Symmetric(0, 8)}, Children: []core.Node{
@@ -395,7 +389,7 @@ func (v *view) cell(cx *core.Scope, r func() catalog.Result) core.Node {
 			Children: []core.Node{
 				v.thumb(cx, func() catalog.Entry { return r().Entry }, 0, 14),
 				core.View{Style: core.Style{Gap: 4}, Children: []core.Node{
-					core.Text{ContentFunc: func() string { return r().Film.Title }, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Padding: core.Edges{Right: 30}}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{ContentFunc: func() string { return r().Film.Title }, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Padding: core.Edges{Right: 30}, Color: core.ColorText}},
 					v.meta(cx, r, v.detailTone(cx, key)),
 					v.hit(cx, r, id),
 				}},

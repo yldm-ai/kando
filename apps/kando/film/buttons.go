@@ -44,7 +44,7 @@ func glyphButton(cx *core.Scope, icon func() *core.SVG, label, tooltip func() st
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 		OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{Width: core.Pt(w), Height: core.Pt(h), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, CornerRadius: min(h/2, 10),
-			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, Disabled: ui.Dimmed(), FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Active: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, Disabled: ui.Dimmed(), FocusVisible: ui.FocusRing(-2)},
 		Children: []core.Node{core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(iw), Height: core.Pt(ih), Color: onGlass}}}}
 }
 
@@ -66,7 +66,7 @@ func glassButton(cx *core.Scope, g glassSpec, size core.Style, label func() stri
 	return base.Button{TestID: id, LabelFunc: label, Tooltip: tip(cx, label),
 		Desktop:  core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 		OnPress:  func(core.PressEvent) { press() },
-		Style:    g.style().Merge(size).Merge(core.Style{AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink, FocusVisible: ui.FocusRing(cx, -2)}),
+		Style:    g.style().Merge(size).Merge(core.Style{AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink, FocusVisible: ui.FocusRing(-2)}),
 		Children: []core.Node{child}}
 }
 

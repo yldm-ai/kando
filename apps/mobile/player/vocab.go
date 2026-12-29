@@ -218,17 +218,19 @@ func wordsPage(cx *core.Scope, p *play, w *words) core.Node {
 								}
 								return core.Style{Background: faint(0.14)}
 							},
-							Children: []core.Node{ui.IconOf(func() *core.SVG {
+							Children: []core.Node{core.Icon{SVGFunc: func() *core.SVG {
 								if fw().saved {
 									return lucide.Check()
 								}
 								return lucide.Plus()
-							}, 18, func() core.Color {
-								if fw().saved {
-									return theme.PlayerOnLight
-								}
-								return theme.PlayerInk
-							})}},
+							}, Style: core.Style{Width: core.Pt(18), Height: core.Pt(18)}, StyleFunc: func() core.Style {
+								return core.Style{Color: func() core.Color {
+									if fw().saved {
+										return theme.PlayerOnLight
+									}
+									return theme.PlayerInk
+								}()}
+							}}}},
 					}}
 			}),
 		}},

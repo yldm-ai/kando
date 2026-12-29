@@ -394,9 +394,11 @@ func (a *app) settingsOverlay(*core.Scope) core.Node {
 				a.Changed()
 			}
 		},
-		Bare:     true,
-		Style:    core.Style{Width: core.Pt(880), Height: core.Pt(640), MaxWidth: core.Pct(100), MaxHeight: core.Pct(100)},
-		Children: []core.Node{a.settingsWindow(nil)},
-		TestID:   "settings-in-window",
+		Bare: true,
+		// Without it the search field, the first control, would take the keyboard, and Escape, as it opens.
+		NoAutoFocus: true,
+		Style:       core.Style{Width: core.Pt(880), Height: core.Pt(640), MaxWidth: core.Pct(100), MaxHeight: core.Pct(100)},
+		Children:    []core.Node{a.settingsWindow(nil)},
+		TestID:      "settings-in-window",
 	}
 }

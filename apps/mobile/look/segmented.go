@@ -60,6 +60,6 @@ func RadioMark(cx *core.Scope, on func() bool) core.Node {
 			return core.Style{BorderWidth: 1.5, BorderColor: theme.Chevron}
 		},
 		Children: []core.Node{core.Show{When: on, Then: func(*core.Scope) core.Node {
-			return core.View{Style: core.Style{Width: core.Pt(12), Height: core.Pt(12), CornerRadius: 6}, StyleFunc: ui.Filled(colors.Accent)}
+			return core.View{Style: core.Style{Width: core.Pt(12), Height: core.Pt(12), CornerRadius: 6, Background: core.ColorAccent}}
 		}}}}
 }

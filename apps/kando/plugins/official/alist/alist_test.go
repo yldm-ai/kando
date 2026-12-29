@@ -1,4 +1,4 @@
-// Package alist is the source of Kando's official Alist plugin (kando-plugin.json, plugin.tsx, nsgo.yaml), a kind of media source (docs/media-sources.md 11.5) which is not built into the app: .github/scripts/official-plugins.sh signs it with nsgo publish and official.Wrap makes the .kandoplugin of it. Its tests sign this folder as it is with a key they make, standing in for Kando's official root, and run it in Kando's sandbox, its sources read by Kando's own driver and its requests sent by Kando's own fetcher (sourcetest), against a fake Alist.
+// Package alist is the source of Kando's official Alist plugin (kando-plugin.json, plugin.tsx, nsgo.yaml), a kind of media source (docs/media-sources.md 11.5) which is not built into the app: .github/scripts/official-plugins.sh signs it with nsgo-tsx publish and official.Wrap makes the .kandoplugin of it. Its tests sign this folder as it is with a key they make, standing in for Kando's official root, and run it in Kando's sandbox, its sources read by Kando's own driver and its requests sent by Kando's own fetcher (sourcetest), against a fake Alist.
 package alist
 
 import (
@@ -471,7 +471,7 @@ func TestPluginAlistNotAlist(t *testing.T) {
 	}
 }
 
-// TestPluginAlistPublishes checks that nsgo.yaml, what nsgo publish signs, is the plugin kando-plugin.json says: its app ID and version, and exactly the permissions it declares, kando.source.fetch alone, with no network rule of its own; that its manifest is valid; and that its one source sends the password only into a login's body and POSTs only to Alist's login, fs/list and fs/get.
+// TestPluginAlistPublishes checks that nsgo.yaml, what nsgo-tsx publish signs, is the plugin kando-plugin.json says: its app ID and version, and exactly the permissions it declares, kando.source.fetch alone, with no network rule of its own; that its manifest is valid; and that its one source sends the password only into a login's body and POSTs only to Alist's login, fs/list and fs/get.
 func TestPluginAlistPublishes(t *testing.T) {
 	dir := sourcetest.Folder(t)
 	data, err := os.ReadFile(dir + "/nsgo.yaml")
@@ -479,15 +479,19 @@ func TestPluginAlistPublishes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var y struct {
-		Name         string `yaml:"name"`
-		ID           string `yaml:"id"`
-		Version      string `yaml:"version"`
-		Capabilities struct {
-			Host    []string `yaml:"host"`
-			Network *struct {
-				HTTP []map[string]any `yaml:"http"`
-			} `yaml:"network"`
-		} `yaml:"capabilities"`
+		Name    string `yaml:"name"`
+		ID      string `yaml:"id"`
+		Version string `yaml:"version"`
+		Plugins struct {
+			TSX struct {
+				Capabilities struct {
+					Host    []string `yaml:"host"`
+					Network *struct {
+						HTTP []map[string]any `yaml:"http"`
+					} `yaml:"network"`
+				} `yaml:"capabilities"`
+			} `yaml:"github.com/nsgo-dev/nsgo-tsx/cmd/nsgo-tsx"`
+		} `yaml:"plugins"`
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -509,10 +513,10 @@ func TestPluginAlistPublishes(t *testing.T) {
 	for _, p := range m.Declared().Perms {
 		perms = append(perms, string(p))
 	}
-	if !slices.Equal(y.Capabilities.Host, perms) || !slices.Equal(perms, []string{string(plugins.PermSourceFetch)}) {
-		t.Errorf("nsgo.yaml signs the permissions %v, the manifest declares %v", y.Capabilities.Host, perms)
+	if !slices.Equal(y.Plugins.TSX.Capabilities.Host, perms) || !slices.Equal(perms, []string{string(plugins.PermSourceFetch)}) {
+		t.Errorf("nsgo.yaml signs the permissions %v, the manifest declares %v", y.Plugins.TSX.Capabilities.Host, perms)
 	}
-	if y.Capabilities.Network != nil || len(m.Declared().Network) > 0 {
+	if y.Plugins.TSX.Capabilities.Network != nil || len(m.Declared().Network) > 0 {
 		t.Error("the plugin reaches the network on its own")
 	}
 	if m.Contributes == nil || len(m.Contributes.Sources) != 1 {

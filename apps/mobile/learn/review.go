@@ -31,7 +31,6 @@ var flip = core.Transition{Duration: 500 * time.Millisecond, Easing: core.Curve{
 
 // ReviewPage reviews the items due when it opens, a card at a time, over the whole screen, as the Learn tab's review mode says (session.ReviewMode). As cards: the word or the line in the line it came from, which a press turns over to its meaning and the line's translation. As dictation: the line is heard from the film kept on the phone, the learner types it and Check marks what they heard (dictationCard); an item whose film is not on the phone is a card. Then whether the learner knew it, which schedules it (session.Grade); the two buttons say when it comes back, and wait for the answer. An item not known comes back at the end, until it is known. back leaves; the computers take the review at the next sync, which leaving starts.
 func ReviewPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	due := learning.Due(s.LearnItems(), s.Now())
 	run := core.NewSignalFunc(cx, reviewRun{queue: due, total: len(due)}, nil)
 	dictating := s.ReviewMode() == session.ReviewDictation
@@ -94,7 +93,7 @@ func ReviewPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 	shown := func() bool { return run.Get().shown }
 	show := func() { r := run.GetUntracked(); r.shown = true; run.Set(r) }
 	noFilm := core.Show{When: func() bool { return dictating && clipsRead.Get() && !dictated() }, Then: func(cx *core.Scope) core.Node {
-		return core.Text{TestID: "review-no-film", ContentFunc: func() string { return locales.DictationNoFilm(cx) }, Style: look.Caption.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: "review-no-film", ContentFunc: func() string { return locales.DictationNoFilm(cx) }, Style: look.Caption.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})}
 	}}
 	// ask is the item's own card: the dictation of its line, built anew for each card (the key of the card is its place in the review), or the card that turns over.
 	type at struct {
@@ -141,13 +140,12 @@ func ReviewPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 		}}
 	return base.NavPage{TitleFunc: func() string { return locales.ReviewTitle(cx) }, TestID: "review-page", HeaderHidden: true,
 		NoPopOnBack: true, OnBackPress: leave, NoPopOnSwipe: true,
-		StyleFunc: ui.Filled(colors.Background),
-		Children:  []core.Node{progressRow(cx, r, leave), body}}
+		Style:    core.Style{Background: core.ColorBackground},
+		Children: []core.Node{progressRow(cx, r, leave), body}}
 }
 
 // progressRow is the review's top: the way out, how far the review is as a green bar, and the card's number of how many.
 func progressRow(cx *core.Scope, run func() reviewRun, leave func()) core.Node {
-	colors := ui.ColorsOf(cx)
 	total := func() int { return len(run().queue) }
 	through := func() int { return min(run().at, total()) }
 	// The counter counts the items, as the summary at the end does: an item put back keeps its number when it comes again.
@@ -173,9 +171,9 @@ func progressRow(cx *core.Scope, run func() reviewRun, leave func()) core.Node {
 						Transition: core.Transition{Duration: 300 * time.Millisecond, Easing: core.EaseOut, Properties: core.TransitionLayout}}
 				}},
 		}},
-		ui.Tabular(core.Text{TestID: "review-progress", ContentFunc: func() string {
+		core.Text{TestID: "review-progress", ContentFunc: func() string {
 			return locales.ReviewProgress(cx, counter(), run().total)
-		}, MaxLines: 1, Style: look.Caption.Merge(core.Style{FontFamily: core.FontMonospace}), StyleFunc: ui.Colored(colors.Muted)}),
+		}, MaxLines: 1, Style: look.Caption.Merge(core.Style{FontFamily: core.FontMonospace, Color: core.ColorTextMuted, FontVariant: core.FontTabularNums})},
 	}}
 }
 
@@ -188,9 +186,9 @@ func gradeButton(cx *core.Scope, testID string, text func() string, good bool, r
 			Active: &core.Style{Opacity: core.Alpha(0.7)}, Disabled: &core.Style{Opacity: core.Alpha(0.35)}},
 		StyleFunc: func() core.Style {
 			if good {
-				return core.Style{Background: theme.StatusOK, Color: colors.OnAccent(), FocusVisible: ui.FocusRing(cx, -2)}
+				return core.Style{Background: theme.StatusOK, Color: colors.OnAccent(), FocusVisible: ui.FocusRing(-2)}
 			}
-			return core.Style{Background: colors.Surface(), Color: colors.Danger(), Shadows: []core.BoxShadow{core.Ring(0.5, ui.Alpha(colors.Text(), 0.08))}, FocusVisible: ui.FocusRing(cx, -2)}
+			return core.Style{Background: colors.Surface(), Color: colors.Danger(), Shadows: []core.BoxShadow{core.Ring(0.5, ui.Alpha(colors.Text(), 0.08))}, FocusVisible: ui.FocusRing(-2)}
 		},
 		Children: []core.Node{core.Text{ContentFunc: text, MaxLines: 1, AdjustsFontSizeToFit: true, MinimumFontScale: 0.8, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}}}}
 }
@@ -252,13 +250,13 @@ func flipCard(cx *core.Scope, s *session.Session, item func() learning.Item, sho
 		Children: []core.Node{
 			poster,
 			core.View{Style: core.Style{Gap: 10, AlignItems: core.AlignCenter, Padding: core.Edges{Top: 28, Right: 24, Left: 24}, AlignSelf: core.AlignStretch}, Children: []core.Node{
-				core.Text{TestID: "review-text", ContentFunc: text(func(it learning.Item) string { return it.Text }), Style: core.Style{FontSize: 38, LineHeight: 44, FontWeight: look.Heavy, LetterSpacing: -0.5}.Merge(center), StyleFunc: ui.Colored(colors.Text)},
+				core.Text{TestID: "review-text", ContentFunc: text(func(it learning.Item) string { return it.Text }), Style: core.Style{FontSize: 38, LineHeight: 44, FontWeight: look.Heavy, LetterSpacing: -0.5}.Merge(center).Merge(core.Style{Color: core.ColorText})},
 				core.Show{When: has(func(it learning.Item) string { return it.Reading }), Then: func(cx *core.Scope) core.Node {
-					return core.Text{TestID: "review-reading", ContentFunc: text(func(it learning.Item) string { return it.Reading }), Style: look.Body.Merge(center), StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{TestID: "review-reading", ContentFunc: text(func(it learning.Item) string { return it.Reading }), Style: look.Body.Merge(center).Merge(core.Style{Color: core.ColorTextMuted})}
 				}},
 				core.Show{When: has(func(it learning.Item) string { return it.Context }), Then: func(cx *core.Scope) core.Node {
 					return core.Text{TestID: "review-context", SpansFunc: func() []core.Span { return marked(item().Context, item().Text, look.Heavy) },
-						Style: core.Style{FontSize: 17, LineHeight: 25, Margin: core.Edges{Top: 12}}.Merge(center), StyleFunc: ui.Colored(colors.Text)}
+						Style: core.Style{FontSize: 17, LineHeight: 25, Margin: core.Edges{Top: 12}}.Merge(center).Merge(core.Style{Color: core.ColorText})}
 				}},
 			}},
 			core.View{Style: core.Style{FlexGrow: 1}},
@@ -268,8 +266,7 @@ func flipCard(cx *core.Scope, s *session.Session, item func() learning.Item, sho
 					return locales.ReviewFlipHintLine(cx)
 				}
 				return locales.ReviewFlipHint(cx)
-			}, Style: look.Caption.Merge(center).Merge(core.Style{Padding: core.Edges{Right: 24, Bottom: 24, Left: 24}}),
-				StyleFunc: ui.Colored(func() core.Color { return theme.TabInactive })},
+			}, Style: look.Caption.Merge(center).Merge(core.Style{Padding: core.Edges{Right: 24, Bottom: 24, Left: 24}, Color: theme.TabInactive})},
 		}}
 	line := func(id string, style core.Style, alpha float32, get func(learning.Item) string) core.Node {
 		return core.Show{When: has(get), Then: func(cx *core.Scope) core.Node {
@@ -288,10 +285,9 @@ func flipCard(cx *core.Scope, s *session.Session, item func() learning.Item, sho
 		core.Show{When: shown, Then: func(cx *core.Scope) core.Node {
 			theme.Dark(cx)
 			colors := ui.ColorsOf(cx)
-			return core.View{TestID: "review-answer", Style: core.Style{FlexGrow: 1, Gap: 12, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(30, 24)},
-				StyleFunc: ui.Filled(colors.Surface),
+			return core.View{TestID: "review-answer", Style: core.Style{FlexGrow: 1, Gap: 12, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(30, 24), Background: core.ColorSurface},
 				Children: []core.Node{
-					core.Text{ContentFunc: text(func(it learning.Item) string { return it.Text }), Style: core.Style{FontSize: 30, LineHeight: 36, FontWeight: look.Heavy}.Merge(center), StyleFunc: ui.Colored(colors.Text)},
+					core.Text{ContentFunc: text(func(it learning.Item) string { return it.Text }), Style: core.Style{FontSize: 30, LineHeight: 36, FontWeight: look.Heavy}.Merge(center).Merge(core.Style{Color: core.ColorText})},
 					line("review-meaning", core.Style{FontSize: 26, LineHeight: 34, FontWeight: core.FontWeightBold}, 1, func(it learning.Item) string { return it.Meaning }),
 					line("review-context-translation", core.Style{FontSize: 15, LineHeight: 22}, 0.7, func(it learning.Item) string { return it.ContextTranslation }),
 					line("review-note", core.Style{FontSize: 15, LineHeight: 22}, 0.7, func(it learning.Item) string { return it.Note }),
@@ -326,19 +322,19 @@ func finished(cx *core.Scope, run func() reviewRun, leave func()) core.Node {
 	check := core.View{Style: core.Style{Width: core.Pt(96), Height: core.Pt(96), CornerRadius: 48, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Margin: core.Edges{Bottom: 16},
 		Gradients: []core.Gradient{core.LinearGradient(135, theme.DoneFrom, theme.DoneTo)},
 		Shadows:   []core.BoxShadow{{Offset: core.Point{Y: 16}, Blur: 36, Color: theme.DoneShadow}}},
-		Children: []core.Node{ui.Icon(doneIcon, 44, colors.OnAccent)}}
+		Children: []core.Node{core.Icon{SVGFunc: doneIcon, Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), Color: core.ColorAccentText}}}}
 	return core.View{TestID: "review-done", Style: core.Style{FlexGrow: 1, JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter, Gap: 8, Padding: core.Symmetric(32, 32)}, Children: []core.Node{
 		check,
-		core.Text{ContentFunc: func() string { return locales.ReviewDoneTitle(cx) }, Role: core.RoleHeader, Style: core.Style{FontSize: 26, LineHeight: 32, FontWeight: look.Heavy}.Merge(center), StyleFunc: ui.Colored(colors.Text)},
+		core.Text{ContentFunc: func() string { return locales.ReviewDoneTitle(cx) }, Role: core.RoleHeader, Style: core.Style{FontSize: 26, LineHeight: 32, FontWeight: look.Heavy}.Merge(center).Merge(core.Style{Color: core.ColorText})},
 		core.Text{TestID: "review-done-summary", ContentFunc: func() string { return locales.ReviewDoneSummary(cx, run().total, run().again) },
-			Style: core.Style{FontSize: 15, LineHeight: 22, MaxWidth: core.Pt(340)}.Merge(center), StyleFunc: ui.Colored(colors.Muted)},
+			Style: core.Style{FontSize: 15, LineHeight: 22, MaxWidth: core.Pt(340)}.Merge(center).Merge(core.Style{Color: core.ColorTextMuted})},
 		core.View{Style: core.Style{Width: core.Pt(220), Margin: core.Edges{Top: 24}}, Children: []core.Node{
 			// The design's OK is taller and rounder than look.Button, in heavier type.
 			base.Button{TestID: "review-finish", LabelFunc: ok, OnPress: func(core.PressEvent) { leave() },
 				Style: core.Style{Height: core.Pt(52), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 					Active: &core.Style{Opacity: core.Alpha(0.7)}},
 				StyleFunc: func() core.Style {
-					return core.Style{Background: colors.Accent(), Color: colors.OnAccent(), FocusVisible: ui.FocusRing(cx, -2)}
+					return core.Style{Background: colors.Accent(), Color: colors.OnAccent(), FocusVisible: ui.FocusRing(-2)}
 				},
 				Children: []core.Node{core.Text{ContentFunc: ok, MaxLines: 1, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: core.FontWeightBold}}}},
 		}},

@@ -62,7 +62,6 @@ func (w watched) Render(cx *core.Scope) core.Node {
 		}
 		return ""
 	})
-	colors := ui.ColorsOf(cx)
 	return core.Show{When: shown, Then: func(cx *core.Scope) core.Node {
 		return core.View{
 			// The list takes the room its rows need, under the languages, and scrolls when the sidebar is too short for it.
@@ -73,7 +72,7 @@ func (w watched) Render(cx *core.Scope) core.Node {
 					list := rows.Get()
 					items := make([]ui.SidebarItem, len(list))
 					for i, r := range list {
-						items[i] = ui.SidebarItem{ID: r.state, Text: rowName(cx, r.label, r.count, r.state != WatchAll), TestID: "watch-" + r.state, Content: watchContent(colors, theme.Of(cx).Glyph, r)}
+						items[i] = ui.SidebarItem{ID: r.state, Text: rowName(cx, r.label, r.count, r.state != WatchAll), TestID: "watch-" + r.state, Content: rowFollow(func() (watchRow, bool) { return rows.Get()[i], true }, watchContent)}
 					}
 					return []ui.SidebarSection{{Title: locales.SidebarWatched(cx), Items: items}}
 				},
@@ -124,12 +123,12 @@ func watchIcon(state string) func() *core.SVG {
 }
 
 // watchContent is a row's mark, label and count, as sourceContent draws a source's; 全部 has no count.
-func watchContent(colors ui.Colors, glyph func() core.Color, r watchRow) core.Node {
-	label := ui.Text(r.label, 13, ui.Regular, colors.Text)
+func watchContent(r watchRow) core.Node {
+	label := core.Text{Content: r.label, Style: core.Style{FontSize: 13, FontWeight: ui.Regular, Color: core.ColorText}}
 	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, core.Shrink(1)
-	children := []core.Node{ui.Icon(watchIcon(r.state), 16, glyph), label}
+	children := []core.Node{core.Icon{SVGFunc: watchIcon(r.state), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: theme.ColorGlyph}}, label}
 	if r.state != WatchAll {
-		count := ui.Tabular(ui.Text(strconv.Itoa(r.count), 12, ui.Regular, colors.Muted))
+		count := core.Text{Content: strconv.Itoa(r.count), Style: core.Style{FontSize: 12, FontWeight: ui.Regular, Color: core.ColorTextMuted, FontVariant: core.FontTabularNums}}
 		count.TestID, count.Style.FlexShrink = "watch-count-"+r.state, core.NoShrink
 		children = append(children, count)
 	}

@@ -61,13 +61,13 @@ func (n newLibraryBody) Render(cx *core.Scope) core.Node {
 	head := core.View{Style: core.Style{Direction: core.Row, Gap: 14, AlignItems: core.AlignStart}, Children: []core.Node{
 		core.SVGView{SVG: libraryArt, Style: core.Style{Width: core.Pt(52), Height: core.Pt(44), FlexShrink: core.NoShrink}},
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 3}, Children: []core.Node{
-			heading(1, core.Text{ContentFunc: func() string { return locales.FilmsNewLibraryTitle(cx) }, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)}),
-			core.Text{ContentFunc: func() string { return locales.FilmsNewLibraryNote(cx, desktop.Platform(cx)) }, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)},
+			heading(1, core.Text{ContentFunc: func() string { return locales.FilmsNewLibraryTitle(cx) }, Style: ui.TypeTitle.Merge(core.Style{Color: core.ColorText})}),
+			core.Text{ContentFunc: func() string { return locales.FilmsNewLibraryNote(cx, desktop.Platform(cx)) }, Style: core.Style{FontSize: 12, Color: core.ColorTextMuted}},
 		}},
 	}}
 	rowStyle := core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(40), Padding: core.Symmetric(6, 12)}
 	rowTitle := func(text func(*core.Scope) string) core.Node {
-		return core.Text{ContentFunc: func() string { return text(cx) }, MaxLines: 1, Style: core.Style{FontSize: 13, FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(colors.Text)}
+		return core.Text{ContentFunc: func() string { return text(cx) }, MaxLines: 1, Style: core.Style{FontSize: 13, FlexShrink: core.NoShrink, Color: core.ColorText}}
 	}
 	name := base.Input{
 		TestID:    "newlib-name",
@@ -95,7 +95,7 @@ func (n newLibraryBody) Render(cx *core.Scope) core.Node {
 	place := core.View{Style: rowStyle, Children: []core.Node{
 		rowTitle(locales.FilmsNewLibraryPlace),
 		core.Text{ContentFunc: live.Func(a, func() string { return DisplayPath(locales.For(cx), a.LibraryPlace()) }), MaxLines: 1, EllipsizeMode: core.EllipsizeHead,
-			Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), TextAlign: core.TextAlignEnd}, StyleFunc: ui.Colored(colors.Muted)},
+			Style: core.Style{FontSize: 13, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), TextAlign: core.TextAlignEnd, Color: core.ColorTextMuted}},
 		textButton(locales.FilmsChange, ui.Button{Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "newlib-place", OnPress: live.Do(a, a.PickLibraryParent)}),
 	}}
 	card := ui.FormSection{Children: []core.Node{
@@ -103,7 +103,7 @@ func (n newLibraryBody) Render(cx *core.Scope) core.Node {
 		place,
 	}}
 	danger := func(text func() string) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Danger)}
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 12, Color: core.ColorDanger}}
 	}
 	// The line under the card: why the name cannot be kept, why the library cannot be made there, or the path it will have, which can be selected and copied.
 	status := core.Show{When: func() bool { return bindErr.Get() != "" }, Then: func(*core.Scope) core.Node { return danger(bindErr.Get) },
@@ -111,7 +111,7 @@ func (n newLibraryBody) Render(cx *core.Scope) core.Node {
 			return core.Show{When: func() bool { return look().err != "" }, Then: func(*core.Scope) core.Node { return danger(func() string { return look().err }) },
 				Else: func(*core.Scope) core.Node {
 					return core.Text{ContentFunc: func() string { return DisplayPath(locales.For(cx), look().path) }, Selectable: core.SelectableOn,
-						Style: core.Style{FontSize: 12, FontFamily: core.FontMonospace}, StyleFunc: ui.Colored(colors.Muted)}
+						Style: core.Style{FontSize: 12, FontFamily: core.FontMonospace, Color: core.ColorTextMuted}}
 				}}
 		}}
 	saveErr := live.Func(a, a.SaveErr)

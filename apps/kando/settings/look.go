@@ -164,7 +164,7 @@ func (p lookPreview) Render(cx *core.Scope) core.Node {
 		}
 		texts := make([]core.Node, len(lines))
 		for i, line := range lines {
-			style := core.Style{FontSize: core.Points(line.face.Size), LineHeightMultiple: 1.3, TextAlign: core.TextAlignCenter, Color: faceColor(line.face.Color), FontFamily: subtitle.FontFamily(line.face.Family)}
+			style := core.Style{FontSize: core.Points(line.face.Size), LineHeightMultiple: 1.3, TextAlign: core.TextAlignCenter, Color: line.face.Ink(), FontFamily: subtitle.FontFamily(line.face.Family)}
 			if line.face.Bold {
 				style.FontWeight = ui.Bold
 			}
@@ -183,14 +183,6 @@ func (p lookPreview) Render(cx *core.Scope) core.Node {
 		Style: core.Style{FlexShrink: core.NoShrink, AspectRatio: 16.0 / 7.0, Margin: core.Edges{Top: 6}, Background: core.RGB(0x2B3A3F), CornerRadius: 12, Overflow: core.Hidden,
 			Shadows: []core.BoxShadow{{Spread: 0.5, Color: core.RGBA(0x000000, 0.1)}}},
 		Children: []core.Node{scene, tag, cue}}
-}
-
-// faceColor is a face's color, "#RRGGBB" as the look keeps it, white when it is not one.
-func faceColor(hex string) core.Color {
-	if c, err := core.ParseColor(hex); err == nil {
-		return c
-	}
-	return core.RGB(0xFFFFFF)
 }
 
 // previewLine is a line of the preview and the face it is drawn in.

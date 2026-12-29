@@ -59,9 +59,8 @@ type emptySource struct{}
 
 // Render implements core.Node.
 func (emptySource) Render(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, Padding: core.Symmetric(80, 28)}, Children: []core.Node{
-		core.Text{ContentFunc: func() string { return locales.FilmsSourceEmpty(cx) }, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return locales.FilmsSourceEmpty(cx) }, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 }
 
@@ -70,9 +69,8 @@ type emptySpoken struct{ code func() string }
 
 // Render implements core.Node.
 func (e emptySpoken) Render(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, Padding: core.Symmetric(80, 28)}, Children: []core.Node{
-		core.Text{ContentFunc: func() string { return locales.FilmsSpokenEmpty(cx, subtitle.SpokenLanguageName(cx, e.code())) }, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return locales.FilmsSpokenEmpty(cx, subtitle.SpokenLanguageName(cx, e.code())) }, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 }
 
@@ -85,7 +83,6 @@ type emptyWatch struct {
 // Render implements core.Node.
 func (e emptyWatch) Render(cx *core.Scope) core.Node {
 	a := e.a
-	colors := ui.ColorsOf(cx)
 	say := func() string {
 		switch e.state() {
 		case sidebar.WatchUnwatched:
@@ -96,7 +93,7 @@ func (e emptyWatch) Render(cx *core.Scope) core.Node {
 		return locales.FilmsWatchEmptyWatched(cx)
 	}
 	return core.View{TestID: "films-watch-empty", Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, Gap: 14, Padding: core.Symmetric(80, 28)}, Children: []core.Node{
-		core.Text{ContentFunc: say, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: say, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})},
 		textButton(locales.FilmsWatchShowAll, ui.Button{Variant: ui.ButtonSecondary, TestID: "films-watch-all", OnPress: live.Do(a, func() { a.SetWatchFilter(sidebar.WatchAll) })}),
 	}}
 }
@@ -110,7 +107,6 @@ type emptyCategory struct {
 // Render implements core.Node.
 func (e emptyCategory) Render(cx *core.Scope) core.Node {
 	a := e.a
-	colors := ui.ColorsOf(cx)
 	say := live.Func(a, func() string {
 		if id := e.id(); id != category.None {
 			return locales.CategoryEmptyPage(cx, a.CategoryName(id))
@@ -118,7 +114,7 @@ func (e emptyCategory) Render(cx *core.Scope) core.Node {
 		return locales.CategoryNoneEmptyPage(cx)
 	})
 	return core.View{TestID: "films-category-empty", Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, Gap: 14, Padding: core.Symmetric(80, 28)}, Children: []core.Node{
-		core.Text{ContentFunc: say, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: say, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})},
 		textButton(locales.CategoryShowAll, ui.Button{Variant: ui.ButtonSecondary, TestID: "films-category-all", OnPress: live.Do(a, func() { a.SetCategoryFilter(category.All) })}),
 	}}
 }
@@ -132,9 +128,8 @@ type noMatch struct {
 // Render implements core.Node.
 func (n noMatch) Render(cx *core.Scope) core.Node {
 	a := n.a
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, Gap: 14, Padding: core.Symmetric(80, 28)}, Children: []core.Node{
-		core.Text{ContentFunc: func() string { return locales.FilmsSearchNoMatch(cx, n.query()) }, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{ContentFunc: func() string { return locales.FilmsSearchNoMatch(cx, n.query()) }, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})},
 		textButton(locales.FilmsSearchClear, ui.Button{Variant: ui.ButtonSecondary, TestID: "films-search-clear", OnPress: live.Do(a, func() { *a.Query() = "" })}),
 	}}
 }
@@ -146,18 +141,17 @@ func startTile(cx *core.Scope) core.Node {
 		Style:     core.Style{Width: core.Pt(88), Height: core.Pt(88), FlexShrink: core.NoShrink, CornerRadius: 24, BorderWidth: 0.5, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		StyleFunc: func() core.Style { return core.Style{Background: k.Tile(), BorderColor: k.Shade(0.06)} },
 		Children: []core.Node{
-			core.Icon{SVG: startGlyph, TestID: "films-start-glyph", Style: core.Style{Width: core.Pt(44), Height: core.Pt(44)}, StyleFunc: ui.Colored(theme.Of(cx).Glyph)},
+			core.Icon{SVG: startGlyph, TestID: "films-start-glyph", Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), Color: theme.ColorGlyph}},
 		}}
 }
 
 // statusPage is an empty page as the prototype draws it: the illustration, the title at 20 points, the description centered in gray, and the actions in a row, in a column 420 wide, 90 points under the message bar.
 func statusPage(cx *core.Scope, art core.Node, title, description func(*core.Scope) string, actions ...core.Node) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{AlignItems: core.AlignCenter, Padding: core.Symmetric(90, 28)}, Children: []core.Node{
 		core.View{Style: core.Style{MaxWidth: core.Pt(420), AlignItems: core.AlignCenter, Gap: 10}, Children: []core.Node{
 			art,
-			heading(2, core.Text{ContentFunc: func() string { return title(cx) }, Style: core.Style{FontSize: 20, FontWeight: ui.Bold, Margin: core.Edges{Top: 6}}, StyleFunc: ui.Colored(colors.Text)}),
-			core.Text{ContentFunc: func() string { return description(cx) }, Style: core.Style{FontSize: 13, LineHeight: 20, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)},
+			heading(2, core.Text{ContentFunc: func() string { return title(cx) }, Style: core.Style{FontSize: 20, FontWeight: ui.Bold, Margin: core.Edges{Top: 6}, Color: core.ColorText}}),
+			core.Text{ContentFunc: func() string { return description(cx) }, Style: core.Style{FontSize: 13, LineHeight: 20, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}},
 			core.View{Style: core.Style{Direction: core.Row, Gap: 10, Wrap: core.Wrap, JustifyContent: core.JustifyCenter, Margin: core.Edges{Top: 8}}, Children: actions},
 		}},
 	}}

@@ -202,7 +202,7 @@ func (s *screen) editLog(cx *ns.Scope) ns.Node {
 					Desktop: ns.DesktopViewProps{WindowDrag: ns.WindowDragOff},
 					OnPress: func(ns.PressEvent) { undo() },
 					Style: ns.Style{Direction: ns.Row, Gap: 6, Height: ns.Pt(26), Padding: ns.Symmetric(0, 12), AlignItems: ns.AlignCenter, CornerRadius: 13, Background: ns.RGBA(0xFFFFFF, 0.12),
-						Hover: &ns.Style{Opacity: ns.Alpha(0.85)}, FocusVisible: ui.FocusRing(cx, -2), Disabled: &ns.Style{Opacity: ns.Alpha(0.4)}},
+						Hover: &ns.Style{Opacity: ns.Alpha(0.85)}, FocusVisible: ui.FocusRing(-2), Disabled: &ns.Style{Opacity: ns.Alpha(0.4)}},
 					Children: []ns.Node{
 						ns.Text{ContentFunc: func() string { return locales.GlossaryUndoLast(cx) }, PointerEvents: ns.PointerEventsNone, MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 16, Color: onGlass}},
 						ns.Text{ContentFunc: func() string { return hotkey.Label(cx, "mod+z") }, Role: ns.RoleNone, PointerEvents: ns.PointerEventsNone, MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 16, Color: onGlass, Opacity: ns.Alpha(0.55)}},
@@ -346,7 +346,7 @@ func pillButton(cx *ns.Scope, p pill) ns.Node {
 		Desktop: ns.DesktopViewProps{WindowDrag: ns.WindowDragOff},
 		OnPress: func(ns.PressEvent) { p.press() },
 		Style: ns.Style{Height: ns.Pt(24), Padding: ns.Symmetric(0, 10), FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, CornerRadius: 12,
-			Hover: &ns.Style{Opacity: ns.Alpha(0.85)}, FocusVisible: ui.FocusRing(cx, -2), Disabled: &ns.Style{Opacity: ns.Alpha(0.4)}},
+			Hover: &ns.Style{Opacity: ns.Alpha(0.85)}, FocusVisible: ui.FocusRing(-2), Disabled: &ns.Style{Opacity: ns.Alpha(0.4)}},
 		StyleFunc: func() ns.Style { return ns.Style{Background: p.color()} },
 		Children: []ns.Node{ns.Text{ContentFunc: p.label, PointerEvents: ns.PointerEventsNone, MaxLines: 1,
 			Style: ns.Style{FontSize: 11, LineHeight: 14, FontWeight: ns.FontWeightSemibold, Color: onGlass}}}}

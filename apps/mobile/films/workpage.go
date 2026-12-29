@@ -13,7 +13,6 @@ import (
 
 // WorkPage is the page of the work of computer desktop whose ID is id, which its row in the list opens: its name, how many of its films the phone lists and how many were watched, the button that goes on with it (catalog.GoOn), and every one of its films the phone lists, in the order it plays, each the row the list shows it by, whatever the list's chip or search, as the page is the work's and not the list's. Once the phone lists none of its films, as its computer was unpaired, it goes back (back).
 func WorkPage(cx *core.Scope, s *session.Session, act Actions, desktop, id string, back func()) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	v := newView(cx, s, act)
 	work := core.NewMemoFunc(cx, func() catalog.Work { w, _ := catalog.WorkOf(v.entries.Get(), desktop, id); return w }, nil)
 	gone := false
@@ -72,11 +71,11 @@ func WorkPage(cx *core.Scope, s *session.Session, act Actions, desktop, id strin
 		core.Scroll{Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 			core.View{StyleFunc: column(cx), Children: []core.Node{
 				core.View{Style: core.Style{Gap: 4}, Children: []core.Node{
-					core.Text{TestID: "work-title", ContentFunc: func() string { return work.Get().Title }, Role: core.RoleHeader, MaxLines: 3, Style: look.Heading, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{TestID: "work-title", ContentFunc: func() string { return work.Get().Title }, Role: core.RoleHeader, MaxLines: 3, Style: look.Heading.Merge(core.Style{Color: core.ColorText})},
 					core.Text{TestID: "work-watched", ContentFunc: func() string {
 						w := work.Get()
 						return locales.FilmsWorkWatched(cx, len(w.Films), len(w.Films)-catalog.Unwatched(w))
-					}, MaxLines: 1, Style: look.Subhead, StyleFunc: ui.Colored(colors.Muted)},
+					}, MaxLines: 1, Style: look.Subhead.Merge(core.Style{Color: core.ColorTextMuted})},
 				}},
 				look.Button{Kind: look.Primary, Text: button, TestID: "work-go-on", OnPress: func() {
 					v.feed(v.keys)

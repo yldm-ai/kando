@@ -20,6 +20,14 @@ type Face struct {
 	Bold   bool
 }
 
+// Ink is the color f is drawn in: Color, or white when that is no color of its own, as settings.json may hold any text, currentColor included, which takes the color of what is around it.
+func (f Face) Ink() core.Color {
+	if c, err := core.ParseColor(f.Color); err == nil && !c.IsDeferred() {
+		return c
+	}
+	return core.RGB(0xFFFFFF)
+}
+
 // Look is how subtitles are drawn. Which lines show and which goes on top are not part of it: they are the app's SubMode and SubOrder.
 type Look struct {
 	// Preset is the style view's preset last picked: "outline", "box" or "large".

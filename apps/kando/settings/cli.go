@@ -66,7 +66,7 @@ func (c cli) Render(cx *core.Scope) core.Node {
 	end := core.Dynamic(func(cx *core.Scope) core.Node {
 		switch state.Get() {
 		case cliInstalled:
-			return form.Status(ui.Fixed(form.OK), colors.Muted, static(locales.SettingsGeneralInstalled(cx)))
+			return form.Status(func() core.Color { return form.OK }, colors.Muted, static(locales.SettingsGeneralInstalled(cx)))
 		case cliInstallable:
 			return form.Button{TestID: "settings-cli-install", OnPress: live.Do(a, func() {
 				if !a.CLI().Installing {
@@ -96,13 +96,13 @@ func (c cli) Render(cx *core.Scope) core.Node {
 		Trailing: []core.Node{cliCopy(cx, a, "settings-cli-copy-config", locales.SettingsGeneralCLICopyConfig(cx), func(st CLI) string { return st.MCPConfig })}}
 	command := core.Show{When: live.Func(a, func() bool { st := a.CLI(); return st.Known && st.ClaudeCommand != "" }), Then: func(*core.Scope) core.Node {
 		return core.Text{ContentFunc: live.Func(a, func() string { return a.CLI().ClaudeCommand }), Selectable: core.SelectableOn,
-			Style: core.Style{FontFamily: "Menlo", FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)}
+			Style: core.Style{FontFamily: "Menlo", FontSize: 11, LineHeight: 16, Color: core.ColorTextMuted}}
 	}}
 	claude := core.View{Role: core.RoleGroup, Label: locales.SettingsGeneralCLIClaudeCode(cx),
 		Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, MinHeight: core.Pt(46), Padding: core.Symmetric(6, 14), Gap: 10, AlignItems: core.AlignCenter},
 		Children: []core.Node{
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{
-				core.Text{Content: locales.SettingsGeneralCLIClaudeCode(cx), Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{Content: locales.SettingsGeneralCLIClaudeCode(cx), Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}},
 				command,
 			}},
 			core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter}, Children: []core.Node{
@@ -111,7 +111,7 @@ func (c cli) Render(cx *core.Scope) core.Node {
 		}}
 	failed := core.Show{When: live.Func(a, func() bool { return a.CLI().Err != "" }), Then: func(cx *core.Scope) core.Node {
 		return core.Text{ContentFunc: live.Func(a, func() string { return locales.SettingsGeneralCLIInstallFailed(cx, a.CLI().Err) }),
-			Style: core.Style{FontSize: 11, Padding: core.Edges{Top: 4, Right: 12, Left: 12}}, StyleFunc: ui.Colored(colors.Danger)}
+			Style: core.Style{FontSize: 11, Padding: core.Edges{Top: 4, Right: 12, Left: 12}, Color: core.ColorDanger}}
 	}}
 	return core.Group([]core.Node{
 		form.Label(locales.SettingsGeneralCLI(cx), 14),

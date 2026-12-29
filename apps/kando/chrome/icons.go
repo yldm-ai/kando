@@ -4,7 +4,7 @@ import "github.com/nsgo-dev/nsgo/core"
 
 func icon(src string) *core.SVG { return core.MustParseSVG([]byte(src)) }
 
-// svg is icon as the accessor NSGo's components take (ui.Icon, ui.IconOf).
+// svg is icon as the accessor NSGo's components take (ui.IconButton.Icon).
 func svg(icon *core.SVG) func() *core.SVG { return func() *core.SVG { return icon } }
 
 // The design's glyphs, in currentColor so the buttons tint them: the search button's magnifier on a 12-point grid, and the header bar's minimize, maximize and close on a 10-point one, stroked as GNOME's; restore is maximize's square with another behind it, as the platforms draw it.

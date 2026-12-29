@@ -37,7 +37,6 @@ type listed struct {
 
 // BrowsePage is the folder dir of the source id, its root for "": its folders, which open their own page, then its videos, each with its size and where its download to the phone stands, which plays at once as it is pressed, streamed from the source until it is downloaded, and whose button downloads it, pauses its download or goes on with it. The folder is read as the page opens and as it is pulled; a folder that cannot be read says why, with Try Again and the way to the source's form, or to the system's settings for a local network the app may not reach.
 func BrowsePage(cx *core.Scope, s *session.Session, id, dir string, act Browse) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	list := core.NewSignalFunc(cx, listed{busy: true}, nil)
 	pulled := core.NewSignal(cx, false)
 	stop := func() {}
@@ -116,7 +115,7 @@ func BrowsePage(cx *core.Scope, s *session.Session, id, dir string, act Browse) 
 					}}
 				}}
 		}}
-	return look.NavPage(cx, base.NavPage{TitleFunc: title, TestID: "browse-page", StyleFunc: ui.Filled(colors.Background), Children: []core.Node{
+	return look.NavPage(cx, base.NavPage{TitleFunc: title, TestID: "browse-page", Style: core.Style{Background: core.ColorBackground}, Children: []core.Node{
 		core.Scroll{TestID: "browse-scroll", Ref: ref, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)},
 			OnRefresh: func() { pulled.Set(true); load() }, Refreshing: pulled.Get,
 			Children: []core.Node{body}},
@@ -125,7 +124,6 @@ func BrowsePage(cx *core.Scope, s *session.Session, id, dir string, act Browse) 
 
 // videoRow is the video at p of the source id, as e lists it, at i in its folder: its name, its size and where its download to the phone stands, with the download's bar while it runs, and the button that downloads it, pauses or goes on with its download, or the mark that it is on the phone. Pressing the row plays it at once, streamed from the source (session.StreamSource), or from the phone once it is downloaded.
 func videoRow(cx *core.Scope, s *session.Session, id, p string, e func() remotefs.Info, i func() int, play func(key string)) core.Node {
-	colors := ui.ColorsOf(cx)
 	key := session.SourceFilmKey(id, p)
 	// A file the paired computer made a film of is on the phone once either copy is, the computer's downloaded from the computer among them (session.Copy), as the Library says.
 	done := func() bool { f, ok := s.Film(s.Copy(key)); return ok && f.HasVideo() }
@@ -148,7 +146,7 @@ func videoRow(cx *core.Scope, s *session.Session, id, p string, e func() remotef
 	trailing := core.Show{When: done,
 		Then: func(cx *core.Scope) core.Node {
 			return core.View{TestID: "browse-downloaded-" + e().Name, Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
-				AccessibilityElementsHidden: func() bool { return true }, Children: []core.Node{ui.Icon(lucide.CircleCheck, 20, colors.Accent)}}
+				AccessibilityElementsHidden: func() bool { return true }, Children: []core.Node{core.Icon{SVG: lucide.CircleCheck(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: core.ColorAccent}}}}
 		},
 		Else: func(cx *core.Scope) core.Node {
 			button := func(icon func() *core.SVG, label func() string) core.Node {

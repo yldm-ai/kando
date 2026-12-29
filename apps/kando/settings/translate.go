@@ -93,7 +93,7 @@ func (p translate) Render(cx *core.Scope) core.Node {
 			a.Save()
 		}),
 		Style: core.Style{Height: core.Pt(106), FontFamily: "monospace"}}
-	state := core.Text{Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted),
+	state := core.Text{Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted},
 		ContentFunc: live.Func(a, func() string {
 			switch {
 			case usingDefault():

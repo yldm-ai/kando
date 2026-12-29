@@ -23,7 +23,7 @@ import (
 	"kando/apps/kando/plugins"
 	"kando/apps/kando/plugins/script/signature"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // testKey is a throwaway index key.
@@ -54,7 +54,7 @@ func testIndex(when time.Time, entries ...Entry) Index {
 
 // signRaw signs body as an index file with key, whatever body holds, as a test needs to sign an index Sign would refuse.
 func signRaw(key ed25519.PrivateKey, body []byte) []byte {
-	f := signedFile{Format: Format, Version: Version, Signer: pkg.KeyID(key.Public().(ed25519.PublicKey)),
+	f := signedFile{Format: Format, Version: Version, Signer: nsgopkg.KeyID(key.Public().(ed25519.PublicKey)),
 		Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(key, framed(body))), Body: base64.StdEncoding.EncodeToString(body)}
 	data, _ := json.Marshal(f)
 	return data
@@ -519,8 +519,8 @@ func TestIndexSignatureIsStable(t *testing.T) {
 	if body, _ := base64.StdEncoding.DecodeString(f.Body); string(body) != wantBody {
 		t.Errorf("body = %s, want %s", body, wantBody)
 	}
-	if f.Signature != wantSignature || f.Signer != pkg.KeyID(public) {
-		t.Errorf("signed by %s as %s, want %s as %s", f.Signer, f.Signature, pkg.KeyID(public), wantSignature)
+	if f.Signature != wantSignature || f.Signer != nsgopkg.KeyID(public) {
+		t.Errorf("signed by %s as %s, want %s as %s", f.Signer, f.Signature, nsgopkg.KeyID(public), wantSignature)
 	}
 
 	live, err := os.ReadFile(filepath.Join("testdata", "live-index.json"))
@@ -536,10 +536,10 @@ func TestIndexSignatureIsStable(t *testing.T) {
 		t.Fatalf("the published index: %d entries, %d dropped, %v", len(idx.Entries), idx.Dropped, err)
 	}
 
-	if _, err := pkg.SignDocument(key, signContext, json.RawMessage(wantBody)); !errors.Is(err, pkg.ErrContext) {
+	if _, err := nsgopkg.SignDocument(key, signContext, json.RawMessage(wantBody)); !errors.Is(err, nsgopkg.ErrContext) {
 		t.Errorf("pkg.SignDocument in %q: %v, want pkg.ErrContext", signContext, err)
 	}
-	doc, err := pkg.SignDocument(key, "app:"+signContext, json.RawMessage(wantBody))
+	doc, err := nsgopkg.SignDocument(key, "app:"+signContext, json.RawMessage(wantBody))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -550,7 +550,7 @@ func TestIndexSignatureIsStable(t *testing.T) {
 		t.Errorf("pkg.SignDocument in %q makes the index's signature; switch the index to it", "app:"+signContext)
 	}
 	var v signedBody
-	if err := (pkg.Signed{Body: f.Body, Signer: f.Signer, Signature: f.Signature}).Open("app:"+signContext, []ed25519.PublicKey{public}, &v); !errors.Is(err, pkg.ErrSignature) {
+	if err := (nsgopkg.Signed{Body: f.Body, Signer: f.Signer, Signature: f.Signature}).Open("app:"+signContext, []ed25519.PublicKey{public}, &v); !errors.Is(err, nsgopkg.ErrSignature) {
 		t.Errorf("pkg.Signed.Open of an index: %v, want pkg.ErrSignature", err)
 	}
 }

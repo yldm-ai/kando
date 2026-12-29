@@ -111,7 +111,7 @@ func Sheet(cx *core.Scope, s *session.Session, text *core.Signal[string], open f
 					pasteButton(cx, paste),
 					core.Show{When: func() bool { return strings.TrimSpace(text.Get()) != "" && !valid() }, Then: func(cx *core.Scope) core.Node {
 						return core.Text{TestID: "add-invalid", ContentFunc: func() string { return locales.AddNotALink(cx) }, LiveRegion: core.LiveRegionPolite, MaxLines: 2,
-							Style: look.Caption.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Danger)}
+							Style: look.Caption.Merge(core.Style{FlexShrink: core.Shrink(1), Color: core.ColorDanger})}
 					}},
 				}},
 			}},
@@ -160,13 +160,13 @@ func Sheet(cx *core.Scope, s *session.Session, text *core.Signal[string], open f
 					return locales.AddNoteOfflineRelay(cx, desktopName())
 				}
 				return locales.AddNoteOffline(cx, desktopName())
-			}, Style: core.Style{FontSize: 12, LineHeight: 17, Padding: core.Edges{Right: 4, Left: 4}}, StyleFunc: ui.Colored(colors.Muted)},
+			}, Style: core.Style{FontSize: 12, LineHeight: 17, Padding: core.Edges{Right: 4, Left: 4}, Color: core.ColorTextMuted}},
 		}}
 }
 
 // label names a part of the form, over it: the design's 13-point muted caption, in line with the text in the cards under it.
 func label(cx *core.Scope, text func() string) core.Node {
-	return core.Text{ContentFunc: text, MaxLines: 1, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+	return core.Text{ContentFunc: text, MaxLines: 1, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})}
 }
 
 // qualityChoice is the picture the computer downloads, as the design's segmented control under Save: its own setting, the best there is, or 720p. The first segment says Default rather than the computer's name, which the note under the form says, as a name does not fit in a third of the sheet's width.
@@ -210,7 +210,7 @@ func pasteButton(cx *core.Scope, paste func()) core.Node {
 			AlignItems: core.AlignCenter, Active: &core.Style{Opacity: core.Alpha(0.7)}},
 		StyleFunc: func() core.Style { return core.Style{Background: colors.Surface(), Color: colors.Accent()} },
 		Children: []core.Node{
-			ui.Icon(lucide.Clipboard, 14, ui.Inherited),
+			core.Icon{SVG: lucide.Clipboard(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}},
 			core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightSemibold}},
 		}}
 }

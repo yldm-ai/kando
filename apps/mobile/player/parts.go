@@ -144,9 +144,19 @@ func pillFace(text func() string, width, height core.Points) core.Node {
 	}}
 }
 
+// sheetMenu is m opening as a sheet from the bottom, on a tablet too.
+func sheetMenu(m ui.Menu) core.Node {
+	return core.Func(func(cx *core.Scope) core.Node {
+		adapt := ui.AdaptOf(cx)
+		adapt.Compact = ui.CompactOn
+		ui.SetAdapt(cx, adapt)
+		return m
+	})
+}
+
 // speedMenu is the speed's pill, which offers the player's speeds.
 func speedMenu(cx *core.Scope, p *play, height core.Points) core.Node {
-	return ui.Menu{TestID: "player-speed", LabelFunc: func() string { return locales.PlayerSpeed(cx) }, Presentation: base.PresentSheet,
+	return sheetMenu(ui.Menu{TestID: "player-speed", LabelFunc: func() string { return locales.PlayerSpeed(cx) },
 		Trigger: ui.Button{Variant: ui.ButtonGhost},
 		Face:    pillFace(func() string { return speedFace(p.speed()) }, 52, height),
 		Children: func() []core.Node {
@@ -155,7 +165,7 @@ func speedMenu(cx *core.Scope, p *play, height core.Points) core.Node {
 				items = append(items, ui.MenuItem{TestID: "player-speed-" + speedText(r), Text: speedText(r), Checked: func() bool { return p.speed() == r }, OnSelect: func() { _ = p.rate.Set(r) }})
 			}
 			return items
-		}()}
+		}()})
 }
 
 // glyphButton is a white glyph of the transport in a round target, as the line before and after; disabled, nil for never, dims it and takes its presses.
@@ -163,7 +173,7 @@ func glyphButton(id string, label func() string, glyph func() *core.SVG, target,
 	return base.Button{TestID: id, LabelFunc: label, Disabled: disabled, OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{Width: core.Pt(target), Height: core.Pt(target), CornerRadius: target / 2, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Active: &core.Style{Opacity: core.Alpha(0.6)}, Disabled: &core.Style{Opacity: core.Alpha(0.35)}},
-		Children: []core.Node{ui.IconOf(glyph, size, func() core.Color { return theme.PlayerInk })}}
+		Children: []core.Node{core.Icon{SVGFunc: glyph, Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), Color: theme.PlayerInk}}}}
 }
 
 // playGlyphOf is the play or hold glyph, as the film plays or holds.
@@ -191,8 +201,8 @@ func transport(cx *core.Scope, p *play) core.Node {
 	playButton := base.Button{TestID: "player-play", LabelFunc: playLabel(cx, p), Disabled: func() bool { return !p.hasVideo() }, OnPress: func(core.PressEvent) { p.toggle() },
 		Style: core.Style{Width: core.Pt(66), Height: core.Pt(66), CornerRadius: 33, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: theme.PlayerInk,
 			Active: &core.Style{Opacity: core.Alpha(0.8)}, Disabled: &core.Style{Opacity: core.Alpha(0.4)}},
-		Children: []core.Node{ui.IconOf(playGlyphOf(p), 30, func() core.Color { return theme.PlayerOnLight })}}
-	mode := ui.Menu{TestID: "player-mode", LabelFunc: func() string { return locales.PlayerSubtitles(cx) }, Presentation: base.PresentSheet,
+		Children: []core.Node{core.Icon{SVGFunc: playGlyphOf(p), Style: core.Style{Width: core.Pt(30), Height: core.Pt(30), Color: theme.PlayerOnLight}}}}
+	mode := sheetMenu(ui.Menu{TestID: "player-mode", LabelFunc: func() string { return locales.PlayerSubtitles(cx) },
 		Trigger: ui.Button{Variant: ui.ButtonGhost},
 		Face:    pillFace(func() string { return modeShort(cx, p.mode.Get()) }, 52, 30),
 		Children: func() []core.Node {
@@ -201,7 +211,7 @@ func transport(cx *core.Scope, p *play) core.Node {
 				items = append(items, ui.MenuItem{TestID: "player-mode-" + m, TextFunc: func() string { return modeName(cx, m) }, Checked: func() bool { return p.mode.Get() == m }, OnSelect: func() { _ = p.mode.Set(m) }})
 			}
 			return items
-		}()}
+		}()})
 	return core.View{TestID: "player-transport", Style: core.Style{Padding: core.Edges{Top: 12, Right: 18, Bottom: 4, Left: 18}, Gap: 6}, Children: []core.Node{
 		// The slider's range follows the video's length, which it tells once it has loaded.
 		core.View{Style: core.Style{Direction: core.Row}, Children: []core.Node{positionSlider(cx, p, false)}},
@@ -303,7 +313,7 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 	colors := ui.ColorsOf(cx)
 	ref := &core.Ref{}
 	dragging := core.NewSignal(cx, false)
-	// The list glides from a line to the next few and jumps straight to one further away, as a seek lands it. An animated scroll across hundreds of rows sweeps past rows not laid out yet, so the list shows blank for seconds before the line, and with the NSGo this module pins it also stops short of the line (nsgo#2719, fixed in nsgo#2725, which still shows the blank sweep on an iPhone).
+	// The list glides from a line to the next few and jumps straight to one further away, as a seek lands it. An animated scroll across hundreds of rows sweeps past rows not laid out yet, so the list shows blank for seconds before the line on an iPhone (nsgo#2719, which stopped short of the line too, is fixed; the sweep is not).
 	shown := -1
 	cx.Effect(func() {
 		// Minimized, the player keeps its list, which the mini player's height leaves no room: on an iPhone the list came back at its first lines and stayed there until another line played. So the list jumps to the line again each time the player opens over the app.
@@ -319,7 +329,7 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 	})
 	empty := core.Show{When: func() bool { _, ok := p.cues.Get(); return ok && len(p.list()) == 0 }, Then: func(cx *core.Scope) core.Node {
 		return core.View{Style: core.Style{Padding: core.All(24), AlignItems: core.AlignCenter}, Children: []core.Node{
-			core.Text{TestID: "player-no-lines", ContentFunc: func() string { return locales.PlayerNoLines(cx) }, Style: look.Body, StyleFunc: ui.Colored(colors.Muted)}}}
+			core.Text{TestID: "player-no-lines", ContentFunc: func() string { return locales.PlayerNoLines(cx) }, Style: look.Body.Merge(core.Style{Color: core.ColorTextMuted})}}}
 	}}
 	first, second := core.Style{FontSize: 15, LineHeight: 21}, core.Style{FontSize: 13, LineHeight: 18}
 	if compact {
@@ -399,7 +409,7 @@ func lines(cx *core.Scope, p *play, compact bool) core.Node {
 					}},
 					core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{body}},
 					core.Show{When: saved, Then: func(cx *core.Scope) core.Node {
-						return core.View{TestID: "player-line-saved", Style: core.Style{Padding: core.Edges{Top: 4}}, Children: []core.Node{ui.IconOf(starFilled, 13, func() core.Color { return originalColor })}}
+						return core.View{TestID: "player-line-saved", Style: core.Style{Padding: core.Edges{Top: 4}}, Children: []core.Node{core.Icon{SVGFunc: starFilled, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: originalColor} }}}}
 					}},
 				}}
 		}}

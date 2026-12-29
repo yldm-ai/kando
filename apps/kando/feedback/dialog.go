@@ -127,7 +127,6 @@ func (c content) Render(cx *core.Scope) core.Node {
 
 // header is the GitHub tile, the title and what will happen.
 func header(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: core.AlignStart}, Children: []core.Node{
 		core.View{Style: core.Style{Width: core.Pt(tileSize), Height: core.Pt(tileSize), FlexShrink: core.NoShrink, CornerRadius: tileRadius, Background: tile,
 			JustifyContent: core.JustifyCenter, AlignItems: core.AlignCenter},
@@ -136,9 +135,9 @@ func header(cx *core.Scope) core.Node {
 			// The title is the dialog's heading of level 1; core.Text carries no level, so a view around it is the heading and the text inside it is read through it.
 			core.View{TestID: "feedback-heading", Role: core.RoleHeader, AccessibilityLevel: headingLevel, LabelFunc: func() string { return locales.FeedbackTitle(cx) }, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.FeedbackTitle(cx) }, Role: core.RoleNone,
-					Style: core.Style{FontSize: 15, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 15, FontWeight: ui.Bold, Color: core.ColorText}},
 			}},
-			core.Text{ContentFunc: func() string { return locales.FeedbackIntro(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: func() string { return locales.FeedbackIntro(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}},
 		}},
 	}}
 }
@@ -170,7 +169,7 @@ func card(cx *core.Scope, rows ...core.Node) core.Node {
 		}
 		children = append(children, row)
 	}
-	return core.View{Style: core.Style{AlignItems: core.AlignStretch, Overflow: core.Hidden}, StyleFunc: func() core.Style { return ui.CardStyle(cx) }, Children: children}
+	return core.View{Style: ui.CardStyle.Merge(core.Style{AlignItems: core.AlignStretch, Overflow: core.Hidden}), Children: children}
 }
 
 // fields are the title and the description, in a card. The dialog opens with the keyboard in the title, or in the description when it opens with a title already, as for a film's subtitles.
@@ -204,9 +203,8 @@ func fields(cx *core.Scope, a App, form *Form) core.Node {
 
 // fieldRow is a row of the fields' card: its label, then its field.
 func fieldRow(cx *core.Scope, label func() string, align core.Align, field core.Node) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, Gap: 12, AlignItems: align, Padding: core.Symmetric(8, 12)}, Children: []core.Node{
-		core.Text{ContentFunc: label, Style: core.Style{FontSize: 13, Width: core.Pt(72), FlexShrink: core.NoShrink, Padding: core.Edges{Top: alignTop(align)}}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{ContentFunc: label, Style: core.Style{FontSize: 13, Width: core.Pt(72), FlexShrink: core.NoShrink, Padding: core.Edges{Top: alignTop(align)}, Color: core.ColorText}},
 		field,
 	}}
 }
@@ -238,13 +236,11 @@ func descriptionHint(cx *core.Scope, k Kind) string {
 
 // section is a label over a group, 11 bold in the secondary color.
 func section(cx *core.Scope, label func() string) core.Node {
-	colors := ui.ColorsOf(cx)
-	return core.Text{ContentFunc: label, Style: core.Style{FontSize: 11, FontWeight: ui.Bold, Padding: core.Symmetric(0, 4)}, StyleFunc: ui.Colored(colors.Muted)}
+	return core.Text{ContentFunc: label, Style: core.Style{FontSize: 11, FontWeight: ui.Bold, Padding: core.Symmetric(0, 4), Color: core.ColorTextMuted}}
 }
 
 // attachment is a row of 附带信息: a check box, the label and what it attaches. A click anywhere on the row toggles it, as a click on a check box's title does. A row that has nothing to attach now is unticked and cannot be ticked.
 func attachment(cx *core.Scope, a App, id string, on *bool, label func() string, at func() Attachment) core.Node {
-	colors := ui.ColorsOf(cx)
 	return ui.Checkbox{
 		TestID:   id,
 		Checked:  live.Func(a, func() bool { return *on && at().Enabled }),
@@ -252,8 +248,8 @@ func attachment(cx *core.Scope, a App, id string, on *bool, label func() string,
 		OnChange: live.On(a, func(checked bool) { *on = checked }),
 		Style:    core.Style{Padding: core.Symmetric(9, 12), AlignItems: core.AlignCenter},
 		Children: []core.Node{core.View{Style: core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
-			core.Text{ContentFunc: label, Style: core.Style{FontSize: 13}, StyleFunc: ui.Colored(colors.Text)},
-			core.Text{ContentFunc: func() string { return at().Detail }, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: label, Style: core.Style{FontSize: 13, Color: core.ColorText}},
+			core.Text{ContentFunc: func() string { return at().Detail }, Style: core.Style{FontSize: 12, Color: core.ColorTextMuted}},
 		}}},
 	}
 }
@@ -269,15 +265,13 @@ func preview(cx *core.Scope, view func() View) core.Node {
 					StyleFunc: func() core.Style { return core.Style{Color: colors.Text().Faded(0.8)} }},
 			}},
 		core.Show{When: func() bool { return view().Issue.Truncated }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{ContentFunc: func() string { return locales.FeedbackTruncated(cx, view().Issue.Cut) }, Style: core.Style{FontSize: 11, Padding: core.Symmetric(0, 4)},
-				StyleFunc: ui.Colored(colors.Warn)}
+			return core.Text{ContentFunc: func() string { return locales.FeedbackTruncated(cx, view().Issue.Cut) }, Style: core.Style{FontSize: 11, Padding: core.Symmetric(0, 4), Color: core.ColorWarning}}
 		}},
 	}
 }
 
 // footer is why the browser did not open, where the issue goes and the dialog's buttons. 在 GitHub 中打开 waits for a title.
 func footer(cx *core.Scope, a App, form *Form, view func() View) core.Node {
-	colors := ui.ColorsOf(cx)
 	ready := live.Func(a, func() bool { return strings.TrimSpace(form.Title) != "" && !view().Sending })
 	copyTitle := func() string {
 		if view().Copied {
@@ -287,11 +281,11 @@ func footer(cx *core.Scope, a App, form *Form, view func() View) core.Node {
 	}
 	return core.View{Style: core.Style{Gap: 8, AlignItems: core.AlignStretch}, Children: []core.Node{
 		core.Show{When: func() bool { return view().Err != "" }, Then: func(*core.Scope) core.Node {
-			return core.Text{ContentFunc: func() string { return view().Err }, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Danger)}
+			return core.Text{ContentFunc: func() string { return view().Err }, Style: core.Style{FontSize: 12, Color: core.ColorDanger}}
 		}},
 		core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{
 			core.Text{Content: strings.TrimPrefix(NewIssue, "https://"), MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-				Style: core.Style{FontFamily: ui.Mono, FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Muted)},
+				Style: core.Style{FontFamily: ui.Mono, FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorTextMuted}},
 			ui.Button{TextFunc: func() string { return locales.FeedbackCancel(cx) }, Variant: ui.ButtonSecondary, TestID: "feedback-cancel", OnPress: live.Do(a, a.CloseFeedback)},
 			ui.Button{TextFunc: copyTitle, LabelFunc: func() string { return locales.FeedbackCopy(cx) }, Variant: ui.ButtonSecondary, TestID: "feedback-copy", OnPress: live.Do(a, func() {
 				cx.SetClipboard(core.Untracked(cx, view).Issue.Full)

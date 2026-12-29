@@ -13,13 +13,13 @@ import (
 
 	"kando/apps/kando/plugins"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // OfficialRoot is the public key of Kando's plugin root, kept offline, which certifies the official release key for ai.yldm.kando.plugin.kando.* (docs/plugin-system.md 6.4, 15).
 const OfficialRoot = "lGuPTFQh1ONLAwOz71PTtGYNDCJvNf3cHQXgg7tvZNk="
 
-// IndexKey is the public key the community plugin index is signed with (plugins/index): a key of its own, separate from OfficialRoot, which stays offline and only certifies release keys and signs revocation lists. Its secret is kept by the owner and given to `kando plugin index` in KANDO_PLUGINS_INDEX_KEY, never in a file or a flag. It is the base64 of an Ed25519 public key, as `go tool nsgo keygen` prints it; empty, Kando reports the index as not configured and never asks for it.
+// IndexKey is the public key the community plugin index is signed with (plugins/index): a key of its own, separate from OfficialRoot, which stays offline and only certifies release keys and signs revocation lists. Its secret is kept by the owner and given to `kando plugin index` in KANDO_PLUGINS_INDEX_KEY, never in a file or a flag. It is the base64 of an Ed25519 public key, as `go tool nsgo-tsx keygen` prints it; empty, Kando reports the index as not configured and never asks for it.
 const IndexKey = "Grk9XL+lf71LM+opo08YYlOWxk0aRWvIw0205NgA9rg="
 
 // AppIDPrefix is what a script plugin's app ID is: AppIDPrefix and its id, so the publisher segment of its id is the one its certificate covers.
@@ -44,7 +44,7 @@ var (
 
 // officialRoot is OfficialRoot decoded.
 var officialRoot = func() ed25519.PublicKey {
-	k, err := pkg.DecodePublicKey(OfficialRoot)
+	k, err := nsgopkg.DecodePublicKey(OfficialRoot)
 	if err != nil {
 		panic(err)
 	}
@@ -59,12 +59,12 @@ type Roots struct {
 // DefaultRoots are the official root and the developer root dev, nil while developer mode is off.
 func DefaultRoots(dev ed25519.PublicKey) Roots { return Roots{Official: officialRoot, Dev: dev} }
 
-// TrustDir is the folder of the plugins folder root where the trust keeps the revocation lists and the builds accepted (pkg.OpenTrust).
+// TrustDir is the folder of the plugins folder root where the trust keeps the revocation lists and the builds accepted (nsgopkg.OpenTrust).
 func TrustDir(root string) string { return filepath.Join(root, "trust") }
 
-// OpenTrust opens the trust kept in the plugins folder root and trusts roots: the official root each time, as pkg.Trust keeps its roots in memory alone, and the developer root when there is one (docs/plugin-system.md 6.4).
-func OpenTrust(root string, roots Roots) (*pkg.Trust, error) {
-	t, err := pkg.OpenTrust(TrustDir(root))
+// OpenTrust opens the trust kept in the plugins folder root and trusts roots: the official root each time, as nsgopkg.Trust keeps its roots in memory alone, and the developer root when there is one (docs/plugin-system.md 6.4).
+func OpenTrust(root string, roots Roots) (*nsgopkg.Trust, error) {
+	t, err := nsgopkg.OpenTrust(TrustDir(root))
 	if err != nil {
 		return nil, err
 	}
@@ -80,13 +80,13 @@ type Verified struct {
 	ID, Hash string
 	// Manifest is the plugin's manifest as its file says it, before Validate cleaned its texts, which is what its code repeats (Probe).
 	Manifest plugins.Manifest
-	Package  *pkg.Package
+	Package  *nsgopkg.Package
 	Source   plugins.Source
 	Signer   string
 }
 
-// Verify verifies the package of the script plugin p, read from its folder (docs/plugin-system.md 4.3, 6.4): it chains to one of roots and trust neither revokes it nor accepted a newer build of it (pkg.Trust.Verify); it is the package p's manifest names by SHA-256; it is the app ai.yldm.kando.plugin.<id> at the manifest's version; its certificate covers the publisher of its id, and only the official root's covers kando.; and what it signed it may reach is exactly what the manifest declares, permissions and HTTP rules, and nothing else; and, when it signed its manifest (pkg.Contents.Extra, SignedManifest), that what it signed is the manifest's (CheckManifest). Call it off the engine's goroutine: it hashes the package.
-func Verify(trust *pkg.Trust, roots Roots, p plugins.Pack) (Verified, error) {
+// Verify verifies the package of the script plugin p, read from its folder (docs/plugin-system.md 4.3, 6.4): it chains to one of roots and trust neither revokes it nor accepted a newer build of it (nsgopkg.Trust.Verify); it is the package p's manifest names by SHA-256; it is the app ai.yldm.kando.plugin.<id> at the manifest's version; its certificate covers the publisher of its id, and only the official root's covers kando.; and what it signed it may reach is exactly what the manifest declares, permissions and HTTP rules, and nothing else; and, when it signed its manifest (nsgopkg.Contents.Extra, SignedManifest), that what it signed is the manifest's (CheckManifest). Call it off the engine's goroutine: it hashes the package.
+func Verify(trust *nsgopkg.Trust, roots Roots, p plugins.Pack) (Verified, error) {
 	if p.Script == nil {
 		return Verified{}, fmt.Errorf("%w: not a script plugin", plugins.ErrBadField)
 	}
@@ -110,7 +110,7 @@ func Verify(trust *pkg.Trust, roots Roots, p plugins.Pack) (Verified, error) {
 	}
 	var official bool
 	switch cert.Signer {
-	case pkg.KeyID(roots.Official):
+	case nsgopkg.KeyID(roots.Official):
 		official = true
 	case keyID(roots.Dev):
 	default:
@@ -127,7 +127,7 @@ func Verify(trust *pkg.Trust, roots Roots, p plugins.Pack) (Verified, error) {
 	if err := checkSigned(signed.Info, raw); err != nil {
 		return Verified{}, err
 	}
-	// A package that signed its manifest (pkg.Contents.Extra) is compared with it here, without running its code; one that did not, as a package nsgo publish signs without -extra, says it from its code instead (script.Probe).
+	// A package that signed its manifest (nsgopkg.Contents.Extra) is compared with it here, without running its code; one that did not, as a package nsgo-tsx publish signs without -extra, says it from its code instead (script.Probe).
 	if signed.Extra != nil {
 		if err := CheckManifest(signed.Extra, raw); err != nil {
 			return Verified{}, err
@@ -165,7 +165,7 @@ func keyID(k ed25519.PublicKey) string {
 	if k == nil {
 		return ""
 	}
-	return pkg.KeyID(k)
+	return nsgopkg.KeyID(k)
 }
 
 // readPackage reads the package at path, at most plugins.PackageMax bytes.
@@ -183,14 +183,14 @@ func readPackage(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// verifyError is the error of this package's err of pkg.Trust.Verify stands for, wrapping it.
+// verifyError is the error of this package's err of nsgopkg.Trust.Verify stands for, wrapping it.
 func verifyError(err error) error {
 	switch {
-	case errors.Is(err, pkg.ErrRevoked):
+	case errors.Is(err, nsgopkg.ErrRevoked):
 		return fmt.Errorf("%w: %w", ErrRevoked, err)
-	case errors.Is(err, pkg.ErrRollback):
+	case errors.Is(err, nsgopkg.ErrRollback):
 		return fmt.Errorf("%w: %w", ErrRollback, err)
-	case errors.Is(err, pkg.ErrRuntime):
+	case errors.Is(err, nsgopkg.ErrRuntime):
 		return fmt.Errorf("%w: %w", ErrRuntime, err)
 	}
 	return fmt.Errorf("%w: %w", ErrUntrusted, err)
@@ -228,7 +228,7 @@ func Publisher(id string) string {
 }
 
 // checkSigned checks that the capabilities the package signed are those the manifest m declares: its permissions, those it needs and those it can do without, as a set, and its HTTP rules, and nothing else, not even one this runtime does not know (Info.Ignored).
-func checkSigned(info pkg.Info, m plugins.Manifest) error {
+func checkSigned(info nsgopkg.Info, m plugins.Manifest) error {
 	if len(info.Ignored) > 0 {
 		return fmt.Errorf("%w: it signed %s", plugins.ErrBadCapabilities, strings.Join(info.Ignored, ", "))
 	}

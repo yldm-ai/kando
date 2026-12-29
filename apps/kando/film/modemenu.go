@@ -62,7 +62,7 @@ func (s *screen) transportMenu(cx *core.Scope, id string, open *bool, label func
 		},
 		Placement: core.PlaceTop, Align: core.AlignEnd, Offset: 14,
 		Style: core.Style{Direction: core.Row, Height: core.Pt(30), Padding: core.Symmetric(0, 8), CornerRadius: 15, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink,
-			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Expanded: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, Expanded: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() core.Style {
 			if width > 0 {
 				return core.Style{Width: core.Pt(width)}
@@ -85,7 +85,7 @@ func menuRow(cx *core.Scope, id string, role core.Role, label func() string, che
 	return base.Button{TestID: id, Role: role, LabelFunc: label, Selected: checked,
 		OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{Direction: core.Row, CornerRadius: 8, Gap: 8, AlignItems: core.AlignStart, Padding: core.Symmetric(6, 10),
-			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.1)}, FocusVisible: ui.FocusRing(cx, -2)}.Merge(style),
+			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.1)}, FocusVisible: ui.FocusRing(-2)}.Merge(style),
 		Children: children}
 }
 

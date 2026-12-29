@@ -14,11 +14,10 @@ import (
 
 // pairingStep pairs the phone with a computer through flow, whose button is at the page's foot, or lets the user go on without one; paired is the computer once it is. Paired, the steps stay over a green card that names the computer and, once it has listed its library, how many films it holds.
 func pairingStep(cx *core.Scope, s *session.Session, flow pair.Flow, paired *core.Signal[store.Desktop]) core.Node {
-	colors := ui.ColorsOf(cx)
 	isPaired := func() bool { return paired.Get().ID != "" }
 	note := core.View{TestID: "onboarding-desktop-app", Role: core.RoleLink, LabelFunc: func() string { return locales.OnboardingNoDesktop(cx) },
 		OnPress: func(core.PressEvent) { cx.OpenURL(DownloadURL, nil) }, Style: core.Style{Padding: core.Edges{Right: 4, Left: 4}, Active: &core.Style{Opacity: core.Alpha(0.6)}},
-		Children: []core.Node{core.Text{ContentFunc: func() string { return locales.OnboardingNoDesktop(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)}}}
+		Children: []core.Node{core.Text{ContentFunc: func() string { return locales.OnboardingNoDesktop(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}}}}
 	return core.View{TestID: "onboarding-pairing", Style: core.Style{Gap: 10}, Children: []core.Node{
 		heading(cx, false, func() string { return locales.OnboardingPairTitle(cx) }, func() string { return locales.OnboardingPairBody(cx) }),
 		core.Show{When: isPaired,
@@ -35,7 +34,6 @@ func pairingStep(cx *core.Scope, s *session.Session, flow pair.Flow, paired *cor
 
 // pairedCard is the green card that says which computer the phone paired with and, once that computer has listed its library, how many films it holds.
 func pairedCard(cx *core.Scope, s *session.Session, paired *core.Signal[store.Desktop]) core.Node {
-	colors := ui.ColorsOf(cx)
 	films := func() int {
 		sh := s.Shelf(paired.Get().ID)
 		if !sh.Listed {
@@ -52,13 +50,13 @@ func pairedCard(cx *core.Scope, s *session.Session, paired *core.Signal[store.De
 		Children: []core.Node{
 			// The design's check is white on a filled green circle.
 			core.View{Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: theme.StatusOK},
-				Children: []core.Node{ui.Icon(lucide.Check, 14, func() core.Color { return theme.OnPicture })}},
+				Children: []core.Node{core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: theme.OnPicture}}}},
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 				core.Text{TestID: "onboarding-paired", ContentFunc: func() string { return locales.OnboardingPaired(cx, paired.Get().Name) }, Role: core.RoleHeader, LiveRegion: core.LiveRegionPolite,
-					Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.ColorText}},
 				core.Show{When: func() bool { return films() >= 0 }, Then: func(cx *core.Scope) core.Node {
 					return core.Text{TestID: "onboarding-paired-films", ContentFunc: func() string { return locales.OnboardingPairedFilms(cx, films()) },
-						Style: core.Style{FontSize: 12, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)}
+						Style: core.Style{FontSize: 12, LineHeight: 16, Color: core.ColorTextMuted}}
 				}},
 			}},
 		}}

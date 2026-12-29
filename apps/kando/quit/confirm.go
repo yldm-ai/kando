@@ -19,7 +19,6 @@ type Confirm struct {
 
 // Render implements core.Node.
 func (c Confirm) Render(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	// Film may follow the app's whole revision (live.Func), which changes on every keystroke and progress report; the memo lets the message be written again only when the film's name itself changes.
 	film := core.NewMemo(cx, c.Film)
 	cancel := func() {
@@ -44,7 +43,7 @@ func (c Confirm) Render(cx *core.Scope) core.Node {
 			},
 			Footer: []core.Node{
 				ui.Button{TextFunc: func() string { return locales.QueueQuitWhileRunningCancel(cx) }, Variant: ui.ButtonSecondary, TestID: "quit-cancel", OnPress: cancel},
-				ui.Button{TextFunc: func() string { return locales.QueueQuitWhileRunningQuit(cx) }, Color: colors.Danger, TestID: "quit-quit", OnPress: c.OnQuit},
+				ui.Button{TextFunc: func() string { return locales.QueueQuitWhileRunningQuit(cx) }, Variant: ui.ButtonDanger, TestID: "quit-quit", OnPress: c.OnQuit},
 			},
 		}
 	}}

@@ -64,7 +64,7 @@ func (s *screen) taskTab(cx *ns.Scope) ns.Node {
 		ns.View{Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 8}, Children: []ns.Node{
 			base.Button{TestID: "film-task-back", LabelFunc: func() string { return locales.ExplainBack(cx) }, OnPress: live.On(a, func(ns.PressEvent) { a.CloseTask() }),
 				Style: ns.Style{Direction: ns.Row, Gap: 4, Height: ns.Pt(24), Padding: ns.Symmetric(0, 8), AlignItems: ns.AlignCenter, CornerRadius: 8,
-					Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
+					Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(-2)},
 				Children: []ns.Node{ns.Text{ContentFunc: func() string { return "‹ " + locales.FilmSubtitles(cx) }, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 12, LineHeight: 16, Color: onGlass}}}},
 			ns.View{Style: ns.Style{FlexGrow: 1}},
 			ns.Text{TestID: "film-task-title", ContentFunc: func() string { return text(r().Title)() }, MaxLines: 1, EllipsizeMode: ns.EllipsizeTail,

@@ -19,7 +19,6 @@ import (
 
 // OfflinePage is Settings › Offline Films: how much space the films saved on this device take, their share of the device on a bar and about how much of it is free, once the system said (session.ReadSpace, which the app asks for as it opens the page), and the films in two groups, the downloads not finished, each with how far it got, over the films saved whole, each group largest first (offlineGroups), each film with its poster, its size and Delete, which asks first.
 func OfflinePage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	ref := &core.Ref{}
 	unfinished := func() []store.Film { u, _ := offlineGroups(s); return u }
 	saved := func() []store.Film { _, w := offlineGroups(s); return w }
@@ -38,9 +37,9 @@ func OfflinePage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 					StyleFunc: func() core.Style { return look.Card(cx) },
 					Children: []core.Node{
 						core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12}, Children: []core.Node{
-							core.Text{ContentFunc: func() string { return locales.SettingsOfflineUse(cx) }, MaxLines: 2, Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Text)},
+							core.Text{ContentFunc: func() string { return locales.SettingsOfflineUse(cx) }, MaxLines: 2, Style: look.Subhead.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText})},
 							core.Text{TestID: "offline-used-size", ContentFunc: func() string { return look.Size(s.Used()) }, MaxLines: 1,
-								Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightBold, FlexShrink: core.NoShrink}), StyleFunc: ui.Colored(colors.Text)},
+								Style: look.Subhead.Merge(core.Style{FontWeight: core.FontWeightBold, FlexShrink: core.NoShrink, Color: core.ColorText})},
 						}},
 						core.Show{When: func() bool { _, ok := s.Space(); return ok }, Then: func(cx *core.Scope) core.Node { return offlineSpace(cx, s) }},
 					}},
@@ -175,7 +174,7 @@ func offlineSpace(cx *core.Scope, s *session.Session) core.Node {
 		core.Text{TestID: "offline-space-free", ContentFunc: func() string {
 			room, _ := s.Space()
 			return locales.SettingsOfflineFree(cx, roughSize(room.Available))
-		}, MaxLines: 1, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
+		}, MaxLines: 1, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted})},
 	}}
 }
 

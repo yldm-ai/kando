@@ -45,7 +45,6 @@ func glyph(g string) func() string { return func() string { return g } }
 
 // Page is the tab's root page: the app's card, then the subtitles, the app's look, the computer that processes the links, this device's own settings, the sync conflicts while there are some, and what the app is, with its version, over its license.
 func Page(cx *core.Scope, s *session.Session, act Actions) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	title := func() string { return locales.SettingsTitle(cx) }
 	ref := &core.Ref{}
 	version := core.App().Version
@@ -121,7 +120,7 @@ func Page(cx *core.Scope, s *session.Session, act Actions) base.NavPage {
 				// The footer says the license, the version being the About group's row; it sits clear of the column's end, about 35 points over the tab bar at the end of the scroll, as the design leaves it.
 				core.View{Style: core.Style{Padding: core.Edges{Right: 16, Bottom: 11, Left: 16}}, Children: []core.Node{
 					core.Text{TestID: "settings-footer", ContentFunc: func() string { return locales.SettingsLicense(cx) },
-						Style: look.Footnote.Merge(core.Style{LineHeight: 17, TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)},
+						Style: look.Footnote.Merge(core.Style{LineHeight: 17, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})},
 				}},
 			}},
 		}},
@@ -130,7 +129,6 @@ func Page(cx *core.Scope, s *session.Session, act Actions) base.NavPage {
 
 // profile is the card at the top of Settings: the app's icon and name, the computer that processes its links and the language its subtitles are translated into.
 func profile(cx *core.Scope, s *session.Session) core.Node {
-	colors := ui.ColorsOf(cx)
 	detail := func() string {
 		target := langs.TargetName(s.Target())
 		if d, ok := s.Desktop(s.SendTo()); ok {
@@ -145,8 +143,8 @@ func profile(cx *core.Scope, s *session.Session) core.Node {
 				Style: core.Style{Width: core.Pt(54), Height: core.Pt(54), CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink}},
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 				core.Text{ContentFunc: func() string { return locales.AppName(cx) }, Role: core.RoleHeader, MaxLines: 1,
-					Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
-				core.Text{TestID: "settings-profile-detail", ContentFunc: detail, MaxLines: 3, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
+					Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: look.Heavy, Color: core.ColorText}},
+				core.Text{TestID: "settings-profile-detail", ContentFunc: detail, MaxLines: 3, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted})},
 			}},
 		}}
 }
@@ -198,7 +196,6 @@ func languageName(cx *core.Scope, lang string) string {
 
 // LanguagePage is the page that picks the interface's language among the catalogs', or the system's; the app shows it at once.
 func LanguagePage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	ref := &core.Ref{}
 	choices := append([]string{""}, locales.Interface...)
 	var rows []core.Node
@@ -211,7 +208,7 @@ func LanguagePage(cx *core.Scope, s *session.Session, back func()) base.NavPage 
 			Title:   func() string { return languageName(cx, tag) },
 			Checked: func() bool { return s.Prefs().Language == tag },
 			Trailing: core.Show{When: func() bool { return s.Prefs().Language == tag }, Then: func(*core.Scope) core.Node {
-				return ui.Icon(lucide.Check, 20, colors.Accent)
+				return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: core.ColorAccent}}
 			}},
 			OnPress: func() { s.SetLanguage(tag) }})
 	}
@@ -319,7 +316,6 @@ func confirmUnpair(cx *core.Scope, s *session.Session, id, name string, unpaired
 
 // TargetPage is the page that picks the language subtitles are translated into.
 func TargetPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
-	colors := ui.ColorsOf(cx)
 	ref := &core.Ref{}
 	var rows []core.Node
 	for i, l := range langs.Targets {
@@ -327,7 +323,7 @@ func TargetPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 			Title:   func() string { return l.Name },
 			Checked: func() bool { return s.Target() == l.Code },
 			Trailing: core.Show{When: func() bool { return s.Target() == l.Code }, Then: func(*core.Scope) core.Node {
-				return ui.Icon(lucide.Check, 20, colors.Accent)
+				return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: core.ColorAccent}}
 			}},
 			OnPress: func() { s.SetTarget(l.Code) }})
 	}
@@ -336,7 +332,7 @@ func TargetPage(cx *core.Scope, s *session.Session, back func()) base.NavPage {
 			core.View{StyleFunc: look.Column(cx), Children: []core.Node{
 				core.View{Style: core.Style{Gap: 8}, Children: []core.Node{
 					// The note goes over the list, which runs past the screen's foot.
-					core.Text{TestID: "settings-target-note", ContentFunc: func() string { return locales.SettingsTargetNote(cx) }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Right: 16, Left: 16}}), StyleFunc: ui.Colored(colors.Muted)},
+					core.Text{TestID: "settings-target-note", ContentFunc: func() string { return locales.SettingsTargetNote(cx) }, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Right: 16, Left: 16}, Color: core.ColorTextMuted})},
 					core.View{Role: core.RoleRadioGroup, LabelFunc: func() string { return locales.SettingsTarget(cx) }, Children: []core.Node{look.Group{Children: rows}}},
 				}},
 			}},
@@ -412,7 +408,7 @@ func Computers(cx *core.Scope, s *session.Session, open func()) core.Node {
 			look.Laptop(40),
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 1}, Children: []core.Node{
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
-					core.Text{ContentFunc: names, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{ContentFunc: names, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold, FlexShrink: core.Shrink(1), Color: core.ColorText}},
 					core.Show{When: func() bool { return len(s.Desktops()) > 0 }, Then: func(cx *core.Scope) core.Node {
 						return core.View{TestID: "sidebar-computers-dot", Style: core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 3.5, FlexShrink: core.NoShrink},
 							StyleFunc: func() core.Style {
@@ -424,7 +420,7 @@ func Computers(cx *core.Scope, s *session.Session, open func()) core.Node {
 					}},
 				}},
 				core.Show{When: func() bool { return status() != "" }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{TestID: "sidebar-computers-status", ContentFunc: status, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{TestID: "sidebar-computers-status", ContentFunc: status, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})}
 				}},
 			}},
 		}}

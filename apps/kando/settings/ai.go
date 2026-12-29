@@ -35,7 +35,7 @@ func aiService(cx *core.Scope, a App) core.Node {
 	mark := core.Dynamic(func(cx *core.Scope) core.Node {
 		if logo := providerMark(provider.Get()); logo != nil {
 			// A mono mark is drawn in currentColor, which is black where nothing above it sets a color, so the mark takes the text's; a color mark ignores it.
-			return core.SVGView{SVG: logo, TestID: "settings-llm-logo", Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}
+			return core.SVGView{SVG: logo, TestID: "settings-llm-logo", Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), FlexShrink: core.NoShrink, Color: core.ColorText}}
 		}
 		return core.Group(nil)
 	})

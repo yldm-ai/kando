@@ -108,7 +108,8 @@ const testDeviceName = "Test Mac"
 
 // testEnvironment is the environment the tests' app starts in: a desktop of testOS named testDeviceName, in testlocale's language, with the Mac's keyboard on a Mac.
 func testEnvironment() ns.Environment {
-	return testlocale.Environment(ns.Environment{OS: testOS, Idiom: ns.IdiomDesktop, AppleKeyboard: testOS == ns.OSMacOS, PixelRatio: 2, DeviceName: testDeviceName})
+	return testlocale.Environment(ns.Environment{OS: testOS, Idiom: ns.IdiomDesktop, AppleKeyboard: testOS == ns.OSMacOS, PixelRatio: 2, DeviceName: testDeviceName,
+		HasWebView: true, WebViewCapabilities: ns.WebViewCapabilities{IsolatedDataStore: true, FilterNavigation: true, RestrictSubresources: true, HandleSchemes: true, Proxy: true}})
 }
 
 // fakePipeline finishes every stage at once unless block is set, in which case Download waits for cancellation. A link downloads into the test's folder as talk.mp4 (testFolder), a film whose one line, "hello", is said in its first second (hearsHello).

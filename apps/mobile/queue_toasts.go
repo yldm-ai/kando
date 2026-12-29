@@ -95,7 +95,7 @@ func queueToasts(cx *core.Scope, s *session.Session, toaster *ui.Toaster, openFi
 
 // brief is t as the design's toast of something done: a dark pill with a green check before its white line, with no close button, gone after 2.6 seconds.
 func brief(cx *core.Scope, t ui.ToastContent) ui.ToastContent {
-	t.Leading = ui.Icon(lucide.CircleCheck, 16, func() core.Color { return theme.StatusOK })
+	t.Leading = core.Icon{SVG: lucide.CircleCheck(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: theme.StatusOK}}
 	t.NoClose = true
 	t.Duration = 2600 * time.Millisecond
 	pill := theme.Of(cx).Pill

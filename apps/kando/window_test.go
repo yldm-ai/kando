@@ -398,7 +398,7 @@ func TestWindowTextIsInThePlatformsFont(t *testing.T) {
 		}
 		a.BeginNew()
 		refresh(tt, a)
-		if got := tt.Find("id:newlib-create >> text").TextStyle.Font.Family; got != want {
+		if got := tt.Find("id:newlib-create >> text:" + testlocale.Messages().FilmsCreate()).TextStyle.Font.Family; got != want {
 			t.Errorf("%v: the new-library dialog's text in %q, want %q", os, got, want)
 		}
 		// The font follows the interface's language through the root's binding: the sidebar is not built again, and its text takes the CJK family of Japanese.

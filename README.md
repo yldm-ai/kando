@@ -66,17 +66,17 @@ curl -fsSL https://github.com/yldm-tech/Kando/releases/latest/download/install.s
 
 On Windows, `irm https://github.com/yldm-tech/Kando/releases/latest/download/install.ps1 | iex` in PowerShell runs the installer silently. Running a script again installs the latest version over the one installed.
 
-The other files of a release are not for installing: `checksums.txt` lists the SHA-256 of every file, the `.sha256` beside each file is what the install scripts check it against, and the `appcast-*.xml` feeds are what installed copies of Kando update from (see [Updates](#updates)).
+The other files of a release are not for installing: `checksums.txt` lists the SHA-256 of every file, the `.sha256` beside each file is what the install scripts check it against, and `nsgo-update.yaml`, or the `appcast-*.xml` feeds for versions up to 1.13.1, is what installed copies of Kando update from (see [Updates](#updates)).
 
 The macOS disk images of releases newer than 0.5.1 are signed with YLDM's Developer ID and notarized by Apple, so macOS opens Kando without a warning.
 
 ### Updates
 
-Kando updates itself from the signed releases on GitHub. On macOS and Windows the updater bundled with Kando, Sparkle on macOS and WinSparkle on Windows, checks in the background about once a day; when a new version is out, its window shows the new version's release notes, the version's section of [CHANGELOG.md](apps/kando/CHANGELOG.md), and offers Install Update, Remind Me Later and Skip This Version, and Install Update downloads the new version, checks its signature, installs it and relaunches Kando. On macOS the window also has Sparkle's "Automatically download and install updates in the future" checkbox.
+Kando updates itself from the signed releases on GitHub. It checks when it opens and when you come back to it, at most once a day. When a new version is out it asks, showing the release notes, the new version's section of [CHANGELOG.md](apps/kando/CHANGELOG.md): Update downloads the new version, checks it against the release's signed list of files, installs it and restarts Kando, and Later leaves it for another day.
 
 To check now, choose Kando › Check for Updates… in the menu bar on macOS, or Check for Updates… in the command palette (Ctrl+K) on Linux and Windows, which have no menu bar; Settings › General also has a Check for Updates… button next to Version.
 
-On Linux, Kando checks the same feed when it opens and when you come back to it, at most once a day. When a new version is out it asks; if Kando was installed from the `.deb`, Update downloads the new package, checks its signature and installs it with `dpkg` once you enter your password. The Arch package and the AppImage are not updated in place: Update opens the release's page, so install the new version the way you installed the first, or run the install script again.
+On Linux, Update installs a `.deb` with `dpkg` and the Arch package with `pacman`, once you enter your password, and an AppImage replaces itself. A copy that cannot be updated in place opens the release's page instead: install the new version the way you installed the first, or run the install script again.
 
 ### Build from source
 

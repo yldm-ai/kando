@@ -157,8 +157,7 @@ func jobsRing(cx *core.Scope, w func() work, size core.Points) core.Node {
 	return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink},
 		Children: []core.Node{
 			core.Canvas{Draw: draw, Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}},
-			core.View{Style: core.Style{Width: core.Pt(disc), Height: core.Pt(disc), CornerRadius: disc / 2, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
-				StyleFunc: ui.Filled(colors.Surface),
+			core.View{Style: core.Style{Width: core.Pt(disc), Height: core.Pt(disc), CornerRadius: disc / 2, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: core.ColorSurface},
 				Children: []core.Node{core.Icon{SVG: arrowIcon, StyleFunc: func() core.Style {
 					return core.Style{Width: core.Pt(disc * 10 / 22), Height: core.Pt(disc * 10 / 22), Color: colors.Accent()}
 				}}}},
@@ -170,7 +169,6 @@ var arrowIcon = core.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg
 
 // jobsCard is the card under the search while the computers have jobs under way: the ring of how far they have gone, which computer processes how many videos, the job running now and its step, and how many need the user. Pressed, it opens Jobs.
 func (v *view) jobsCard(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	w := core.NewMemoFunc(cx, v.work, nil)
 	title := func() string { return jobsTitle(cx, w.Get()) }
 	line := func() string { return jobsLine(cx, w.Get()) }
@@ -196,9 +194,9 @@ func (v *view) jobsCard(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			jobsRing(cx, w.Get, 30),
 			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
-				core.Text{TestID: "films-jobs-card-title", ContentFunc: title, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{TestID: "films-jobs-card-title", ContentFunc: title, MaxLines: 2, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold, Color: core.ColorText}},
 				core.Show{When: func() bool { return line() != "" }, Then: func(cx *core.Scope) core.Node {
-					return core.Text{TestID: "films-jobs-card-line", ContentFunc: line, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{TestID: "films-jobs-card-line", ContentFunc: line, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})}
 				}},
 			}},
 			core.Show{When: needs, Then: func(cx *core.Scope) core.Node {
@@ -213,7 +211,6 @@ func (v *view) jobsCard(cx *core.Scope) core.Node {
 
 // jobsTile is a tablet's fourth stat tile, the jobs card's place there: the ring, how many are processing with how many need the user, and on which computer.
 func (v *view) jobsTile(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	w := core.NewMemoFunc(cx, v.work, nil)
 	title := func() string {
 		got := w.Get()
@@ -247,8 +244,8 @@ func (v *view) jobsTile(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			jobsRing(cx, w.Get, 34),
 			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
-				core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
-				core.Text{ContentFunc: where, MaxLines: 2, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 18, FontWeight: core.FontWeightBold, Color: core.ColorText}},
+				core.Text{ContentFunc: where, MaxLines: 2, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 			}},
 		}}
 }

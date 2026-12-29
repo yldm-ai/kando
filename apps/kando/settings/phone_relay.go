@@ -83,7 +83,7 @@ func relayCard(cx *core.Scope, a App) core.Node {
 				return s
 			}
 			return locales.SettingsPhoneRelayNoStore(cx)
-		}), MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(220), FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)},
+		}), MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(220), FlexShrink: core.Shrink(1), Color: core.ColorTextMuted}},
 		form.Button{Text: locales.SettingsPhoneRelaySetUp(cx), TestID: "settings-phone-relay-set-up", OnPress: live.Do(a, func() { a.SetSettingsSection(SectionAccount) })},
 	}}
 	state := core.NewMemo(cx, live.Func(a, func() relayState { return relay().state() }))
@@ -176,9 +176,8 @@ func storageSection(cx *core.Scope, a App) core.Node {
 		return r.state() == relayWorking || r.state() == relayChecking || r.state() == relayFailed || r.state() == relayHostedFull
 	})
 	return core.Show{When: shown, Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		where := core.Text{TestID: "settings-phone-storage-where", ContentFunc: live.Func(a, func() string { return a.PhoneSync().Relay.Store }), MaxLines: 1,
-			Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)}
+			Style: core.Style{FontSize: 11, LineHeight: 16, Color: core.ColorTextMuted}}
 		return core.Group{form.Label(locales.SettingsPhoneStorage(cx), 14, where), storageCard(cx, a)}
 	}}
 }

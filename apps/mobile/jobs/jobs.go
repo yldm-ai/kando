@@ -72,13 +72,12 @@ func section(cx *core.Scope, s *session.Session, desktop string, act Actions) co
 		}
 		return out
 	}
-	colors := ui.ColorsOf(cx)
 	online := func() bool { return reached(queue()) }
 	return core.View{TestID: "jobs-desktop-" + desktop, Style: core.Style{Gap: 12}, Children: []core.Node{
 		computerCard(cx, s, desktop),
 		// A computer that made the phone read-only keeps showing its jobs, without the buttons that would change them, and says why.
 		core.Show{When: func() bool { return online() && queue().ReadOnly }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "jobs-read-only-" + desktop, ContentFunc: func() string { return locales.JobsReadOnly(cx, name(s, desktop)) }, Style: look.Caption.Merge(core.Style{Padding: core.Symmetric(0, 4)}), StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{TestID: "jobs-read-only-" + desktop, ContentFunc: func() string { return locales.JobsReadOnly(cx, name(s, desktop)) }, Style: look.Caption.Merge(core.Style{Padding: core.Symmetric(0, 4), Color: core.ColorTextMuted})}
 		}},
 		core.Show{When: func() bool { return online() && !queue().ReadOnly && len(queue().Jobs) == 0 && len(links()) == 0 }, Then: func(cx *core.Scope) core.Node {
 			return empty(cx, desktop)
@@ -94,10 +93,9 @@ func section(cx *core.Scope, s *session.Session, desktop string, act Actions) co
 
 // empty is what a computer with no jobs and no links waiting for it shows under its card: the design's tray, 64 points under the card, over a line saying how to add one.
 func empty(cx *core.Scope, desktop string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{AlignItems: core.AlignCenter, Gap: 12, Padding: core.Edges{Top: 53, Right: 8, Left: 8}}, Children: []core.Node{
-		ui.Icon(lucide.ArrowDownToLine, 44, colors.Faint),
-		core.Text{TestID: "jobs-empty-" + desktop, ContentFunc: func() string { return locales.JobsEmpty(cx) }, Style: core.Style{FontSize: 14, LineHeight: 18, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Icon{SVG: lucide.ArrowDownToLine(), Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), Color: ui.ColorFaint}},
+		core.Text{TestID: "jobs-empty-" + desktop, ContentFunc: func() string { return locales.JobsEmpty(cx) }, Style: core.Style{FontSize: 14, LineHeight: 18, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}},
 	}}
 }
 
@@ -117,8 +115,8 @@ func computerCard(cx *core.Scope, s *session.Session, desktop string) core.Node 
 		Children: []core.Node{
 			look.Laptop(44),
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Gap: 1}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return name(s, desktop) }, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
-				core.Text{TestID: "jobs-summary-" + desktop, ContentFunc: func() string { return summary(cx, s, desktop) }, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{ContentFunc: func() string { return name(s, desktop) }, Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.ColorText}},
+				core.Text{TestID: "jobs-summary-" + desktop, ContentFunc: func() string { return summary(cx, s, desktop) }, LiveRegion: core.LiveRegionPolite, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}},
 			}},
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 5}, Children: []core.Node{
 				core.View{Style: core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 3.5},
@@ -271,7 +269,7 @@ func header(cx *core.Scope, picture core.Node, title, meta core.Node, buttons ..
 
 // titleText is a card's title, one bold line.
 func titleText(cx *core.Scope, testID string, text func() string) core.Node {
-	return core.Text{TestID: testID, ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}
+	return core.Text{TestID: testID, ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.ColorText}}
 }
 
 // linkCard is a link sent from this phone that its computer has not taken yet: waiting for it, or refused and why, with the way to send it again or drop it.
@@ -356,7 +354,6 @@ func unfinished(state string) bool {
 
 // jobCard is a job: its poster once it made a film, with how far it is over it, its title and where it is from, the buttons that pause, resume, cancel or open it, its steps while it runs or waits, and what can be done about it once it failed or was canceled.
 func jobCard(cx *core.Scope, s *session.Session, desktop string, j func() sync.Job, act Actions) core.Node {
-	colors := ui.ColorsOf(cx)
 	id := j().ID
 	q := func() session.Queue { return s.Queue(desktop) }
 	reached := func() bool { return q().Reach == session.Online }
@@ -428,7 +425,7 @@ func jobCard(cx *core.Scope, s *session.Session, desktop string, j func() sync.J
 	return card(cx, "jobs-job-"+id, func() bool { return state() == sync.JobFailed },
 		header(cx, thumb(cx, "jobs-thumb-"+id, picture, over),
 			titleText(cx, "jobs-title-"+id, func() string { return title(j()) }),
-			core.Text{TestID: "jobs-status-" + id, ContentFunc: func() string { return meta(cx, s, desktop, j()) }, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{TestID: "jobs-status-" + id, ContentFunc: func() string { return meta(cx, s, desktop, j()) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 			buttons...),
 		core.Show{When: stopped, Then: func(cx *core.Scope) core.Node { return remedy(cx, s, desktop, j, act) }},
 		core.Show{When: going, Then: func(cx *core.Scope) core.Node {
@@ -566,7 +563,9 @@ func stepRow(cx *core.Scope, job string, st func() sync.Step, i func() int, movi
 				return core.Style{Background: colors.Inset(), Color: colors.Muted()}
 			},
 			Children: []core.Node{core.Show{When: done,
-				Then: func(*core.Scope) core.Node { return ui.Icon(lucide.Check, 13, ui.Inherited) },
+				Then: func(*core.Scope) core.Node {
+					return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}}
+				},
 				Else: func(cx *core.Scope) core.Node {
 					return core.Text{ContentFunc: func() string { return strconv.Itoa(i() + 1) }, Style: core.Style{FontSize: 11, FontWeight: core.FontWeightBold}}
 				}}}},
@@ -586,7 +585,7 @@ func stepRow(cx *core.Scope, job string, st func() sync.Step, i func() int, movi
 					}
 					return core.Style{Color: colors.Muted(), FontWeight: core.FontWeightMedium}
 				}},
-				core.Text{TestID: "jobs-step-detail-" + job + "-" + st().Name, ContentFunc: detail, MaxLines: 1, Style: look.Footnote, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{TestID: "jobs-step-detail-" + job + "-" + st().Name, ContentFunc: detail, MaxLines: 1, Style: look.Footnote.Merge(core.Style{Color: core.ColorTextMuted})},
 			}},
 			// The bar is drawn on base.Progress: ui.Progress's is 6 points and always the accent (ui/progress.go:24-27), the design's 4 and green once the step is done.
 			base.Progress{LabelFunc: func() string { return StepName(cx, st().Name) },
@@ -601,7 +600,7 @@ func stepRow(cx *core.Scope, job string, st func() sync.Step, i func() int, movi
 				},
 				Indeterminate:  pulse,
 				TrackStyle:     core.Style{Height: core.Pt(4), CornerRadius: 2, Overflow: core.Hidden},
-				TrackStyleFunc: ui.Filled(colors.Inset),
+				TrackStyleFunc: func() core.Style { return core.Style{Background: ui.ColorInset} },
 				IndicatorStyleFunc: func() core.Style {
 					s := core.Style{Height: core.Pt(4), CornerRadius: 2, Background: colors.Accent()}
 					if done() {
@@ -668,7 +667,7 @@ func remedy(cx *core.Scope, s *session.Session, desktop string, j func() sync.Jo
 				}},
 			}},
 			core.Show{When: func() bool { return !canceled() && body() != "" }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "jobs-failure-body-" + id, ContentFunc: body, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 24}}), StyleFunc: ui.Colored(own.WarnBody)}
+				return core.Text{TestID: "jobs-failure-body-" + id, ContentFunc: body, Style: look.Caption.Merge(core.Style{Padding: core.Edges{Left: 24}, Color: theme.ColorWarnBody})}
 			}},
 			// The buttons take the box's whole width, under the triangle too, on one row: the main one gives way, its text on up to two lines, so Remove keeps its place beside it on a phone 320 points wide.
 			core.View{Style: core.Style{Direction: core.Row, Gap: 8, AlignItems: core.AlignCenter, Padding: core.Edges{Top: 6}}, Children: []core.Node{
@@ -793,13 +792,13 @@ func failureBody(cx *core.Scope, f sync.Failure, desktop, site string) string {
 
 // thumb is a job's poster, in the 16:9 of a video, a film's mark until it has one, with over, when it says something, in bold white on a dark veil across it; testID names the text over it.
 func thumb(cx *core.Scope, testID string, source func() core.ImageSource, over func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Width: core.Pt(80), AspectRatio: 16.0 / 9, CornerRadius: 8, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FlexShrink: core.NoShrink,
-		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
-		StyleFunc: ui.Filled(colors.Inset),
+		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: ui.ColorInset},
 		Children: []core.Node{
 			// The film's mark gives way to the words over the picture, which it would show through.
-			core.Show{When: func() bool { return over() == "" }, Then: func(*core.Scope) core.Node { return ui.Icon(lucide.Film, 20, colors.Faint) }},
+			core.Show{When: func() bool { return over() == "" }, Then: func(*core.Scope) core.Node {
+				return core.Icon{SVG: lucide.Film(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: ui.ColorFaint}}
+			}},
 			core.Image{SourceFunc: source, ResizeMode: core.Cover, FadeDuration: 150 * time.Millisecond, ElementsHidden: true,
 				Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}},
 			core.Show{When: func() bool { return over() != "" }, Then: func(cx *core.Scope) core.Node {
@@ -848,7 +847,7 @@ func pillBusy(cx *core.Scope, testID string, main bool, text func() string, pres
 // plainPill is the failure box's quiet button beside its main one: the accent's text alone, ui's small ghost button in the pills' 13pt bold, 10 points either side of it, so the main button keeps the row's room.
 func plainPill(cx *core.Scope, testID string, text func() string, press func(), busy func() bool) core.Node {
 	accent := ui.ColorsOf(cx).Accent()
-	return ui.Button{TestID: testID, TextFunc: text, Variant: ui.ButtonGhost, Size: ui.SizeSmall, Tint: ui.Fixed(accent), Disabled: busy, OnPress: press,
+	return ui.Button{TestID: testID, TextFunc: text, Variant: ui.ButtonGhost, Size: ui.SizeSmall, Tint: func() core.Color { return accent }, Disabled: busy, OnPress: press,
 		TextStyle: core.Style{FontSize: 13, LineHeight: 18, FontWeight: core.FontWeightBold, Color: accent},
 		Style:     core.Style{CornerRadius: 16, FlexShrink: core.NoShrink}}
 }

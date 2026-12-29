@@ -4,7 +4,7 @@ import "github.com/nsgo-dev/nsgo/core"
 
 func icon(src string) *core.SVG { return core.MustParseSVG([]byte(src)) }
 
-// svg is icon as the accessor NSGo's components take (ui.Icon).
+// svg is icon as the accessor NSGo's components take (ui.Button.Icon).
 func svg(icon *core.SVG) func() *core.SVG { return func() *core.SVG { return icon } }
 
 // iconSearch is the magnifier before the field, the prototype's: a ring of 4.3 at (6, 6) and its handle to (12.5, 12.5) in a box of 14, stroked 1.5 with round ends.

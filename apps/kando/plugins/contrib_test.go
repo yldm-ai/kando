@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // contribManifest is scriptManifest with a contribution of every kind and a credential.
@@ -176,7 +176,7 @@ func TestCredentialMismatched(t *testing.T) {
 
 // TestRiskyContributions checks that a plugin given the saved lines by an export target, or the cues by a subtitle format, and reaching the network is flagged, as one given them by a permission is.
 func TestRiskyContributions(t *testing.T) {
-	network := Grant{Network: []pkg.HTTPRule{{Host: "x.example.com", Methods: []string{"POST"}, Paths: []string{"/"}}}}
+	network := Grant{Network: []nsgopkg.HTTPRule{{Host: "x.example.com", Methods: []string{"POST"}, Paths: []string{"/"}}}}
 	exporter := Manifest{Contributes: &Contributes{Exporters: []Exporter{{ID: "x"}}}}
 	format := Manifest{Contributes: &Contributes{SubtitleFormats: []SubtitleFormat{{ID: "x"}}}}
 	commands := Manifest{Contributes: &Contributes{Commands: []Command{{ID: "x"}}}}

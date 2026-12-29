@@ -231,7 +231,7 @@ func (s *screen) subtitleLayer(cx *core.Scope, lines func() []styledLine, tip fu
 			Style:     core.Style{Margin: core.Edges{Bottom: 10}, Padding: core.Symmetric(6, 12), CornerRadius: 8, BorderWidth: 1},
 			StyleFunc: func() core.Style { return core.Style{Background: colors.Raised(), BorderColor: colors.Border()} },
 			Children: []core.Node{core.Text{ContentFunc: func() string { return locales.FilmSubtitleTip(cx) },
-				Style: core.Style{FontSize: 13, LineHeight: 18, TextAlign: core.TextAlignCenter}, StyleFunc: ui.Colored(colors.Text)}}}
+				Style: core.Style{FontSize: 13, LineHeight: 18, TextAlign: core.TextAlignCenter, Color: core.ColorText}}}}
 	}}
 	// The layer, and the tip in it with the lines, goes up from its place as far as the lines show from it: under the pointer while it drags them, else where they belong, to which they move as the controls and the side panel come and go. It moves by its frame, laid out again at each step of a drag, rather than by a transform, so a drop springs the lines back from where they were dropped with the one transition on their place.
 	return core.View{TestID: "film-subtitles", PointerEvents: core.PointerEventsBoxNone,
@@ -310,7 +310,7 @@ func subtitleLine(text func() string, line styledLine, box, outline bool, words 
 	if line.dim {
 		holder.Opacity = core.Alpha(0.6)
 	}
-	color, _ := core.ParseColor(line.face.Color)
+	color := line.face.Ink()
 	if !outline {
 		return core.View{Style: holder, Children: []core.Node{withWords(lineText(text, line, core.Style{Color: color}), text, words)}}
 	}

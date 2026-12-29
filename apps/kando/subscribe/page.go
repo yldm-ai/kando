@@ -25,8 +25,12 @@ func (p Page) Render(cx *ns.Scope) ns.Node {
 	a := p.App
 	shown := live.Memo(cx, a, a.SubscriptionShown)
 	return ns.Dynamic(func(cx *ns.Scope) ns.Node {
-		_, _ = shown(), i18n.Language(cx)
-		return ns.Func(func(cx *ns.Scope) ns.Node { return page{a}.build(cx) })
+		id := shown()
+		_ = i18n.Language(cx)
+		// A Dynamic hands its views on to what it builds next, matched by TestID: named by its subscription, another's page opens at its top with no field focused, and the same one keeps its place in another language.
+		return ns.View{TestID: "subscription-page-" + id, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), AlignItems: ns.AlignStretch}, Children: []ns.Node{
+			ns.Func(func(cx *ns.Scope) ns.Node { return page{a}.build(cx) }),
+		}}
 	})
 }
 
@@ -50,8 +54,8 @@ func (p page) header(cx *ns.Scope, head func() Head) ns.Node {
 			StyleFunc: func() ns.Style { return ns.Style{Background: k.Shade(0.08), Color: colors.Muted()} }}
 	}}
 	kicker := ns.View{TestID: "subscription-kicker", Label: kickerOf(cx, h), Style: ns.Style{Direction: ns.Row, Gap: 6, AlignItems: ns.AlignCenter}, Children: []ns.Node{SiteBadge(kickerOf(cx, h), h.Platform), paused}}
-	name := ns.Text{TestID: "subscription-name", Role: ns.RoleHeader, ContentFunc: func() string { return head().Name }, MaxLines: 2, Style: ns.Style{FontSize: 20, LineHeight: 26, FontWeight: ui.Bold, Margin: ns.Edges{Top: 4}}, StyleFunc: ui.Colored(colors.Text)}
-	status := ns.Text{TestID: "subscription-status", ContentFunc: func() string { return statusOf(cx, head(), time.Now()) }, Style: ns.Style{FontSize: 13, LineHeight: 18, Margin: ns.Edges{Top: 2}}, StyleFunc: ui.Colored(colors.Muted)}
+	name := ns.Text{TestID: "subscription-name", Role: ns.RoleHeader, ContentFunc: func() string { return head().Name }, MaxLines: 2, Style: ns.Style{FontSize: 20, LineHeight: 26, FontWeight: ui.Bold, Margin: ns.Edges{Top: 4}, Color: ns.ColorText}}
+	status := ns.Text{TestID: "subscription-status", ContentFunc: func() string { return statusOf(cx, head(), time.Now()) }, Style: ns.Style{FontSize: 13, LineHeight: 18, Margin: ns.Edges{Top: 2}, Color: ns.ColorTextMuted}}
 	titles := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), FlexBasis: ns.Pt(220), MinWidth: ns.Pt(0)}, Children: []ns.Node{kicker, name, status}}
 	check := pill{TestID: "subscription-check", Look: LookPrimary, Large: true,
 		Text: func() string {
@@ -80,10 +84,9 @@ func (p page) header(cx *ns.Scope, head func() Head) ns.Node {
 
 // heading is a section's heading, as the design's 新视频 and 已加入: 15-point bold, then a count or a note in the secondary color, and the section's buttons at the end of its line.
 func heading(cx *ns.Scope, title string, note func() string, noteID string, buttons ...ns.Node) ns.Node {
-	colors := ui.ColorsOf(cx)
-	children := []ns.Node{ns.Text{Content: title, Role: ns.RoleHeader, MaxLines: 1, Style: ns.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Bold, FlexShrink: ns.NoShrink}, StyleFunc: ui.Colored(colors.Text)}}
+	children := []ns.Node{ns.Text{Content: title, Role: ns.RoleHeader, MaxLines: 1, Style: ns.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Bold, FlexShrink: ns.NoShrink, Color: ns.ColorText}}}
 	if note != nil {
-		children = append(children, ns.Text{TestID: noteID, ContentFunc: note, MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 17, FlexShrink: ns.Shrink(1)}, StyleFunc: ui.Colored(colors.Muted)})
+		children = append(children, ns.Text{TestID: noteID, ContentFunc: note, MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 17, FlexShrink: ns.Shrink(1), Color: ns.ColorTextMuted}})
 	}
 	children = append(children, ns.View{Style: ns.Style{FlexGrow: 1}})
 	children = append(children, buttons...)
@@ -186,9 +189,9 @@ func (p page) note(cx *ns.Scope, head func() Head) ns.Node {
 			}}
 		close := base.Button{TestID: "subscription-note-close", LabelFunc: func() string { return locales.SubscribeNoteClose(cx) }, OnPress: live.On(a, func(ns.PressEvent) { a.DismissSubscriptionNote() }),
 			Desktop:   ns.DesktopViewProps{WindowDrag: ns.WindowDragOff},
-			Style:     ns.Style{Width: ns.Pt(24), Height: ns.Pt(24), CornerRadius: 12, FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
+			Style:     ns.Style{Width: ns.Pt(24), Height: ns.Pt(24), CornerRadius: 12, FlexShrink: ns.NoShrink, AlignItems: ns.AlignCenter, JustifyContent: ns.JustifyCenter, Cursor: ns.CursorDefault, FocusVisible: ui.FocusRing(-2)},
 			StyleFunc: func() ns.Style { return ns.Style{Hover: &ns.Style{Background: k.Shade(0.06)}} },
-			Children:  []ns.Node{ns.Text{Content: "×", Style: ns.Style{FontSize: 16}, StyleFunc: ui.Colored(colors.Muted)}}}
+			Children:  []ns.Node{ns.Text{Content: "×", Style: ns.Style{FontSize: 16, Color: ns.ColorTextMuted}}}}
 		return ns.View{Style: ns.Style{Direction: ns.Row, Gap: 12, AlignItems: ns.AlignCenter, Padding: ns.Edges{Top: 12, Right: 12, Bottom: 12, Left: 16}, CornerRadius: 14, BorderWidth: 1},
 			StyleFunc: func() ns.Style {
 				if warns() {
@@ -202,10 +205,9 @@ func (p page) note(cx *ns.Scope, head func() Head) ns.Node {
 
 // failed is why the last check failed, in the danger ink, while the list is not gone, which the banner says instead.
 func (p page) failed(cx *ns.Scope, head func() Head) ns.Node {
-	colors := ui.ColorsOf(cx)
 	return ns.Show{When: func() bool { h := head(); return (h.Err != "" || h.TimedOut) && !h.Gone }, Then: func(*ns.Scope) ns.Node {
 		return ns.Text{TestID: "subscription-error", Selectable: ns.SelectableOn, ContentFunc: func() string { return locales.SubscribeStatusFailed(cx, failure(cx, head())) },
-			Style: ns.Style{FontSize: 12, LineHeight: 17, Padding: ns.Symmetric(0, 2)}, StyleFunc: ui.Colored(colors.Danger)}
+			Style: ns.Style{FontSize: 12, LineHeight: 17, Padding: ns.Symmetric(0, 2), Color: ns.ColorDanger}}
 	}}
 }
 
@@ -285,8 +287,8 @@ func (p page) banner(cx *ns.Scope, head func() Head) ns.Node {
 			Style:     ns.Style{Width: ns.Pt(24), Height: ns.Pt(24), CornerRadius: 12, FontSize: 14, LineHeight: 24, FontWeight: ui.Bold, TextAlign: ns.TextAlignCenter, FlexShrink: ns.NoShrink},
 			StyleFunc: func() ns.Style { return ns.Style{Background: k.WarnMark(), Color: colors.OnAccent()} }}
 		texts := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), FlexBasis: ns.Pt(200), MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
-			ns.Text{ContentFunc: title, Style: ns.Style{FontSize: 14, LineHeight: 19, FontWeight: ui.Bold}, StyleFunc: ui.Colored(k.WarnText)},
-			ns.Text{ContentFunc: body, Style: ns.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(k.WarnText)},
+			ns.Text{ContentFunc: title, Style: ns.Style{FontSize: 14, LineHeight: 19, FontWeight: ui.Bold, Color: theme.ColorWarnText}},
+			ns.Text{ContentFunc: body, Style: ns.Style{FontSize: 13, LineHeight: 18, Color: theme.ColorWarnText}},
 		}}
 		return ns.View{TestID: "subscription-banner", Role: ns.RoleStatus,
 			Style: ns.Style{Direction: ns.Row, Wrap: ns.Wrap, Gap: 12, Padding: ns.Symmetric(14, 18), CornerRadius: 14, AlignItems: ns.AlignCenter, BorderWidth: 1},
@@ -313,7 +315,6 @@ func (p page) banner(cx *ns.Scope, head func() Head) ns.Node {
 func (p page) earlier(cx *ns.Scope, head func() Head) ns.Node {
 	a := p.a
 	return ns.Show{When: func() bool { return head().Earlier > 0 }, Then: func(cx *ns.Scope) ns.Node {
-		colors := ui.ColorsOf(cx)
 		list := pill{TestID: "subscription-earlier-list", Look: LookPrimary,
 			Text: func() string {
 				if head().Checking {
@@ -324,7 +325,7 @@ func (p page) earlier(cx *ns.Scope, head func() Head) ns.Node {
 			Disabled: func() bool { h := head(); return h.Checking || h.Paused || h.Stopped },
 			OnPress:  live.Do(a, a.ListEarlier)}
 		label := heading(cx, locales.SubscribeEarlierTitle(cx), func() string { return locales.SubscribeEarlierCount(cx, head().Earlier) }, "subscription-earlier-count", list)
-		note := ns.Text{Content: locales.SubscribeEarlierNote(cx), Style: ns.Style{FontSize: 12, LineHeight: 17, Padding: ns.Symmetric(0, 4)}, StyleFunc: ui.Colored(colors.Muted)}
+		note := ns.Text{Content: locales.SubscribeEarlierNote(cx), Style: ns.Style{FontSize: 12, LineHeight: 17, Padding: ns.Symmetric(0, 4), Color: ns.ColorTextMuted}}
 		return ns.View{TestID: "subscription-earlier", Style: ns.Style{Gap: 4, AlignItems: ns.AlignStretch}, Children: []ns.Node{label, note}}
 	}}
 }
@@ -332,7 +333,6 @@ func (p page) earlier(cx *ns.Scope, head func() Head) ns.Node {
 // waiting is the new videos waiting for the user, under a heading with their count and 全部加入 and 全部跳过, in a card: each with the site's mark where the design has the video's picture, which a list does not give (media.ListedVideo), its title, its length, whether it fits the rules as they are now, and its own 加入 and 跳过.
 func (p page) waiting(cx *ns.Scope, head func() Head) ns.Node {
 	a := p.a
-	colors := ui.ColorsOf(cx)
 	items := live.Func(a, a.SubscriptionWaiting)
 	return ns.Show{When: func() bool { return len(items()) > 0 }, Then: func(cx *ns.Scope) ns.Node {
 		label := heading(cx, locales.SubscribePendingTitle(cx), func() string { return locales.SubscribePendingCount(cx, len(items())) }, "subscription-waiting-count",
@@ -355,9 +355,9 @@ func (p page) waiting(cx *ns.Scope, head func() Head) ns.Node {
 				return text
 			}
 			titles := ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
-				ns.Text{Content: w.Title, MaxLines: 1, Style: ns.Style{FontSize: 14, LineHeight: 19, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},
+				ns.Text{Content: w.Title, MaxLines: 1, Style: ns.Style{FontSize: 14, LineHeight: 19, FontWeight: ui.Semibold, Color: ns.ColorText}},
 				ns.Show{When: func() bool { return meta() != "" }, Then: func(*ns.Scope) ns.Node {
-					return ns.Text{ContentFunc: meta, MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)}
+					return ns.Text{ContentFunc: meta, MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 17, Color: ns.ColorTextMuted}}
 				}},
 			}}
 			add := pill{Text: func() string { return locales.SubscribeAddOne(cx) }, Label: locales.SubscribeAddOneLabel(cx, w.Title), Look: LookTint, TestID: "subscription-add-" + w.URL,
@@ -499,7 +499,7 @@ func (p page) added(cx *ns.Scope, head func() Head) ns.Node {
 		return out
 	})
 	rows := ns.Each(items, func(v Added) string { return v.URL }, func(cx *ns.Scope, item func() Added, index func() int) ns.Node {
-		title := ns.Text{ContentFunc: func() string { return item().Title }, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0)}, StyleFunc: ui.Colored(colors.Text)}
+		title := ns.Text{ContentFunc: func() string { return item().Title }, MaxLines: 1, Style: ns.Style{FontSize: 13, LineHeight: 18, FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Color: ns.ColorText}}
 		stage := ns.Text{ContentFunc: func() string { return stageName(cx, item().Stage) }, MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 17, FlexShrink: ns.NoShrink},
 			StyleFunc: func() ns.Style {
 				switch item().Stage {
@@ -520,7 +520,7 @@ func (p page) added(cx *ns.Scope, head func() Head) ns.Node {
 	list := ns.Show{When: func() bool { return len(items()) > 0 },
 		Then: func(cx *ns.Scope) ns.Node { return card(cx, ns.Style{}, rows) },
 		Else: func(cx *ns.Scope) ns.Node {
-			return card(cx, ns.Style{}, ns.Text{TestID: "subscription-added-none", Content: locales.SubscribeAddedNone(cx), Style: ns.Style{FontSize: 12, LineHeight: 17, Padding: ns.All(14)}, StyleFunc: ui.Colored(colors.Muted)})
+			return card(cx, ns.Style{}, ns.Text{TestID: "subscription-added-none", Content: locales.SubscribeAddedNone(cx), Style: ns.Style{FontSize: 12, LineHeight: 17, Padding: ns.All(14), Color: ns.ColorTextMuted}})
 		}}
 	count := func() string { return strconv.Itoa(head().Added) }
 	return ns.View{Style: ns.Style{Gap: 10, AlignItems: ns.AlignStretch}, Children: []ns.Node{heading(cx, locales.SubscribeAddedTitle(cx), count, "subscription-added-count"), list}}

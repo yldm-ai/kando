@@ -74,8 +74,8 @@ func storageCard(cx *core.Scope, a App) core.Node {
 		return locales.SettingsPhoneStorageFilms(cx, st.Films, st.WithVideo)
 	})
 	head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline, JustifyContent: core.JustifySpaceBetween, Gap: 10}, Children: []core.Node{
-		core.Text{TestID: "settings-phone-storage-total", ContentFunc: total, Style: core.Style{FontSize: 20, LineHeight: 26, FontWeight: ui.Bold}, StyleFunc: ui.Colored(colors.Text)},
-		core.Text{TestID: "settings-phone-storage-count", ContentFunc: count, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+		core.Text{TestID: "settings-phone-storage-total", ContentFunc: total, Style: core.Style{FontSize: 20, LineHeight: 26, FontWeight: ui.Bold, Color: core.ColorText}},
+		core.Text{TestID: "settings-phone-storage-count", ContentFunc: count, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}},
 	}}
 	// The bar is the videos, the lines and posters and the messages, side by side in proportion; the two small ones keep a sliver so they show.
 	part := func(size func(PhoneStorage) int64, min core.Points) func() core.Style {
@@ -96,7 +96,7 @@ func storageCard(cx *core.Scope, a App) core.Node {
 			st := storage()
 			return locales.SettingsPhoneStorageBar(cx, byteSize(st.Videos), byteSize(st.Lines), byteSize(st.Mail))
 		}),
-		Style: core.Style{Direction: core.Row, Height: core.Pt(8), Margin: core.Edges{Top: 8}, CornerRadius: 4, Overflow: core.Hidden}, StyleFunc: ui.Filled(func() core.Color { return k.Shade(0.08) }),
+		Style: core.Style{Direction: core.Row, Height: core.Pt(8), Margin: core.Edges{Top: 8}, CornerRadius: 4, Overflow: core.Hidden}, StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.08)} },
 		Children: []core.Node{
 			segment(theme.Accent, func(st PhoneStorage) int64 { return st.Videos }, 0),
 			segment(theme.StatusOK, func(st PhoneStorage) int64 { return st.Lines }, 3),
@@ -105,7 +105,7 @@ func storageCard(cx *core.Scope, a App) core.Node {
 	key := func(color core.Color, text func() string, id string) core.Node {
 		return core.View{Style: core.Style{Direction: core.Row, Gap: 5, AlignItems: core.AlignCenter}, Children: []core.Node{
 			core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 2, Background: color}},
-			core.Text{TestID: id, ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{TestID: id, ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorText}},
 		}}
 	}
 	legend := core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: 4, ColumnGap: 14, Margin: core.Edges{Top: 8}}, Children: []core.Node{
@@ -161,7 +161,6 @@ func cleanRow(cx *core.Scope, a App) core.Node {
 
 // watchedList is 看完了、可以清理的视频: each film whose video is in the storage and was watched to its end, with when, its video's size and 清理, and 全部清理 for them all; or that there is none.
 func watchedList(cx *core.Scope, a App) core.Node {
-	colors := ui.ColorsOf(cx)
 	watched := core.NewMemoFunc(cx, live.Func(a, func() []PhoneWatched { return a.PhoneSync().Relay.Storage.Watched }), slices.Equal[[]PhoneWatched])
 	busy := live.Func(a, func() bool { return a.PhoneSync().Relay.Storage.Cleaning })
 	all := core.Show{When: func() bool { return len(watched.Get()) > 0 }, Then: func(cx *core.Scope) core.Node {
@@ -187,22 +186,22 @@ func watchedList(cx *core.Scope, a App) core.Node {
 		return core.View{TestID: "settings-phone-storage-watched-" + film.ID, Role: core.RoleGroup, Label: film.Title,
 			Style: core.Style{Direction: core.Row, Wrap: core.Wrap, MinHeight: core.Pt(36), Padding: core.Edges{Top: 4, Right: 14, Bottom: 4, Left: 28}, Gap: 10, AlignItems: core.AlignCenter},
 			Children: []core.Node{
-				core.Text{Content: film.Title, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(180), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Text)},
-				core.Text{ContentFunc: meta, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)},
-				core.Text{ContentFunc: func() string { return byteSize(w().Size) }, Style: core.Style{FontSize: 12, LineHeight: 17, Width: core.Pt(64), TextAlign: core.TextAlignRight}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{Content: film.Title, MaxLines: 1, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 12, LineHeight: 17, FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(180), MinWidth: core.Pt(0), Color: core.ColorText}},
+				core.Text{ContentFunc: meta, Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}},
+				core.Text{ContentFunc: func() string { return byteSize(w().Size) }, Style: core.Style{FontSize: 12, LineHeight: 17, Width: core.Pt(64), TextAlign: core.TextAlignRight, Color: core.ColorTextMuted}},
 				ui.Button{Text: locales.SettingsPhoneStorageClean(cx), Label: locales.SettingsPhoneStorageCleanLabel(cx, film.Title), Variant: ui.ButtonSecondary, Size: ui.SizeSmall,
 					TestID: "settings-phone-storage-clean-" + film.ID, Disabled: busy, OnPress: live.Do(a, func() { a.CleanPhoneVideos([]PhoneWatched{w()}) })},
 			}}
 	})
 	none := core.Show{When: func() bool { return len(watched.Get()) == 0 }, Then: func(cx *core.Scope) core.Node {
-		return core.Text{TestID: "settings-phone-storage-none", Content: locales.SettingsPhoneStorageNothing(cx), Style: core.Style{FontSize: 12, LineHeight: 17, Padding: core.Edges{Right: 14, Bottom: 10, Left: 28}}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: "settings-phone-storage-none", Content: locales.SettingsPhoneStorageNothing(cx), Style: core.Style{FontSize: 12, LineHeight: 17, Padding: core.Edges{Right: 14, Bottom: 10, Left: 28}, Color: core.ColorTextMuted}}
 	}}
 	failed := core.Show{When: live.Func(a, func() bool { return a.PhoneSync().Relay.Storage.CleanErr != "" }), Then: func(cx *core.Scope) core.Node {
 		return core.Text{TestID: "settings-phone-storage-clean-failed", Selectable: core.SelectableOn,
 			ContentFunc: live.Func(a, func() string {
 				return locales.SettingsPhoneStorageCleanFailed(cx, a.PhoneSync().Relay.Storage.CleanErr)
 			}),
-			Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Edges{Right: 14, Bottom: 10, Left: 28}}, StyleFunc: ui.Colored(colors.Danger)}
+			Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Edges{Right: 14, Bottom: 10, Left: 28}, Color: core.ColorDanger}}
 	}}
 	return core.Group{head, rows, none, failed}
 }
@@ -244,7 +243,7 @@ func moveRow(cx *core.Scope, a App) core.Node {
 			}}
 		},
 		Else: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "settings-phone-storage-no-target", ContentFunc: func() string { return locales.SettingsPhoneStorageNoTarget(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(220)}, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{TestID: "settings-phone-storage-no-target", ContentFunc: func() string { return locales.SettingsPhoneStorageNoTarget(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(220), Color: core.ColorTextMuted}}
 		},
 	}
 	row := form.Row{Title: locales.SettingsPhoneStorageMove(cx), Subtitle: locales.SettingsPhoneStorageMoveHint(cx), NoGroup: true, Trailing: []core.Node{choose}}
@@ -255,10 +254,10 @@ func moveRow(cx *core.Scope, a App) core.Node {
 		done := func() { asking.Set(false) }
 		return core.View{Role: core.RoleGroup, Label: locales.SettingsPhoneStorageMoveAsk(cx, to.Name), TestID: "settings-phone-storage-move-ask",
 			Style:     core.Style{FlexShrink: core.NoShrink, Gap: 4, Margin: core.Edges{Right: 14, Bottom: 10, Left: 14}, Padding: core.Symmetric(10, 12), CornerRadius: 10},
-			StyleFunc: ui.Filled(func() core.Color { return k.Shade(0.04) }),
+			StyleFunc: func() core.Style { return core.Style{Background: k.Shade(0.04)} },
 			Children: []core.Node{
-				core.Text{Content: locales.SettingsPhoneStorageMoveAsk(cx, to.Name), Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},
-				core.Text{ContentFunc: func() string { return locales.SettingsPhoneStorageMoveAskBody(cx, to.Name, from()) }, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{Content: locales.SettingsPhoneStorageMoveAsk(cx, to.Name), Role: core.RoleHeader, Style: core.Style{FontSize: 13, LineHeight: 18, FontWeight: ui.Semibold, Color: core.ColorText}},
+				core.Text{ContentFunc: func() string { return locales.SettingsPhoneStorageMoveAskBody(cx, to.Name, from()) }, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorText}},
 				core.View{Style: core.Style{Direction: core.Row, Gap: 8, Margin: core.Edges{Top: 4}}, Children: []core.Node{
 					ui.Button{Text: locales.SettingsPhoneStorageMoveConfirm(cx), Size: ui.SizeSmall, TestID: "settings-phone-storage-move-confirm",
 						OnPress: live.Do(a, func() {

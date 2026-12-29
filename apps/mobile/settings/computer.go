@@ -91,7 +91,7 @@ func ComputerPage(cx *core.Scope, s *session.Session, pair func(), unpaired func
 	d := func() store.Desktop { d, _ := s.Desktop(id()); return d }
 	// note is a note under a card, 12 on 17, as the design sets the ones under the service and the storage; the one under the computer's card is 13 on 19.
 	note := func(testID string, text func() string) core.Node {
-		return core.Text{TestID: testID, ContentFunc: text, Style: core.Style{FontSize: 12, LineHeight: 17, Padding: core.Edges{Right: 16, Left: 16}}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{TestID: testID, ContentFunc: text, Style: core.Style{FontSize: 12, LineHeight: 17, Padding: core.Edges{Right: 16, Left: 16}, Color: core.ColorTextMuted}}
 	}
 	group := func(title func() string, rows ...core.Node) core.Node {
 		return core.View{Style: core.Style{Gap: 7}, Children: []core.Node{look.GroupHeader(cx, title), look.Group{Children: rows}}}
@@ -104,7 +104,7 @@ func ComputerPage(cx *core.Scope, s *session.Session, pair func(), unpaired func
 					return core.View{Style: core.Style{Gap: 23}, Children: []core.Node{
 						core.View{Style: core.Style{Gap: 12}, Children: []core.Node{
 							computerCard(cx, s, id, d),
-							core.Text{TestID: "computer-note", ContentFunc: func() string { return locales.ComputerNote(cx) }, Style: core.Style{FontSize: 13, LineHeight: 19, Padding: core.Edges{Right: 16, Left: 16}}, StyleFunc: ui.Colored(colors.Muted)},
+							core.Text{TestID: "computer-note", ContentFunc: func() string { return locales.ComputerNote(cx) }, Style: core.Style{FontSize: 13, LineHeight: 19, Padding: core.Edges{Right: 16, Left: 16}, Color: core.ColorTextMuted}},
 						}},
 						group(func() string { return locales.ComputerSendTo(cx) },
 							core.View{Role: core.RoleRadioGroup, LabelFunc: func() string { return locales.ComputerSendTo(cx) }, Children: []core.Node{
@@ -115,11 +115,11 @@ func ComputerPage(cx *core.Scope, s *session.Session, pair func(), unpaired func
 						// The connection's card, 12 under the list as the design sets it: its value beside its name, and the note across the card under them.
 						core.View{TestID: "computer-connection", Style: core.Style{Gap: 8, Padding: core.Symmetric(14, 16), Margin: core.Edges{Top: -11}}, StyleFunc: func() core.Style { return look.Card(cx) }, Children: []core.Node{
 							core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12}, Children: []core.Node{
-								core.Text{ContentFunc: func() string { return locales.ComputerConnection(cx) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FlexShrink: core.NoShrink}), StyleFunc: ui.Colored(colors.Text)},
+								core.Text{ContentFunc: func() string { return locales.ComputerConnection(cx) }, MaxLines: 1, Style: look.Body.Merge(core.Style{FlexShrink: core.NoShrink, Color: core.ColorText})},
 								core.Text{TestID: "computer-connection-value", ContentFunc: func() string { return connection(cx, s.Queue(id())) }, MaxLines: 2,
-									Style: core.Style{FontSize: 14, LineHeight: 20, FlexGrow: 1, FlexShrink: core.Shrink(1), TextAlign: core.TextAlignEnd}, StyleFunc: ui.Colored(colors.Muted)},
+									Style: core.Style{FontSize: 14, LineHeight: 20, FlexGrow: 1, FlexShrink: core.Shrink(1), TextAlign: core.TextAlignEnd, Color: core.ColorTextMuted}},
 							}},
-							core.Text{ContentFunc: func() string { return locales.ComputerConnectionNote(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+							core.Text{ContentFunc: func() string { return locales.ComputerConnectionNote(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}},
 						}},
 						core.View{Style: core.Style{Gap: 7}, Children: []core.Node{
 							look.GroupHeader(cx, func() string { return locales.ComputerOnComputer(cx) }),
@@ -149,10 +149,10 @@ func ComputerPage(cx *core.Scope, s *session.Session, pair func(), unpaired func
 					Style: core.Style{Height: core.Pt(48), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 16),
 						CornerRadius: look.CardRadius, BorderCurve: core.BorderCurveContinuous},
 					StyleFunc: func() core.Style {
-						return core.Style{Background: colors.Surface(), Active: &core.Style{Background: colors.Pressed()}, FocusVisible: ui.FocusRing(cx, -2)}
+						return core.Style{Background: colors.Surface(), Active: &core.Style{Background: colors.Pressed()}, FocusVisible: ui.FocusRing(-2)}
 					},
 					Children: []core.Node{core.Text{ContentFunc: func() string { return locales.SettingsPairAnother(cx) }, MaxLines: 1,
-						Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(colors.Accent)}}},
+						Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightSemibold, Color: core.ColorAccent}}}},
 				core.Show{When: func() bool { return id() != "" }, Then: func(cx *core.Scope) core.Node {
 					return look.Group{Children: []core.Node{
 						look.Row{TestID: "computer-unpair", TitleTone: look.ToneDanger,
@@ -183,7 +183,7 @@ func computerCard(cx *core.Scope, s *session.Session, id func() string, d func()
 			look.Laptop(60),
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 3}, Children: []core.Node{
 				core.Text{TestID: "computer-name", ContentFunc: func() string { return d().Name }, Role: core.RoleHeader, MaxLines: 2,
-					Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: look.Heavy, Color: core.ColorText}},
 				core.Show{When: func() bool { return status() != "" }, Then: func(cx *core.Scope) core.Node {
 					online := func() bool { return reach(s, id()) == session.Online }
 					return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{
@@ -214,7 +214,6 @@ func statusDot(online func() bool) core.Node {
 
 // computerChoice is paired computer d's row among those to send new links to: whether it answers, its name, and a check while it is the one they go to, which pressing it makes it. The page's Unpair takes away the one chosen.
 func computerChoice(cx *core.Scope, s *session.Session, d func() store.Desktop, i func() int) core.Node {
-	colors := ui.ColorsOf(cx)
 	chosen := func() bool { return s.SendTo() == d().ID }
 	return look.Row{TestID: "settings-computer-" + d().ID, Index: i,
 		Leading: statusDot(func() bool { return reach(s, d().ID) == session.Online }),
@@ -228,9 +227,11 @@ func computerChoice(cx *core.Scope, s *session.Session, d func() store.Desktop, 
 			}
 			return ""
 		},
-		Checked:  chosen,
-		OnPress:  func() { s.SetSendTo(d().ID) },
-		Trailing: core.Show{When: chosen, Then: func(*core.Scope) core.Node { return ui.Icon(lucide.Check, 20, colors.Accent) }}}
+		Checked: chosen,
+		OnPress: func() { s.SetSendTo(d().ID) },
+		Trailing: core.Show{When: chosen, Then: func(*core.Scope) core.Node {
+			return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: core.ColorAccent}}
+		}}}
 }
 
 // connection is how the phone reaches a computer whose queue stands as q: directly on its network, through the user's storage away from it, or not at all.
@@ -248,7 +249,6 @@ func connection(cx *core.Scope, q session.Queue) string {
 
 // computerSync is the Sync group of computer id's page: how many films it lists, once it did, and, while the phone follows it through the user's storage, whether the storage serves the phone.
 func computerSync(cx *core.Scope, s *session.Session, id func() string) core.Node {
-	colors := ui.ColorsOf(cx)
 	films := func() int {
 		n := 0
 		for _, l := range s.Shelf(id()).Listing.Libraries {
@@ -288,7 +288,7 @@ func computerSync(cx *core.Scope, s *session.Session, id func() string) core.Nod
 							}}}
 				}},
 			}},
-			core.Text{ContentFunc: func() string { return locales.ComputerStorageNote(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17, Padding: core.Edges{Right: 16, Left: 16}}, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: func() string { return locales.ComputerStorageNote(cx) }, Style: core.Style{FontSize: 12, LineHeight: 17, Padding: core.Edges{Right: 16, Left: 16}, Color: core.ColorTextMuted}},
 		}}
 	}}
 }

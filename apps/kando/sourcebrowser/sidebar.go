@@ -19,21 +19,26 @@ type SidebarList struct{ App App }
 func (l SidebarList) Render(cx *core.Scope) core.Node {
 	a := l.App
 	list := core.NewMemoFunc(cx, live.Func(a, a.MediaBrowseSources), slices.Equal[[]Source])
-	colors := ui.ColorsOf(cx)
-	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.MediaSourceAddSource(cx) }, Size: 22, TestID: "media-sources-sidebar-add", OnPress: live.Do(a, a.AddMediaBrowseSource)}
-	actions := ui.Tooltip{TextFunc: func() string { return locales.MediaSourceAddSource(cx) }, Trigger: add, Style: core.Style{FlexShrink: core.NoShrink}}
-	empty := core.Text{TestID: "media-sources-sidebar-empty", ContentFunc: func() string { return locales.MediaSourceSidebarEmpty(cx) }, Style: core.Style{FontSize: 11, LineHeight: 16, Padding: core.Edges{Top: 2, Right: 10, Left: 10}}, StyleFunc: ui.Colored(colors.Muted)}
+	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.MediaSourceAddSource(cx) }, Size: 22, TestID: "media-sources-sidebar-add", OnPress: live.Do(a, a.AddMediaBrowseSource), Style: core.Style{FlexShrink: core.NoShrink}}
+	empty := core.Text{TestID: "media-sources-sidebar-empty", ContentFunc: func() string { return locales.MediaSourceSidebarEmpty(cx) }, Style: core.Style{FontSize: 11, LineHeight: 16, Padding: core.Edges{Top: 2, Right: 10, Left: 10}, Color: core.ColorTextMuted}}
 	return ui.Sidebar{
 		TestID: "sidebar-media-sources",
 		SectionsFunc: func() []ui.SidebarSection {
 			sources := list.Get()
 			items := make([]ui.SidebarItem, len(sources))
 			for i, s := range sources {
-				name := ui.Text(s.Name, 13, ui.Regular, colors.Text)
+				// ui.Sidebar keeps the content an item had when its ID first showed, so the name is bound to follow the source's.
+				name := core.Text{ContentFunc: func() string {
+					list := list.Get()
+					if at := slices.IndexFunc(list, func(o Source) bool { return o.ID == s.ID }); at >= 0 {
+						return list[at].Name
+					}
+					return s.Name
+				}, Style: core.Style{FontSize: 13, FontWeight: ui.Regular, Color: core.ColorText}}
 				name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, core.Shrink(1)
-				items[i] = ui.SidebarItem{ID: s.ID, Text: s.Name, TestID: "media-sources-source-" + s.ID, Content: core.Group{ui.Icon(lucide.Server, 16, theme.Of(cx).Glyph), name}}
+				items[i] = ui.SidebarItem{ID: s.ID, Text: s.Name, TestID: "media-sources-source-" + s.ID, Content: core.Group{core.Icon{SVG: lucide.Server(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: theme.ColorGlyph}}, name}}
 			}
-			section := ui.SidebarSection{Title: locales.MediaSourceSidebar(cx), Items: items, Actions: actions}
+			section := ui.SidebarSection{Title: locales.MediaSourceSidebar(cx), Items: items, Actions: add}
 			if len(sources) == 0 {
 				section.Note = empty
 			}

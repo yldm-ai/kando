@@ -88,6 +88,16 @@ func hostCall(t *testing.T, a *app, tt *nsgotest.App, updates chan func(), id st
 	return got
 }
 
+// hostIndex is the index of a line a host handler answered with, -1 when it has none.
+func hostIndex(line any) int {
+	m, _ := line.(map[string]any)
+	n, ok := plugins.Number(m["index"])
+	if !ok {
+		return -1
+	}
+	return int(n)
+}
+
 // hostSave saves the line of item that starts at a second, and the word "Hello" looked up in it, as the player's buttons save them: by the video's path under the library (study.Book.Key).
 func hostSave(a *app, item films.Film) {
 	onEngine(a, func() {
@@ -114,7 +124,7 @@ func TestPluginHostFilm(t *testing.T) {
 
 	cur, _ := hostCall(t, a, tt, updates, "acme.film", plugins.PermFilmCurrent, nil).(map[string]any)
 	id, _ := cur["film"].(string)
-	if _, ok := cur["positionMs"].(float64); !ok || !strings.HasPrefix(id, "f_") || cur["title"] != "talk" || cur["spoken"] != "ja" || cur["language"] != "zh-Hans" {
+	if _, ok := plugins.Number(cur["positionMs"]); !ok || !strings.HasPrefix(id, "f_") || cur["title"] != "talk" || cur["spoken"] != "ja" || cur["language"] != "zh-Hans" {
 		t.Fatalf("film.current: %v", cur)
 	}
 	heard, _ := scriptsCall(t, a, tt, updates, "acme.film", "events")
@@ -161,10 +171,10 @@ func TestPluginHostLinesSeen(t *testing.T) {
 	}
 	playerPlayTo(tt, a, 1500*time.Millisecond)
 	seen, _ := hostCall(t, a, tt, updates, "acme.film", plugins.PermLinesSeen, map[string]any{"limit": 10}).([]any)
-	if len(seen) != 1 || seen[0].(map[string]any)["index"] != float64(0) || seen[0].(map[string]any)["original"] != "Hello." {
+	if len(seen) != 1 || hostIndex(seen[0]) != 0 || seen[0].(map[string]any)["original"] != "Hello." {
 		t.Errorf("lines.seen on the first line: %v", seen)
 	}
-	if got, _ := hostCall(t, a, tt, updates, "acme.film", plugins.PermLineCurrent, nil).(map[string]any); got["index"] != float64(0) {
+	if got, _ := hostCall(t, a, tt, updates, "acme.film", plugins.PermLineCurrent, nil).(map[string]any); hostIndex(got) != 0 {
 		t.Errorf("line.current on the first line: %v", got)
 	}
 }

@@ -67,7 +67,7 @@ curl -fsSL https://github.com/yldm-tech/Kando/releases/latest/download/install.s
 
 在 Windows 上，在 PowerShell 中執行 `irm https://github.com/yldm-tech/Kando/releases/latest/download/install.ps1 | iex`，它會以靜默方式執行安裝程式。再次執行指令碼會以最新版本覆蓋已安裝的版本。
 
-版本中的其他檔案不是用來安裝的：`checksums.txt` 列出每個檔案的 SHA-256，每個檔案旁的 `.sha256` 是安裝指令碼檢查它用的，`appcast-*.xml` 是已安裝的看懂檢查更新時讀取的（請參閱[更新](#updates)）。
+版本中的其他檔案不是用來安裝的：`checksums.txt` 列出每個檔案的 SHA-256，每個檔案旁的 `.sha256` 是安裝指令碼檢查它用的，`nsgo-update.yaml`（1.13.1 及更早的版本是 `appcast-*.xml`）是已安裝的看懂檢查更新時讀取的（請參閱[更新](#updates)）。
 
 0.5.1 之後發布的 macOS 安裝檔以 YLDM 的 Developer ID 簽署，並經過 Apple 公證，開啟看懂時 macOS 不會再發出警告。
 
@@ -75,11 +75,11 @@ curl -fsSL https://github.com/yldm-tech/Kando/releases/latest/download/install.s
 
 ### 更新
 
-看懂會從 GitHub 上已簽署的版本自動更新。在 macOS 和 Windows 上，看懂內建的更新元件（macOS 上是 Sparkle，Windows 上是 WinSparkle）在背景大約每天檢查一次；有新版本時，它的視窗顯示新版本的版本說明（[CHANGELOG.md](apps/kando/CHANGELOG.md) 中該版本的一節），並提供「安裝更新項目」「稍後提醒我」和「略過此版本」，「安裝更新項目」會下載新版本、檢查簽章、安裝並重新啟動看懂。在 macOS 上，這個視窗還有 Sparkle 的一個勾選框，勾選後以後的更新會自動下載並安裝。
+看懂會從 GitHub 上已簽署的版本自動更新。它在開啟時和你回到看懂時檢查，每天最多一次。有新版本時它會詢問，並顯示版本說明（[CHANGELOG.md](apps/kando/CHANGELOG.md) 中該版本的一節）：「更新」會下載新版本、依發布中簽署過的檔案清單檢查、安裝並重新啟動看懂，「稍後」則留待以後再說。
 
 要立即檢查，在 macOS 上選擇選單列中的「看懂 › 檢查更新…」；Linux 和 Windows 沒有選單列，請在命令面板（Ctrl+K）中選擇「檢查更新…」。「設定 › 一般」中「版本」旁邊也有「檢查更新…」按鈕。
 
-在 Linux 上，看懂會在開啟時和你回到看懂時檢查同一個更新來源，每天最多一次。有新版本時它會詢問；如果是以 `.deb` 安裝的，點「更新」會下載新的套件、檢查簽章，並在你輸入密碼後以 `dpkg` 安裝。Arch 套件和 AppImage 無法就地更新：「更新」會開啟該版本的發布頁面，請以第一次安裝的方式安裝新版本，或再執行一次安裝指令碼。
+在 Linux 上，「更新」會在你輸入密碼後以 `dpkg` 安裝 `.deb`、以 `pacman` 安裝 Arch 套件，AppImage 則會取代自身。無法就地更新的副本會開啟該版本的發布頁面：請以第一次安裝的方式安裝新版本，或再執行一次安裝指令碼。
 
 ### 從原始碼建置
 

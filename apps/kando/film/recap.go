@@ -78,7 +78,7 @@ func (s *screen) recapCard() core.Node {
 			base.Button{TestID: "film-recap-continue", LabelFunc: continueLabel, OnPress: live.On(a, func(core.PressEvent) { a.ContinueRecap() }),
 				Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 				Style: core.Style{Direction: core.Row, Gap: 6, Height: core.Pt(30), Padding: core.Symmetric(0, 14), AlignItems: core.AlignCenter, CornerRadius: 15, Background: core.RGB(0xFFFFFF),
-					Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.88)}, FocusVisible: ui.FocusRing(cx, 2)},
+					Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.88)}, FocusVisible: ui.FocusRing(2)},
 				Children: []core.Node{
 					core.Icon{SVG: iconPlay, Style: core.Style{Width: core.Pt(10), Height: core.Pt(10), Color: core.RGB(0x1C1C20)}},
 					core.Text{ContentFunc: continueLabel, MaxLines: 1, PointerEvents: core.PointerEventsNone, Style: core.Style{FontSize: 12, LineHeight: 16, FontWeight: core.FontWeightBold, Color: core.RGB(0x1C1C20)}},
@@ -86,7 +86,7 @@ func (s *screen) recapCard() core.Node {
 			base.Button{TestID: "film-recap-start", LabelFunc: startLabel, OnPress: live.On(a, func(core.PressEvent) { a.StartOver() }),
 				Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 				Style: core.Style{Height: core.Pt(30), Padding: core.Symmetric(0, 14), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, CornerRadius: 15, Background: core.RGBA(0xFFFFFF, 0.14),
-					Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.22)}, FocusVisible: ui.FocusRing(cx, 2)},
+					Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.22)}, FocusVisible: ui.FocusRing(2)},
 				Children: []core.Node{core.Text{ContentFunc: startLabel, MaxLines: 1, PointerEvents: core.PointerEventsNone, Style: core.Style{FontSize: 12, LineHeight: 16, Color: onGlass}}}},
 		}}
 		note := core.Show{When: func() bool { return r().Note != nil }, Then: func(cx *core.Scope) core.Node {
@@ -114,7 +114,7 @@ func recapRow(cx *core.Scope, it RecapItem, press func()) core.Node {
 	return base.Button{TestID: "film-recap-item", LabelFunc: label, OnPress: func(core.PressEvent) { press() },
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 		Style: core.Style{Direction: core.Row, Gap: 8, Padding: core.Symmetric(3, 4), CornerRadius: 8, AlignItems: core.AlignStart,
-			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.1)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.1)}, FocusVisible: ui.FocusRing(-2)},
 		Children: []core.Node{
 			core.Text{Content: cueClock(it.At), PointerEvents: core.PointerEventsNone,
 				Style: core.Style{Width: core.Pt(38), FlexShrink: core.NoShrink, FontSize: 11, LineHeight: 18, Color: core.RGBA(0xFFFFFF, 0.6), FontVariant: core.FontTabularNums}},

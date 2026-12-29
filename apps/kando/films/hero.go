@@ -182,7 +182,7 @@ func (h hero) Render(cx *ns.Scope) ns.Node {
 		LabelFunc: func() string { return filmName(item()) },
 		OnPress:   live.On(a, func(ns.PressEvent) { a.Open(item()) }),
 		Style: ns.Style{CornerRadius: 18, Cursor: ns.CursorDefault,
-			Shadows: []ns.BoxShadow{theme.ShadowLifted}, FocusVisible: ui.FocusRing(cx, 2)},
+			Shadows: []ns.BoxShadow{theme.ShadowLifted}, FocusVisible: ui.FocusRing(2)},
 		StyleFunc: func() ns.Style {
 			height := heroHeight
 			if h.compact() {
@@ -248,7 +248,7 @@ func (b heroButton) Render(cx *ns.Scope) ns.Node {
 	shape.Background = fill
 	shape.Hover = &ns.Style{Background: ui.Mix(fill, heroShadow, 0.05)}
 	shape.Active = &ns.Style{Background: ui.Mix(fill, heroShadow, 0.12)}
-	shape.FocusVisible = ui.FocusRing(cx, 2)
+	shape.FocusVisible = ui.FocusRing(2)
 	return base.Button{TestID: b.testID, LabelFunc: b.label, OnPress: func(ns.PressEvent) { b.press() }, Style: shape, Children: children}
 }
 

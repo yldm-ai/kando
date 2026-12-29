@@ -50,14 +50,14 @@ func settingsSheet(cx *core.Scope, p *play, l *Layer, open *core.Signal[bool]) c
 		return base.Button{TestID: id, LabelFunc: title, OnPress: func(core.PressEvent) { press() }, Style: st, Children: []core.Node{
 			core.Text{ContentFunc: title, MaxLines: 1, Style: core.Style{FontSize: 16, LineHeight: 21, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: theme.PlayerInk}},
 			core.Text{ContentFunc: value, MaxLines: 1, Style: core.Style{FontSize: 14, LineHeight: 19, Color: faint(0.5)}},
-			ui.IconOf(look.Chevron, 13, func() core.Color { return faint(0.3) }),
+			core.Icon{SVG: look.Chevron(), Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: faint(0.3)} }},
 		}}
 	}
 	round := func(id string, icon func() *core.SVG, text func() string, press func()) core.Node {
 		return base.Button{TestID: id, LabelFunc: text, OnPress: func(core.PressEvent) { press() },
 			Style: core.Style{Width: core.Pt(36), Height: core.Pt(36), CornerRadius: 18, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: faint(0.14),
 				Active: &core.Style{Opacity: core.Alpha(0.7)}},
-			Children: []core.Node{ui.IconOf(icon, 18, func() core.Color { return theme.PlayerInk })}}
+			Children: []core.Node{core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(18), Height: core.Pt(18), Color: theme.PlayerInk}}}}
 	}
 	pip := func() bool { return p.pip.Get().Supported }
 	// The title stays over the scroll, so a drag down on it, as on the grabber, swipes the sheet away whatever the scroll does.

@@ -23,17 +23,16 @@ func addingStep(cx *core.Scope, form sources.Form, added *core.Signal[store.Sour
 
 // addedCard is the green card that names the source added and where it is, as the Library's NAS group will list it.
 func addedCard(cx *core.Scope, added *core.Signal[store.Source]) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{TestID: "onboarding-added-card", Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Padding: core.Symmetric(12, 14), CornerRadius: 16, BorderCurve: core.BorderCurveContinuous,
 		Background: ui.Alpha(theme.StatusOK, 0.12)},
 		Children: []core.Node{
 			core.View{Style: core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: theme.StatusOK},
-				Children: []core.Node{ui.Icon(lucide.Check, 14, func() core.Color { return theme.OnPicture })}},
+				Children: []core.Node{core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: theme.OnPicture}}}},
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
 				core.Text{TestID: "onboarding-added", ContentFunc: func() string { return locales.OnboardingAdded(cx, added.Get().Name) }, Role: core.RoleHeader, LiveRegion: core.LiveRegionPolite,
-					Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold}, StyleFunc: ui.Colored(colors.Text)},
+					Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightBold, Color: core.ColorText}},
 				core.Text{TestID: "onboarding-added-place", ContentFunc: func() string { return sources.Summary(cx, added.Get()) },
-					Style: core.Style{FontSize: 12, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)},
+					Style: core.Style{FontSize: 12, LineHeight: 16, Color: core.ColorTextMuted}},
 			}},
 		}}
 }

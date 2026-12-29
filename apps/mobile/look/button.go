@@ -45,7 +45,7 @@ func (b Button) Render(cx *core.Scope) core.Node {
 	var tint func() core.Color
 	if b.Kind == Plain {
 		// A ghost's text is the ink; Plain's is the accent.
-		shape.Height, text.Color, tint = core.Pt(44), accent, ui.Fixed(accent)
+		shape.Height, text.Color, tint = core.Pt(44), accent, func() core.Color { return accent }
 	}
 	if b.Tall {
 		shape.Height, shape.CornerRadius, text.FontWeight = core.Pt(56), 16, core.FontWeightBold
@@ -100,13 +100,13 @@ func (b CircleButton) Render(cx *core.Scope) core.Node {
 			}
 			return core.Style{Background: colors.Surface(), Color: colors.Accent(), Shadows: []core.BoxShadow{core.Ring(0.5, ui.Alpha(colors.Text(), 0.08))}}
 		},
-		Children: []core.Node{ui.Icon(b.Icon, size, ui.Inherited)}}
+		Children: []core.Node{core.Icon{SVGFunc: b.Icon, Style: core.Style{Width: core.Pt(size), Height: core.Pt(size)}}}}
 	children := []core.Node{face}
 	if b.Badge != nil {
 		children = append(children, b.Badge)
 	}
 	return base.Button{TestID: b.TestID, LabelFunc: b.Label, OnPress: func(core.PressEvent) { b.OnPress() },
 		Style:     core.Style{Width: core.Pt(44), Height: core.Pt(44), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Active: &core.Style{Opacity: core.Alpha(0.7)}},
-		StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(cx, -2)} },
+		StyleFunc: func() core.Style { return core.Style{FocusVisible: ui.FocusRing(-2)} },
 		Children:  children}
 }

@@ -186,7 +186,7 @@ func (s *screen) panelTabBar(cx *ns.Scope) ns.Node {
 					}
 				},
 				Style: ns.Style{FlexGrow: 1, FlexShrink: ns.NoShrink, Height: ns.Pt(26), Padding: ns.Symmetric(0, padding), CornerRadius: 9, JustifyContent: ns.JustifyCenter, AlignItems: ns.AlignCenter,
-					Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
+					Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(-2)},
 				StyleFunc: func() ns.Style {
 					if on() {
 						return ns.Style{Background: ns.RGBA(0xFFFFFF, 0.22)}
@@ -372,7 +372,7 @@ func (s *screen) heldLine(cx *ns.Scope, cues func() []core.Segment, ready func()
 // heldButtonStyle is the style of the buttons under the held line: pills of white at 14%, lit as the pointer rests on them.
 func heldButtonStyle(cx *ns.Scope) ns.Style {
 	return ns.Style{Direction: ns.Row, Gap: 5, AlignItems: ns.AlignCenter, Height: ns.Pt(24), Padding: ns.Symmetric(0, 10), CornerRadius: 12, JustifyContent: ns.JustifyCenter, Background: ns.RGBA(0xFFFFFF, 0.14),
-		Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.22)}, FocusVisible: ui.FocusRing(cx, -2)}
+		Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.22)}, FocusVisible: ui.FocusRing(-2)}
 }
 
 // heldButtonText is the label of a button under the held line.
@@ -432,7 +432,7 @@ func subsChip(cx *ns.Scope, testID string, label func() string, total func() int
 	}
 	return base.Button{TestID: testID, LabelFunc: name, Selected: on, OnPress: press,
 		Style: ns.Style{Direction: ns.Row, Height: ns.Pt(24), Padding: ns.Symmetric(0, 10), CornerRadius: 12, Gap: 3, AlignItems: ns.AlignCenter,
-			Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.18)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.18)}, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() ns.Style {
 			if on() {
 				return ns.Style{Background: ns.RGBA(0xFFFFFF, 0.25)}
@@ -624,6 +624,23 @@ func (s *screen) cueList(cx *ns.Scope, cues func() []core.Segment, shown func() 
 			away.Set(true)
 		}
 	})
+	// A list at its very top shows the rows that come in before the first; this one stays on the row it was on, as it does scrolled anywhere else.
+	atTop := true
+	var first cueKey
+	cx.Effect(func() {
+		rs, was := rows(), first
+		first = cueKey{}
+		if len(rs) > 0 {
+			first = keyOf(rs[0])
+		}
+		if !atTop || !was.ok || first == was {
+			return
+		}
+		if row := slices.IndexFunc(rs, func(r listRow) bool { return keyOf(r) == was }); row > 0 {
+			list.ScrollToIndex(row, false)
+		}
+	})
+	scrolled := func(e ns.ScrollEvent) { atTop = e.Offset.Y < 1 }
 	viewable := func(v ns.ViewableItems) {
 		var r [2]cueKey
 		if n := len(v.Viewable); n > 0 {
@@ -647,14 +664,14 @@ func (s *screen) cueList(cx *ns.Scope, cues func() []core.Segment, shown func() 
 				OnPress: func(ns.PressEvent) { follow(target()) },
 				Style: ns.Style{Height: ns.Pt(28), Padding: ns.Symmetric(0, 12), CornerRadius: 14, JustifyContent: ns.JustifyCenter, Background: ns.RGBA(0x3A3A40, 0.95),
 					Shadows: []ns.BoxShadow{theme.GlassTip.Rim(), theme.ShadowHUD},
-					Hover:   &ns.Style{Background: ns.RGBA(0x4A4A52, 0.95)}, FocusVisible: ui.FocusRing(cx, -2)},
+					Hover:   &ns.Style{Background: ns.RGBA(0x4A4A52, 0.95)}, FocusVisible: ui.FocusRing(-2)},
 				Children: []ns.Node{ns.Text{ContentFunc: label, MaxLines: 1, Style: ns.Style{FontSize: 12, LineHeight: 16, FontWeight: ns.FontWeightSemibold, Color: onGlass}}},
 			}}}
 	}}
 	return ns.Show{
 		When: func() bool { return len(rows()) > 0 },
 		Then: func(cx *ns.Scope) ns.Node {
-			return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{s.cueRows(cx, list, cues, rows, gaps, current, playingGap, making, clockWidth, viewable), pill}}
+			return ns.View{Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0)}, Children: []ns.Node{s.cueRows(cx, list, cues, rows, gaps, current, playingGap, making, clockWidth, viewable, scrolled), pill}}
 		},
 		Else: func(cx *ns.Scope) ns.Node {
 			return panelNote(func() string {
@@ -724,10 +741,11 @@ func (k cueKey) before(o cueKey) bool {
 	return k.start < o.start || k.start == o.start && k.nth < o.nth
 }
 
-// cueRows is the list of rows, the playing line or gap lit, which reports the rows in view to viewable.
-func (s *screen) cueRows(cx *ns.Scope, list *ns.Ref, cues func() []core.Segment, rows func() []listRow, gaps func() []Gap, current, playingGap func() int, making func() bool, clockWidth func() ns.Points, viewable func(ns.ViewableItems)) ns.Node {
+// cueRows is the list of rows, the playing line or gap lit, which reports the rows in view to viewable and where it is scrolled to scrolled.
+func (s *screen) cueRows(cx *ns.Scope, list *ns.Ref, cues func() []core.Segment, rows func() []listRow, gaps func() []Gap, current, playingGap func() int, making func() bool, clockWidth func() ns.Points, viewable func(ns.ViewableItems), scrolled func(ns.ScrollEvent)) ns.Node {
 	return ns.List{TestID: "film-cues", Ref: list, Style: ns.Style{FlexGrow: 1, MinHeight: ns.Pt(0)}, EstimatedSize: 56,
 		OnViewableItemsChange: viewable,
+		OnScroll:              scrolled,
 		Count:                 func() int { return len(rows()) },
 		Key: func(i int) any {
 			if rs := rows(); i < len(rs) {
@@ -782,7 +800,7 @@ func (s *screen) gapRow(cx *ns.Scope, gap func() Gap, on, making func() bool) ns
 	return base.Button{TestID: "film-cue-gap", LabelFunc: text, Selected: on,
 		OnPress: live.On(a, func(ns.PressEvent) { a.Seek(gap().Start + a.Delay()) }),
 		Style: ns.Style{Padding: ns.Symmetric(9, 10), Margin: ns.Edges{Top: 3, Bottom: 3}, CornerRadius: 10, BorderWidth: 1, BorderStyle: ns.BorderDashed, BorderColor: cueGapBorder,
-			Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() ns.Style {
 			if on() {
 				return ns.Style{Background: panelCurrent, BorderStyle: ns.BorderSolid}
@@ -876,7 +894,7 @@ func (s *screen) cueRow(cx *ns.Scope, cue func() core.Segment, index func() int,
 				a.Seek(cue().Start + a.Delay())
 			}),
 			Style: ns.Style{Direction: ns.Row, Gap: 10, Padding: ns.Symmetric(8, 10), CornerRadius: 10, AlignItems: ns.AlignStart,
-				Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
+				Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(-2)},
 			StyleFunc: func() ns.Style {
 				if current() {
 					return ns.Style{Background: panelCurrent}
@@ -1058,7 +1076,7 @@ func (s *screen) chapterRow(cx *ns.Scope, index func() int, ch func() Chapter) n
 		Selected: active,
 		OnPress:  live.On(a, func(ns.PressEvent) { a.Seek(ch().Start + a.Delay()) }),
 		Style: ns.Style{Direction: ns.Row, Gap: 12, Padding: ns.All(8), CornerRadius: 12, AlignItems: ns.AlignCenter,
-			Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() ns.Style {
 			if active() {
 				return ns.Style{Background: ns.RGBA(0xFFFFFF, 0.16)}
@@ -1195,8 +1213,11 @@ func (s *screen) infoTab(cx *ns.Scope) ns.Node {
 				copyInfoButton(cx, st.record),
 			}},
 		}}))
-		return ns.Scroll{TestID: "film-info", Style: ns.Style{FlexGrow: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{
-			ns.View{Style: ns.Style{Padding: ns.Edges{Right: 14, Bottom: 16, Left: 14}, Gap: 12}, Children: groups},
+		// Named by its film, so another film's info opens at its top, while this one's keeps its place as it is built again.
+		return ns.View{TestID: "film-info-" + item.Key, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinHeight: ns.Pt(0), AlignItems: ns.AlignStretch}, Children: []ns.Node{
+			ns.Scroll{TestID: "film-info", Style: ns.Style{FlexGrow: 1, MinHeight: ns.Pt(0)}, Children: []ns.Node{
+				ns.View{Style: ns.Style{Padding: ns.Edges{Right: 14, Bottom: 16, Left: 14}, Gap: 12}, Children: groups},
+			}},
 		}}
 	})
 }

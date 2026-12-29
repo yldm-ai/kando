@@ -103,9 +103,8 @@ func (s Sheet) addButton(cx *core.Scope, look func() Look) core.Node {
 
 // summary is what the sheet says under its title: how many films were found and the room they take, that those past the limit were left out, how many of them the library has, and how many files were not videos.
 func summary(cx *core.Scope, look func() Look) core.Node {
-	colors := ui.ColorsOf(cx)
 	line := func(id string, text func() string) core.Node {
-		return core.Text{ContentFunc: text, TestID: id, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{ContentFunc: text, TestID: id, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})}
 	}
 	// A line shown while when is true.
 	shown := func(when func() bool, id string, text func() string) core.Node {
@@ -136,12 +135,11 @@ func (s Sheet) choice() core.Node {
 
 // choiceGroup is choice's radio group in the language the app shows now, set(on) choosing whether Add queues the films.
 func (s Sheet) choiceGroup(cx *core.Scope, set func(on bool) func(bool)) core.Node {
-	colors := ui.ColorsOf(cx)
 	// A choice's title over its hint, which wraps within the sheet.
 	hint := func(title, text string) []core.Node {
 		return []core.Node{core.View{Style: core.Style{Gap: 2, FlexShrink: core.Shrink(1), FlexGrow: 1, MinWidth: core.Pt(0)}, Children: []core.Node{
 			core.Text{Content: title, Style: ui.TypeBody},
-			core.Text{Content: text, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{Content: text, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 		}}}
 	}
 	return ui.RadioGroup{Label: locales.DropHow(cx), TestID: "drop-how", Style: core.Style{Gap: 10}, Children: []core.Node{
@@ -154,7 +152,6 @@ func (s Sheet) choiceGroup(cx *core.Scope, set func(on bool) func(bool)) core.No
 
 // disguised is the warning that names the programs found named as videos are, at most the first two, which are not added and are best left unopened.
 func disguised(cx *core.Scope, look func() Look) core.Node {
-	colors := ui.ColorsOf(cx)
 	text := func() string {
 		l := look()
 		if l.Disguised > 1 && l.Named[1] != "" {
@@ -162,7 +159,7 @@ func disguised(cx *core.Scope, look func() Look) core.Node {
 		}
 		return locales.DropDisguised(cx, l.Disguised, l.Named[0])
 	}
-	return core.Text{ContentFunc: text, TestID: "drop-disguised", Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Danger)}
+	return core.Text{ContentFunc: text, TestID: "drop-disguised", Style: ui.TypeBody.Merge(core.Style{Color: core.ColorDanger})}
 }
 
 // byteSize writes n bytes as the size a person reads, in MB or GB, as Settings › 隐私 writes what it freed.

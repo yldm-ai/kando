@@ -21,19 +21,25 @@ type List struct{ App App }
 func (l List) Render(cx *ns.Scope) ns.Node {
 	a := l.App
 	rows := ns.NewMemoFunc(cx, live.Func(a, a.Subscriptions), slices.Equal[[]Item])
-	colors := ui.ColorsOf(cx)
-	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.SubscribeAddButton(cx) }, Size: 22, TestID: "subscribe-add", OnPress: live.Do(a, a.AskSubscription)}
-	actions := ui.Tooltip{TextFunc: func() string { return locales.SubscribeAddTooltip(cx) }, Trigger: add, Style: ns.Style{FlexShrink: ns.NoShrink}}
-	empty := ns.Text{TestID: "subscribe-empty", ContentFunc: func() string { return locales.SubscribeEmpty(cx) }, Style: ns.Style{FontSize: 11, LineHeight: 16, Padding: ns.Edges{Top: 2, Right: 10, Left: 10}}, StyleFunc: ui.Colored(colors.Muted)}
+	add := ui.IconButton{Icon: lucide.Plus, LabelFunc: func() string { return locales.SubscribeAddButton(cx) }, Tooltip: func() string { return locales.SubscribeAddTooltip(cx) }, Size: 22, TestID: "subscribe-add", OnPress: live.Do(a, a.AskSubscription), Style: ns.Style{FlexShrink: ns.NoShrink}}
+	empty := ns.Text{TestID: "subscribe-empty", ContentFunc: func() string { return locales.SubscribeEmpty(cx) }, Style: ns.Style{FontSize: 11, LineHeight: 16, Padding: ns.Edges{Top: 2, Right: 10, Left: 10}, Color: ns.ColorTextMuted}}
 	return ui.Sidebar{
 		TestID: "sidebar-subscriptions",
 		SectionsFunc: func() []ui.SidebarSection {
 			list := rows.Get()
 			items := make([]ui.SidebarItem, len(list))
 			for i, it := range list {
-				items[i] = ui.SidebarItem{ID: it.ID, Text: rowName(cx, it), TestID: "subscription-" + it.ID, Content: rowContent(cx, it)}
+				items[i] = ui.SidebarItem{ID: it.ID, Text: rowName(cx, it), TestID: "subscription-" + it.ID, Content: ns.Dynamic(func(cx *ns.Scope) ns.Node {
+					// ui.Sidebar keeps the content an item had when its ID first showed, so the content follows its subscription itself.
+					list := rows.Get()
+					at := slices.IndexFunc(list, func(o Item) bool { return o.ID == it.ID })
+					if at < 0 {
+						return nil
+					}
+					return rowContent(cx, list[at])
+				})}
 			}
-			section := ui.SidebarSection{Title: locales.SubscribeSection(cx), Items: items, Actions: actions}
+			section := ui.SidebarSection{Title: locales.SubscribeSection(cx), Items: items, Actions: add}
 			if len(list) == 0 {
 				section.Note = empty
 			}
@@ -59,10 +65,10 @@ func rowName(cx *ns.Scope, it Item) string {
 // rowContent is a row's mark, name and what is at its end: the warning, the new videos' count or 检查中…, one of them, in that order of weight. A paused subscription's name is faded.
 func rowContent(cx *ns.Scope, it Item) ns.Node {
 	colors, k := ui.ColorsOf(cx), theme.Of(cx)
-	name := ui.Text(it.Name, 13, ui.Regular, colors.Text)
+	name := ns.Text{Content: it.Name, Style: ns.Style{FontSize: 13, FontWeight: ui.Regular, Color: ns.ColorText}}
 	name.MaxLines, name.Style.FlexGrow, name.Style.FlexShrink = 1, 1, ns.Shrink(1)
 	if it.Paused {
-		name.StyleFunc = ui.Colored(colors.Muted)
+		name.Style.Color = ns.ColorTextMuted
 	}
 	children := []ns.Node{Mark(it.Platform, 18), name}
 	switch {
@@ -76,11 +82,11 @@ func rowContent(cx *ns.Scope, it Item) ns.Node {
 			StyleFunc: func() ns.Style { return ns.Style{Background: k.WarnMark(), Color: colors.OnAccent()} }}
 		children = append(children, ui.Tooltip{Text: tip, Trigger: bang, Style: ns.Style{FlexShrink: ns.NoShrink}})
 	case it.Checking:
-		children = append(children, ns.Text{Content: locales.SubscribeChecking(cx), MaxLines: 1, Style: ns.Style{FontSize: 11, FlexShrink: ns.NoShrink}, StyleFunc: ui.Colored(colors.Muted)})
+		children = append(children, ns.Text{Content: locales.SubscribeChecking(cx), MaxLines: 1, Style: ns.Style{FontSize: 11, FlexShrink: ns.NoShrink, Color: ns.ColorTextMuted}})
 	case it.Waiting > 0:
-		count := ui.Tabular(ns.Text{Content: strconv.Itoa(it.Waiting), TestID: "subscription-waiting-" + it.ID, MaxLines: 1,
-			Style:     ns.Style{FontSize: 10, LineHeight: 16, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 6), CornerRadius: 8, FlexShrink: ns.NoShrink},
-			StyleFunc: func() ns.Style { return ns.Style{Background: colors.AccentFill(), Color: colors.OnAccent()} }})
+		count := ns.Text{Content: strconv.Itoa(it.Waiting), TestID: "subscription-waiting-" + it.ID, MaxLines: 1,
+			Style:     ns.Style{FontSize: 10, LineHeight: 16, FontWeight: ui.Bold, Padding: ns.Symmetric(0, 6), CornerRadius: 8, FlexShrink: ns.NoShrink, FontVariant: ns.FontTabularNums},
+			StyleFunc: func() ns.Style { return ns.Style{Background: colors.AccentFill(), Color: colors.OnAccent()} }}
 		children = append(children, count)
 	}
 	return ns.Group(children)

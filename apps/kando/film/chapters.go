@@ -105,7 +105,7 @@ func (s *screen) chaptersHeader(cx *ns.Scope) ns.Node {
 					a.SetFilmChapterUse(use)
 				}),
 				Style: ns.Style{FlexShrink: ns.NoShrink, Height: ns.Pt(22), Padding: ns.Symmetric(0, 9), CornerRadius: 11, Background: ns.RGBA(0xFFFFFF, 0.12), JustifyContent: ns.JustifyCenter,
-					Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(cx, 2)},
+					Hover: &ns.Style{Background: ns.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(2)},
 				Children: []ns.Node{ns.Text{ContentFunc: func() string { return cutLabel(cx, atSite()) }, Style: ns.Style{FontSize: 11, LineHeight: 14, Color: onGlass}}}},
 		}}
 	}}

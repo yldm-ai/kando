@@ -11,9 +11,9 @@ import (
 	"kando/apps/kando/plugins"
 	"kando/apps/kando/plugins/script/signature"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/tsx"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/tsx"
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
 )
 
 // Limits are what every plugin Kando loads runs under: tsx.DefaultLimits, which keep it hardened (no eval, no Function, frozen prototypes) and bound its stack, nodes and the rest, with what a plugin of functions needs (docs/plugin-system.md 3.3). Its entry module has a second to run and each call into it half of one, so a plugin that computes for longer splits its work with await; the engine's goroutine, the window's, is never held longer by one piece. Every field is set from DefaultLimits, never written as a literal, since a field left zero is no limit at all and Harden's zero is off.
@@ -49,19 +49,19 @@ func HostPartition(id, signer string) string { return "pluginhost." + id + "." +
 
 // Sandbox is the one sandbox a plugin runs in: Limits, its own host, the partition of its id and signer, and a grant made from nothing, its permissions and its HTTP rules alone, never a copy of what the package declares with parts taken out, so no capability the package signed (secrets, openUrl, a web view) is ever granted (docs/plugin-system.md 3.3). The grant is never nil: tsx reads a nil grant as everything the package declares. onView hears the runtime of a view as it starts (tsx.Sandbox.OnViewRuntime), and onStop why the runtime stopped (OnStop), both on the engine's goroutine; nil hears nothing.
 func Sandbox(id, signer string, grant plugins.Grant, host *core.Host, onView func(*tsx.ViewRuntime), onStop func(error)) tsx.Sandbox {
-	g := &pkg.Capabilities{}
+	g := &nsgopkg.Capabilities{}
 	for _, p := range grant.Perms {
 		g.Host = append(g.Host, string(p))
 	}
 	if len(grant.Network) > 0 {
-		g.Network = &pkg.Network{HTTP: slices.Clone(grant.Network)}
+		g.Network = &nsgopkg.Network{HTTP: slices.Clone(grant.Network)}
 	}
 	return tsx.Sandbox{Limits: Limits(), Grant: g, Host: host, Storage: Partition(id, signer), OnViewRuntime: onView, OnStop: onStop}
 }
 
 // probeSandbox is the sandbox Probe reads a plugin in: probeLimits, no host, an empty grant and a partition of its own, random, which Probe clears as it is done, as tsx would otherwise give the plugin its app ID's partition, which nothing clears.
 func probeSandbox(partition string) tsx.Sandbox {
-	return tsx.Sandbox{Limits: probeLimits(), Grant: &pkg.Capabilities{}, Storage: partition}
+	return tsx.Sandbox{Limits: probeLimits(), Grant: &nsgopkg.Capabilities{}, Storage: partition}
 }
 
 // Load runs the plugin v under cx with what grant allows, through its own host, which must be no other plugin's (Sandbox), for a Runner to call, and checks that it exports every function its contributions call (Manifest.ExportsNeeded), which Probe did not for a package that signed its manifest: plugins.ErrTampered otherwise. It notes what the Go heap held before, which the watchdog measures the plugin's growth from. The Runner that holds the plugin (Runner.Hold) hears when tsx stops its runtime. Call it on the engine's goroutine; it runs the plugin's entry module, a second at most.
@@ -88,7 +88,7 @@ func Load(cx *core.Scope, v Verified, grant plugins.Grant, host *core.Host) (*Pl
 // manifestExport is the function a plugin's code says what it is with, when its package did not sign its manifest (signature.SignedManifest).
 const manifestExport = "kandoManifest"
 
-// Probe checks, before the plugin v runs with what the user granted, that what it may reach and adds is what its manifest, as its file says it (Verified.Manifest), says: capabilities, optional, contributes, credentials, settings and events, key for key, and nothing else (signature.CheckManifest). A package that signed its manifest (pkg.Contents.Extra) had it compared as it verified (Verify), so when every Kando its manifest runs on compares it too (signature.ComparesManifest) its code does not run here and nothing is left to check: the functions its contributions call are checked as it loads (Load). One whose manifest runs on a Kando that still asks the code is asked here as that Kando asks it, so a plugin that leaves kandoManifest out fails here and not only there. For one that did not, as a package nsgo publish signs without -extra, the signature does not cover kando-plugin.json, so Probe runs it under cx in a sandbox that grants nothing (probeSandbox), calls its kandoManifest, compares what it returns with the manifest and closes it, and checks that it exports every function its contributions call (Manifest.ExportsNeeded). Its entry module runs there before the user agreed to anything, which is why the sandbox grants nothing and its partition is thrown away. A plugin that does not export kandoManifest, or fails as it loads or says it, is ErrNoManifest; one that says something else plugins.ErrTampered. Call it on the engine's goroutine.
+// Probe checks, before the plugin v runs with what the user granted, that what it may reach and adds is what its manifest, as its file says it (Verified.Manifest), says: capabilities, optional, contributes, credentials, settings and events, key for key, and nothing else (signature.CheckManifest). A package that signed its manifest (nsgopkg.Contents.Extra) had it compared as it verified (Verify), so when every Kando its manifest runs on compares it too (signature.ComparesManifest) its code does not run here and nothing is left to check: the functions its contributions call are checked as it loads (Load). One whose manifest runs on a Kando that still asks the code is asked here as that Kando asks it, so a plugin that leaves kandoManifest out fails here and not only there. For one that did not, as a package nsgo-tsx publish signs without -extra, the signature does not cover kando-plugin.json, so Probe runs it under cx in a sandbox that grants nothing (probeSandbox), calls its kandoManifest, compares what it returns with the manifest and closes it, and checks that it exports every function its contributions call (Manifest.ExportsNeeded). Its entry module runs there before the user agreed to anything, which is why the sandbox grants nothing and its partition is thrown away. A plugin that does not export kandoManifest, or fails as it loads or says it, is ErrNoManifest; one that says something else plugins.ErrTampered. Call it on the engine's goroutine.
 func Probe(cx *core.Scope, v Verified) error {
 	m := v.Manifest
 	if v.Package.Extra != nil && signature.ComparesManifest(m) {

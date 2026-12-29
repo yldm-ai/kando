@@ -86,7 +86,7 @@ func (s *screen) notesTab(cx *ns.Scope) ns.Node {
 		return base.Tab{TestID: id, Selected: on,
 			OnPress: live.On(a, func(ns.PressEvent) { *a.NotesWords() = word }),
 			Style: ns.Style{FlexGrow: 1, FlexBasis: ns.Pt(0), Height: ns.Pt(24), CornerRadius: 8, JustifyContent: ns.JustifyCenter, AlignItems: ns.AlignCenter,
-				Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
+				Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(-2)},
 			StyleFunc: func() ns.Style {
 				if on() {
 					return ns.Style{Background: ns.RGBA(0xFFFFFF, 0.22)}
@@ -137,7 +137,7 @@ func (s *screen) reviewCard(cx *ns.Scope) ns.Node {
 		OnPress: live.On(a, func(ns.PressEvent) { a.StartReview() }),
 		Style: ns.Style{Direction: ns.Row, AlignItems: ns.AlignCenter, Gap: 10, Padding: ns.All(12), CornerRadius: 14,
 			Shadows: []ns.BoxShadow{{Spread: 0.5, Color: ns.RGBA(0x8CBEFF, 0.45), Inset: true}},
-			Hover:   &ns.Style{Opacity: ns.Alpha(0.9)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover:   &ns.Style{Opacity: ns.Alpha(0.9)}, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() ns.Style { return ns.Style{Background: ui.Alpha(ui.ColorsOf(cx).AccentFill(), 0.35)} },
 		Children: []ns.Node{
 			ns.View{PointerEvents: ns.PointerEventsNone, Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2}, Children: []ns.Node{
@@ -195,7 +195,7 @@ func (s *screen) noteRow(cx *ns.Scope, note func() Note, index func() int) ns.No
 				Desktop: ns.DesktopViewProps{WindowDrag: ns.WindowDragOff},
 				OnPress: live.On(a, func(ns.PressEvent) { a.Seek(note().Start + a.Delay()) }),
 				Style: ns.Style{FlexGrow: 1, FlexShrink: ns.Shrink(1), MinWidth: ns.Pt(0), Gap: 2, CornerRadius: 6,
-					Hover: &ns.Style{Opacity: ns.Alpha(0.85)}, FocusVisible: ui.FocusRing(cx, -2)},
+					Hover: &ns.Style{Opacity: ns.Alpha(0.85)}, FocusVisible: ui.FocusRing(-2)},
 				Children: []ns.Node{
 					ns.Text{ContentFunc: meta, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 11, LineHeight: 14, FontVariant: ns.FontTabularNums, Color: onGlass, Opacity: ns.Alpha(0.6)}},
 					ns.Text{TestID: "film-note-first", ContentFunc: first, PointerEvents: ns.PointerEventsNone, Style: ns.Style{FontSize: 13, LineHeight: 18, Color: onGlass}},

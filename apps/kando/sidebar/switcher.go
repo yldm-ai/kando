@@ -29,7 +29,7 @@ type switcher struct{ a App }
 // Render implements core.Node.
 func (s switcher) Render(cx *core.Scope) core.Node {
 	a := s.a
-	colors, k := ui.ColorsOf(cx), theme.Of(cx)
+	k := theme.Of(cx)
 	name := live.Func(a, func() string {
 		if dir := a.LibraryDir(); dir != "" {
 			return Title(dir)
@@ -59,13 +59,13 @@ func (s switcher) Render(cx *core.Scope) core.Node {
 	tile := core.View{
 		Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), FlexShrink: core.NoShrink, CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 			Gradients: []core.Gradient{core.LinearGradient(135, tileFrom, tileTo)}},
-		Children: []core.Node{ui.IconOf(glyph, 14, ui.Fixed(white))},
+		Children: []core.Node{core.Icon{SVGFunc: glyph, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: white}}},
 	}
 	// The prototype's two lines take 15 and 16 points, the browser's normal line heights for these sizes, which puts the caption's top 4.5 points below the pill's.
 	caption := core.Text{ContentFunc: func() string { return locales.SidebarLibrary(cx) }, MaxLines: 1,
-		Style: core.Style{FontSize: 11, LineHeight: 16.5, FontWeight: ui.Bold, LetterSpacing: 0.2}, StyleFunc: ui.Colored(colors.Muted)}
+		Style: core.Style{FontSize: 11, LineHeight: 16.5, FontWeight: ui.Bold, LetterSpacing: 0.2, Color: core.ColorTextMuted}}
 	title := core.Text{ContentFunc: name, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-		Style: core.Style{FontSize: 13, LineHeight: 16, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)}
+		Style: core.Style{FontSize: 13, LineHeight: 16, FontWeight: ui.Semibold, Color: core.ColorText}}
 	label := func() string {
 		if locked() {
 			return locales.SidebarSwitcherLabel(cx, locales.LockLibraryLocked(cx, name()))
@@ -79,7 +79,7 @@ func (s switcher) Render(cx *core.Scope) core.Node {
 		Expanded:  open.Get,
 		OnPress:   press,
 		Style: core.Style{Direction: core.Row, FlexGrow: 1, Height: core.Pt(40), AlignItems: core.AlignCenter, Gap: 9, Padding: core.Symmetric(0, rowPad), CornerRadius: rowRadius,
-			Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(cx, -2)},
+			Cursor: core.CursorDefault, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() core.Style {
 			rim := []core.BoxShadow{{Spread: 0.5, Color: k.Shade(0.06), Inset: true}}
 			if open.Get() {
@@ -90,7 +90,7 @@ func (s switcher) Render(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			tile,
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, Children: []core.Node{caption, title}},
-			ui.Icon(svg(iconUpDown), 10, colors.Muted),
+			core.Icon{SVG: iconUpDown, Style: core.Style{Width: core.Pt(10), Height: core.Pt(10), Color: core.ColorTextMuted}},
 		},
 	}
 	return core.View{Ref: place, Style: rowStyle, Children: []core.Node{button}}

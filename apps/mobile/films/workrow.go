@@ -65,7 +65,6 @@ func (v *view) workUnreachable(w catalog.Work) bool {
 
 // workMark is the end of a work's row: how many of its films were not watched, in the accent, or a check once all were.
 func (v *view) workMark(cx *core.Scope, w func() catalog.Work, id string) core.Node {
-	colors := ui.ColorsOf(cx)
 	left := func() int { return catalog.Unwatched(w()) }
 	return core.View{Style: core.Style{Width: core.Pt(44), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.Show{When: func() bool { return left() > 0 },
@@ -74,7 +73,7 @@ func (v *view) workMark(cx *core.Scope, w func() catalog.Work, id string) core.N
 			},
 			Else: func(cx *core.Scope) core.Node {
 				return core.View{TestID: "films-work-watched-" + id, Role: core.RoleImage, LabelFunc: func() string { return locales.FilmsWorkAllWatched(cx) },
-					Children: []core.Node{ui.Icon(lucide.Check, 16, colors.Muted)}}
+					Children: []core.Node{core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: core.ColorTextMuted}}}}
 			}},
 	}}
 }
@@ -126,9 +125,8 @@ func (v *view) workRow(cx *core.Scope, r func() catalog.Row, i func() int) core.
 
 // workText is a work's name, what it says under it, and the bar of one of its films downloading.
 func (v *view) workText(cx *core.Scope, w func() catalog.Work, id string) []core.Node {
-	colors := ui.ColorsOf(cx)
 	return []core.Node{
-		core.Text{TestID: "films-work-title-" + id, ContentFunc: func() string { return w().Title }, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(colors.Text)},
+		core.Text{TestID: "films-work-title-" + id, ContentFunc: func() string { return w().Title }, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightSemibold, Color: core.ColorText}},
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 5}, Children: []core.Node{
 			sourceMark(func() string {
 				if f := w().Films; len(f) > 0 {
@@ -136,7 +134,7 @@ func (v *view) workText(cx *core.Scope, w func() catalog.Work, id string) []core
 				}
 				return ""
 			}),
-			core.Text{TestID: "films-work-facts-" + id, ContentFunc: func() string { return workFacts(cx, w()) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{TestID: "films-work-facts-" + id, ContentFunc: func() string { return workFacts(cx, w()) }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FlexShrink: core.Shrink(1), Color: core.ColorTextMuted})},
 		}},
 		core.Show{When: func() bool { _, ok := v.workDownload(w()); return ok }, Then: func(cx *core.Scope) core.Node {
 			return ui.Progress{LabelFunc: func() string { return locales.FilmDownload(cx) }, Value: func() float32 { t, _ := v.workDownload(w()); return t.Fraction() * 100 }, Style: core.Style{Margin: core.Edges{Top: 2}}}
@@ -173,7 +171,7 @@ func (v *view) workCell(cx *core.Scope, r func() catalog.Row) core.Node {
 									StyleFunc: func() core.Style {
 										return core.Style{Background: colors.Surface(), BorderWidth: 1, BorderColor: colors.Line()}
 									},
-									Children: []core.Node{ui.Icon(lucide.Check, 12, colors.Muted)}}
+									Children: []core.Node{core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(12), Height: core.Pt(12), Color: core.ColorTextMuted}}}}
 							}},
 					}},
 				}},

@@ -1997,3 +1997,20 @@ func TestPageFollowsTheLanguage(t *testing.T) {
 		}
 	}
 }
+
+// TestTheInfoOfAnotherFilmOpensAtItsTop checks that the info tab keeps its place as it is built again for the film shown and opens at its top for another film.
+func TestTheInfoOfAnotherFilmOpensAtItsTop(t *testing.T) {
+	a := newFakeApp()
+	app := start(t, a)
+	app.Resize(1100, 260)
+	app.Press("id:film-tab-info")
+	app.Scroll("id:film-info", 40)
+	change(app, a, func() { a.item.Title = "Talk, renamed" })
+	if got := app.Find("id:film-info").Offset.Y; got != 40 {
+		t.Fatalf("the same film's info is at %v, want 40", got)
+	}
+	change(app, a, func() { a.item.Key, a.item.Title, a.item.JobID = "other", "Other", "job2" })
+	if got := app.Find("id:film-info").Offset.Y; got != 0 {
+		t.Errorf("another film's info opens at %v, want its top", got)
+	}
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # plugin-revocations.sh [-days N] [-keys <key ID,...>] [-packages <sha256 or .nsgopkg,...>]
 #
-# Signs the next revocation list of Kando's plugin root with go tool nsgo revoke, on the owner's computer, with the root's secret in NSGO_ROOT_KEY (never in CI), and writes it to apps/kando/plugins/revocations/kando-plugin-revocations.json, which the owner commits; every release then attaches that file as kando-plugin-revocations.json, where Kando fetches it once a day (script.RevocationsURL, docs/plugin-system.md 6.4, 15). The new list takes the committed one's sequence plus one (1 for the first) and revokes again everything the committed one did, as Kando keeps only a root's newest list, plus the release keys (-keys, by key ID) and packages (-packages, by SHA-256 or file) given. It expires in -days days, 180 unless given: sign a new one, with nothing to add, before then, as a release refuses an expired list and Kando, holding one, pauses the plugins of other publishers that reach the network or a credential.
+# Signs the next revocation list of Kando's plugin root with go tool nsgo-tsx revoke, on the owner's computer, with the root's secret in NSGO_ROOT_KEY (never in CI), and writes it to apps/kando/plugins/revocations/kando-plugin-revocations.json, which the owner commits; every release then attaches that file as kando-plugin-revocations.json, where Kando fetches it once a day (script.RevocationsURL, docs/plugin-system.md 6.4, 15). The new list takes the committed one's sequence plus one (1 for the first) and revokes again everything the committed one did, as Kando keeps only a root's newest list, plus the release keys (-keys, by key ID) and packages (-packages, by SHA-256 or file) given. It expires in -days days, 180 unless given: sign a new one, with nothing to add, before then, as a release refuses an expired list and Kando, holding one, pauses the plugins of other publishers that reach the network or a credential.
 #
 #   NSGO_ROOT_KEY=<root secret> .github/scripts/plugin-revocations.sh -keys 0123456789abcdef
 set -euo pipefail
@@ -65,7 +65,7 @@ packages=$(join "$packages" "$add_packages")
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-go tool nsgo revoke -sequence "$sequence" -days "$days" -keys "$keys" -packages "$packages" -out "$work/list.json"
+go tool nsgo-tsx revoke -sequence "$sequence" -days "$days" -keys "$keys" -packages "$packages" -out "$work/list.json"
 previous=()
 if [ -f "$list" ]; then
   cp "$list" "$work/previous.json"

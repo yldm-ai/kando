@@ -6,13 +6,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // Grant is what a script plugin may do, in full: the permissions, the HTTP rules and the credentials, each of these whole (GrantedCredential: id, header, format, hosts, methods and path prefixes), so an update that changes any part of one asks for something never granted (docs/plugin-system.md 6.2). A plugin's manifest declares one (Manifest.Declared), the user grants one, kept in state.json (PluginState.Grant), and the plugin runs with what both hold and the app's state allows (State.Effective). The user grants the network as a whole, every rule the plugin declares or none, and its credentials with kando.net.credentialFetch, every one it declares or none.
 type Grant struct {
 	Perms       []Perm              `json:"perms,omitempty"`
-	Network     []pkg.HTTPRule      `json:"network,omitempty"`
+	Network     []nsgopkg.HTTPRule  `json:"network,omitempty"`
 	Credentials []GrantedCredential `json:"credentials,omitempty"`
 }
 
@@ -99,8 +99,8 @@ func (g Grant) Intersect(d Grant) Grant {
 }
 
 // hasRule reports whether rules holds a rule equal to r in every field.
-func hasRule(rules []pkg.HTTPRule, r pkg.HTTPRule) bool {
-	return slices.ContainsFunc(rules, func(o pkg.HTTPRule) bool { return reflect.DeepEqual(o, r) })
+func hasRule(rules []nsgopkg.HTTPRule, r nsgopkg.HTTPRule) bool {
+	return slices.ContainsFunc(rules, func(o nsgopkg.HTTPRule) bool { return reflect.DeepEqual(o, r) })
 }
 
 // Regrant is what an update keeps of the grant old the user gave the version that declared before, now that the same signer's new version declares now (docs/plugin-system.md 6.2): when now asks for nothing before did not, the grant is kept as it was, narrowed to what now still asks for; when it asks for more, it runs with old ∩ now too, and widened reports that the update asks for more, which the details flag until the user looks at the grant again. An update by another signer is a new install, whose grant is empty: Regrant is not for it.
@@ -165,7 +165,7 @@ func (g Grant) AuditText() string {
 }
 
 // RulesText writes the HTTP rules down as requests: methods, scheme, host, port and paths, a path prefix ending in "…", one rule after the other.
-func RulesText(rules []pkg.HTTPRule) string {
+func RulesText(rules []nsgopkg.HTTPRule) string {
 	var out []string
 	for _, r := range rules {
 		scheme := "https"
@@ -186,7 +186,7 @@ func RulesText(rules []pkg.HTTPRule) string {
 }
 
 // Unscoped are the hosts, each with its port when it names one, of the rules among rules that reach their host's root, "/", or every path under it: a service whose actions all share one address, as AnkiConnect's, which no rule can narrow to an action (docs/plugin-system.md 6.2). Each host comes once, in the rules' order.
-func Unscoped(rules []pkg.HTTPRule) []string {
+func Unscoped(rules []nsgopkg.HTTPRule) []string {
 	var out []string
 	for _, r := range rules {
 		if !slices.Contains(r.Paths, "/") && !slices.Contains(r.PathPrefixes, "/") {

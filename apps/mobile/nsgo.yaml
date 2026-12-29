@@ -51,11 +51,6 @@ android:
   # Kando in the share sheet: the launcher takes Android's SEND of text, as YouTube and Chrome share a link, which mobile.OnShared hands to the Add sheet (share.go).
   share_types: [text/plain]
 
-# Kando's own modules of go.work, which nsgo build checks as third-party dependencies when it collects the license notices; core passes only because it embeds a third-party license file (the segmenter's dictionary).
-# TODO(nsgo#1814): nsgo build counts a go.work module (Module.Main) as a third-party dependency, so one with no recognized license file stops the build; drop this list once it counts them as the app's own https://github.com/nsgo-dev/nsgo/issues/1814
-licenses:
-  allow: [kando/packages/remotefs, kando/packages/study, kando/packages/sync]
-
 # The widgets of iPhones and iPads (package widgets, yldm-tech/Kando#225): the streak with what is due for review, on the Home Screen and as a ring on the Lock Screen, and the film to go on with. Android has none of NSGo's yet (nsgo#1469).
 # A kind's name and description name messages of the catalogs, which the system's gallery of widgets shows in the phone's language (the widget extension's Localizable.strings).
 widgets:

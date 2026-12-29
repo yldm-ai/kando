@@ -15,10 +15,9 @@ type Empty struct {
 
 // Render implements core.Node.
 func (e Empty) Render(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	children := []core.Node{
-		ui.IconOf(e.Icon, 44, colors.Faint),
-		core.Text{ContentFunc: e.Title, Style: Title.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)},
+		core.Icon{SVGFunc: e.Icon, Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), Color: ui.ColorFaint}},
+		core.Text{ContentFunc: e.Title, Style: Title.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})},
 	}
 	if e.Action != nil {
 		children = append(children, e.Action)

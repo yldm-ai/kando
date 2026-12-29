@@ -40,7 +40,6 @@ type renameBody struct{ a App }
 // Render implements core.Node.
 func (r renameBody) Render(cx *core.Scope) core.Node {
 	a := r.a
-	colors := ui.ColorsOf(cx)
 	name := live.Func(a, func() string {
 		_, name, _ := a.Renaming()
 		return *name
@@ -68,8 +67,8 @@ func (r renameBody) Render(cx *core.Scope) core.Node {
 		OnSubmit: func(string) { rename() },
 	}
 	head := core.View{Style: core.Style{Gap: 3}, Children: []core.Node{
-		heading(1, core.Text{ContentFunc: func() string { return locales.FilmsRenameTitle(cx) }, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)}),
-		core.Text{ContentFunc: func() string { return locales.FilmsRenameNote(cx) }, Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)},
+		heading(1, core.Text{ContentFunc: func() string { return locales.FilmsRenameTitle(cx) }, Style: ui.TypeTitle.Merge(core.Style{Color: core.ColorText})}),
+		core.Text{ContentFunc: func() string { return locales.FilmsRenameNote(cx) }, Style: core.Style{FontSize: 12, Color: core.ColorTextMuted}},
 	}}
 	footer := core.View{Style: core.Style{Direction: core.Row, Gap: 8, JustifyContent: core.JustifyEnd}, Children: []core.Node{
 		textButton(locales.FilmsCancel, ui.Button{Variant: ui.ButtonSecondary, TestID: "rename-cancel", OnPress: live.Do(a, a.CloseRename)}),

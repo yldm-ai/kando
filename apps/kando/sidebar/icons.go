@@ -8,7 +8,7 @@ import "github.com/nsgo-dev/nsgo/core"
 
 func icon(src string) *core.SVG { return core.MustParseSVG([]byte(src)) }
 
-// svg is icon as the accessor NSGo's components take (ui.Icon, ui.SidebarItem.Icon, ui.IconButton.Icon).
+// svg is icon as the accessor NSGo's components take (ui.SidebarItem.Icon, ui.IconButton.Icon).
 func svg(icon *core.SVG) func() *core.SVG { return func() *core.SVG { return icon } }
 
 // The prototype's glyphs, and 浏览's compass in their style, Safari's sign for browsing, as YouTube's row already shows the globe. The sources' are drawn on an 18-point grid; a source list gives its icons 16 points, so their view boxes keep the middle 16 of it, where the glyphs lie, and they show at the prototype's size and stroke.

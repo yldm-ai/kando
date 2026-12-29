@@ -9,7 +9,6 @@ import (
 	"kando/packages/sync"
 
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/ui"
 )
 
 // What plays after a film, as its computer goes on from it (session.Next): a course's next lesson, a disc's next track, a playlist's next video. Once a film ends, a card over the picture counts down to the next one the phone keeps with its video, and plays it in the same player, which keeps the sleep timer running; minimized, the next one plays at once. A film streamed from the storage goes on to the next one there. The sleep timer's End of Film holds the film at its end instead, and so does a looped line, which plays again.
@@ -127,7 +126,6 @@ func (p *play) closeNext() {
 func nextCard(cx *core.Scope, l *Layer, p *play) core.Node {
 	open := func() bool { return p.card.Get() != (upNext{}) }
 	return core.Show{When: open, Then: func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		title := func() string {
 			up := p.card.Get()
 			if up.key != "" {
@@ -167,11 +165,11 @@ func nextCard(cx *core.Scope, l *Layer, p *play) core.Node {
 		return core.View{TestID: "player-up-next", Role: core.RoleGroup, LabelFunc: func() string { return locales.PlayerNextUp(cx) },
 			Style: core.Style{Position: core.Absolute, Left: core.Pt(12), Right: core.Pt(12), Bottom: core.Pt(12), Padding: core.All(12), Gap: 8, CornerRadius: 14, Background: core.RGBA(0x1C1C20, 0.92)},
 			Children: []core.Node{
-				core.Text{ContentFunc: func() string { return locales.PlayerNextUp(cx) }, Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightSemibold}), StyleFunc: ui.Colored(colors.Muted)},
-				core.Text{TestID: "player-up-next-title", ContentFunc: title, MaxLines: 2, Style: look.Title, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{ContentFunc: func() string { return locales.PlayerNextUp(cx) }, Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightSemibold, Color: core.ColorTextMuted})},
+				core.Text{TestID: "player-up-next-title", ContentFunc: title, MaxLines: 2, Style: look.Title.Merge(core.Style{Color: core.ColorText})},
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 					core.Text{TestID: "player-up-next-in", ContentFunc: func() string { return locales.PlayerNextIn(cx, left.Get()) }, LiveRegion: core.LiveRegionPolite,
-						Style: look.Caption.Merge(core.Style{FlexGrow: 1, FontVariant: core.FontTabularNums}), StyleFunc: ui.Colored(colors.Muted)},
+						Style: look.Caption.Merge(core.Style{FlexGrow: 1, FontVariant: core.FontTabularNums, Color: core.ColorTextMuted})},
 					look.Pill(cx, "player-up-next-cancel", func() string { return locales.PlayerNextCancel(cx) }, p.closeNext),
 					look.Pill(cx, "player-up-next-play", func() string { return locales.PlayerNextPlay(cx) }, func() { p.playNext(l, p.card.GetUntracked()) }),
 				}},

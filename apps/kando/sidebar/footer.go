@@ -72,7 +72,7 @@ func (f footer) Render(cx *core.Scope) core.Node {
 		}}
 	// The message is the prototype's 11 points on 15, a point above the platform's caption.
 	message := core.Text{TestID: "sidebar-status", ContentFunc: live.Func(a, func() string { return a.Readiness().Text(cx) }),
-		Style: core.Style{FontSize: 11, LineHeight: 15, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(k.Strong)}
+		Style: core.Style{FontSize: 11, LineHeight: 15, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: theme.ColorStrong}}
 	// The gear's button is the prototype's 26-point square, the gear in the message's color.
 	gear := ui.IconButton{Icon: svg(iconGear), LabelFunc: func() string { return locales.SidebarSettings(cx) }, Size: 26, Tint: k.Strong, TestID: "sidebar-settings",
 		OnPress: live.Do(a, func() { a.OpenSettings(a.Readiness().Section) })}
@@ -80,10 +80,9 @@ func (f footer) Render(cx *core.Scope) core.Node {
 	if a.PaletteButton() {
 		// The palette's button is the gear's twin, so the two read as the card's pair of actions. It gives way to the title bar's while that shows (chrome.Shows), and comes back in full screen, which hides the bar, so a pointer still reaches the palette and its 切换全屏 there.
 		buttons = append(buttons, core.Show{When: func() bool { return !chrome.Shows(cx) }, Then: func(cx *core.Scope) core.Node {
-			palette := ui.IconButton{Icon: lucide.Command, LabelFunc: func() string { return locales.SidebarCommands(cx) }, Size: 26, Tint: k.Strong, TestID: "sidebar-palette",
-				OnPress: live.Do(a, a.TogglePalette)}
-			return ui.Tooltip{TextFunc: func() string { return locales.SidebarCommandsTooltip(cx, hotkey.Label(cx, a.PaletteKey())) }, Trigger: palette,
-				Style: core.Style{FlexShrink: core.NoShrink}}
+			return ui.IconButton{Icon: lucide.Command, LabelFunc: func() string { return locales.SidebarCommands(cx) },
+				Tooltip: func() string { return locales.SidebarCommandsTooltip(cx, hotkey.Label(cx, a.PaletteKey())) }, Size: 26, Tint: k.Strong, TestID: "sidebar-palette",
+				OnPress: live.Do(a, a.TogglePalette), Style: core.Style{FlexShrink: core.NoShrink}}
 		}})
 	}
 	buttons = append(buttons, gear)
@@ -135,11 +134,11 @@ func (j jobsLine) Render(cx *core.Scope) core.Node {
 		k := theme.Of(cx)
 		return base.Button{TestID: "sidebar-jobs", LabelFunc: text, OnPress: live.On(a, func(core.PressEvent) { a.ShowJobs() }),
 			Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Cursor: core.CursorDefault, CornerRadius: 6, Padding: core.Symmetric(3, 6), Margin: core.Symmetric(-3, -6),
-				FocusVisible: ui.FocusRing(cx, 2)},
+				FocusVisible: ui.FocusRing(2)},
 			StyleFunc: func() core.Style {
 				return core.Style{Hover: &core.Style{Background: k.Shade(0.05)}, Active: &core.Style{Background: k.Shade(0.07)}}
 			},
 			Children: []core.Node{dot, core.Text{ContentFunc: text, MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-				Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(k.Strong)}}}
+				Style: core.Style{FontSize: 11, LineHeight: 15, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: theme.ColorStrong}}}}
 	}}
 }

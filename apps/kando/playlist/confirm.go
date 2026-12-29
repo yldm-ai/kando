@@ -211,9 +211,8 @@ func title(cx *core.Scope, l Look) string {
 
 // body is what the dialog says under its title, a sentence a line: a spinner while the videos are looked for, why they could not be, or how many there are, that a channel gives only its most recent, and how many the library has.
 func body(cx *core.Scope, s shapeOf, look func() Look) []core.Node {
-	colors := ui.ColorsOf(cx)
 	line := func(text func() string, id string) core.Node {
-		return core.Text{ContentFunc: text, TestID: id, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{ContentFunc: text, TestID: id, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})}
 	}
 	switch {
 	case s.loading:

@@ -19,7 +19,6 @@ type workHeader struct {
 // Render implements core.Node.
 func (h workHeader) Render(cx *core.Scope) core.Node {
 	a := h.a
-	colors := ui.ColorsOf(cx)
 	work := func() *Work { return h.model().work }
 	type goOnTo struct {
 		film Film
@@ -63,8 +62,8 @@ func (h workHeader) Render(cx *core.Scope) core.Node {
 						return w.Name
 					}
 					return ""
-				}, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 24, FontWeight: ui.Bold, LetterSpacing: -0.3}, StyleFunc: ui.Colored(colors.Text)}),
-				core.Text{TestID: "work-meta", ContentFunc: meta, MaxLines: 1, Style: core.Style{FontSize: 13}, StyleFunc: ui.Colored(colors.Muted)},
+				}, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 24, FontWeight: ui.Bold, LetterSpacing: -0.3, Color: core.ColorText}}),
+				core.Text{TestID: "work-meta", ContentFunc: meta, MaxLines: 1, Style: core.Style{FontSize: 13, Color: core.ColorTextMuted}},
 			}},
 			goOnButton,
 		}},

@@ -164,7 +164,7 @@ func (s *screen) proofRow(cx *ns.Scope, proof func() Proof, index func() int, bu
 				base.Button{TestID: "film-proof-time", LabelFunc: func() string { return locales.ReviewPlayLine(cx, clock()) },
 					OnPress: live.On(a, func(ns.PressEvent) { a.Seek(proof().Span.Start + a.Delay()) }),
 					Style: ns.Style{Height: ns.Pt(20), Padding: ns.Symmetric(0, 6), CornerRadius: 6, JustifyContent: ns.JustifyCenter,
-						Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(cx, -2)},
+						Hover: &ns.Style{Background: panelLine}, FocusVisible: ui.FocusRing(-2)},
 					Children: []ns.Node{ns.Text{ContentFunc: clock, MaxLines: 1, Style: ns.Style{FontSize: 11, LineHeight: 14, FontVariant: ns.FontTabularNums, Color: onGlass, Opacity: ns.Alpha(0.8)}}}},
 				ns.View{Style: ns.Style{Padding: ns.Symmetric(0, 6), CornerRadius: 6},
 					StyleFunc: func() ns.Style { bg, _ := proofKindColors(cx, proof().Kind); return ns.Style{Background: bg} },

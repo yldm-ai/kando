@@ -26,20 +26,17 @@ type start struct{ a App }
 // Render implements core.Node.
 func (s start) Render(cx *core.Scope) core.Node {
 	a := s.a
-	colors := ui.ColorsOf(cx)
 	state := live.Memo(cx, a, a.BrowseState)
 	heading := func() string { return locales.BrowseEmptyTitle(cx) }
 	title := core.View{
 		Role:               core.RoleHeader,
 		AccessibilityLevel: func() int { return 1 },
 		LabelFunc:          heading,
-		Children: []core.Node{core.Text{ContentFunc: heading, Style: ui.TypeHeading.Merge(core.Style{TextAlign: core.TextAlignCenter}),
-			StyleFunc: ui.Colored(colors.Text)}},
+		Children:           []core.Node{core.Text{ContentFunc: heading, Style: ui.TypeHeading.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorText})}},
 	}
 	description := core.Text{
 		ContentFunc: func() string { return locales.BrowseEmptyDescription(cx) },
-		Style:       core.Style{FontSize: 14, LineHeight: 20, TextAlign: core.TextAlignCenter, Margin: core.Edges{Top: 8}},
-		StyleFunc:   ui.Colored(colors.Muted),
+		Style:       core.Style{FontSize: 14, LineHeight: 20, TextAlign: core.TextAlignCenter, Margin: core.Edges{Top: 8}, Color: core.ColorTextMuted},
 	}
 	status := core.View{
 		Role:      core.RoleGroup,
@@ -47,7 +44,7 @@ func (s start) Render(cx *core.Scope) core.Node {
 		Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Width: core.Pct(100), MinWidth: core.Pt(0), MaxWidth: core.Pt(startWidth), JustifyContent: core.JustifyCenter,
 			AlignItems: core.AlignCenter, Padding: core.Symmetric(24, 24)},
 		Children: []core.Node{
-			core.View{Style: core.Style{Margin: core.Edges{Bottom: 16}}, Children: []core.Node{ui.Icon(svg(iconGlobeThin), 48, colors.Muted)}},
+			core.View{Style: core.Style{Margin: core.Edges{Bottom: 16}}, Children: []core.Node{core.Icon{SVG: iconGlobeThin, Style: core.Style{Width: core.Pt(48), Height: core.Pt(48), Color: core.ColorTextMuted}}}},
 			title,
 			description,
 			startTiles(cx, a),
@@ -104,7 +101,6 @@ func startTiles(cx *core.Scope, a App) core.Node {
 
 // signInLine is the start's line of the sign-in the pages and downloads borrow: the browser's, with 刷新登录, which reads it again, and 更改…, or none, with 选择浏览器…; 更改… and 选择浏览器… open Settings › 通用, where it is chosen.
 func signInLine(cx *core.Scope, a App, state func() State) core.Node {
-	colors := ui.ColorsOf(cx)
 	on := core.NewMemo(cx, func() bool { return state().SignIn != "" })
 	text := core.Text{
 		ContentFunc: func() string {
@@ -113,8 +109,7 @@ func signInLine(cx *core.Scope, a App, state func() State) core.Node {
 			}
 			return locales.BrowseSignInOff(cx)
 		},
-		Style:     core.Style{FontSize: 12, LineHeight: 16, FlexShrink: core.Shrink(1), TextAlign: core.TextAlignCenter},
-		StyleFunc: ui.Colored(colors.Muted),
+		Style: core.Style{FontSize: 12, LineHeight: 16, FlexShrink: core.Shrink(1), TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted},
 	}
 	settings := live.Do(a, func() { a.OpenSettings(sectionid.General) })
 	// The buttons are built again once a browser is chosen or none is.

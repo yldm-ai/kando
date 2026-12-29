@@ -8,10 +8,10 @@ import (
 
 	"kando/apps/kando/plugins"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/tsx"
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/nsgo-dev/nsgo/tsx"
 )
 
 // panelFixture is a plugin with three panels: deck, which shows the parameters its view was given, broken, which throws as it renders, and spin, which never returns.
@@ -167,7 +167,7 @@ func TestScriptPanelPastItsBudget(t *testing.T) {
 	}
 }
 
-// watchFixture is a plugin with four panels for the watchdog: busy, which keeps the engine busy from a timer, 80 ms of every 90; grow, which keeps what a timer makes, 16 Ki objects every 20 ms in a linked list, which tsx's memory quota (Limits.Memory) does not count, as it counts no ordinary objects, the engine idle in between; quiet, which does nothing; and big, which keeps a string of 1 MiB every 20 ms, made with repeat, which the quota counts.
+// watchFixture is a plugin with four panels for the watchdog: busy, which keeps the engine busy from a timer, 80 ms of every 90; grow, which keeps what a timer makes, 16 Ki objects every 20 ms in a linked list, the engine idle in between; quiet, which does nothing; and big, which keeps a string of 1 MiB every 20 ms, made with repeat.
 var watchFixture = fixture{id: "acme.watch", extra: `"contributes": {"panels": [{"id": "busy", "export": "Busy", "title": {"en": "Busy"}}, {"id": "grow", "export": "Grow", "title": {"en": "Grow"}}, {"id": "quiet", "export": "Quiet", "title": {"en": "Quiet"}}, {"id": "big", "export": "Big", "title": {"en": "Big"}}]}`,
 	code: `import { host, mount, View } from "nsgo"
 const kept = []
@@ -294,7 +294,8 @@ func TestScriptPanelWatchdogStopsAGrowingPanel(t *testing.T) {
 	// The engine's load is not watched here: under the race detector the strings take long enough to make the engine look busy.
 	watch := testPanelWatch
 	watch.Windows = 1000
-	_, stopped := showPanel(t, 1, 64<<20, watch)
+	// A threshold under tsx's own memory quota (Limits.Memory, 64 MiB), which would stop the panel first.
+	_, stopped := showPanel(t, 1, 16<<20, watch)
 	select {
 	case reason := <-stopped:
 		if reason != plugins.ReasonMemory {

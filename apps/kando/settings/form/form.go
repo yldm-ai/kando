@@ -22,7 +22,7 @@ func Page(children ...core.Node) core.Node {
 func Label(text string, top core.Points, suffix ...core.Node) core.Node {
 	title := core.Func(func(cx *core.Scope) core.Node {
 		return core.Text{Content: text, Role: core.RoleHeader,
-			Style: core.Style{FontSize: 11, LineHeight: 16, FontWeight: ui.Bold, FlexGrow: 1, FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+			Style: core.Style{FontSize: 11, LineHeight: 16, FontWeight: ui.Bold, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted}}
 	})
 	children := []core.Node{title}
 	if len(suffix) > 0 {
@@ -52,7 +52,7 @@ func Separator(inset bool) core.Node {
 		if inset {
 			style.Margin = core.Edges{Left: 14}
 		}
-		return core.View{Style: style, StyleFunc: ui.Filled(Line(cx))}
+		return core.View{Style: style, StyleFunc: func() core.Style { return core.Style{Background: Line(cx)()} }}
 	})
 }
 
@@ -101,10 +101,9 @@ type Titles struct {
 
 // Render implements core.Node.
 func (t Titles) Render(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
-	children := []core.Node{core.Text{Content: t.Title, ContentFunc: t.TitleFunc, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)}}
+	children := []core.Node{core.Text{Content: t.Title, ContentFunc: t.TitleFunc, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}}}
 	subtitle := func(text func() string) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 16}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 16, Color: core.ColorTextMuted}}
 	}
 	switch {
 	case t.SubtitleFunc != nil:
@@ -119,35 +118,33 @@ func (t Titles) Render(cx *core.Scope) core.Node {
 func Value(text func() string, size core.Points) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
 		return core.Text{ContentFunc: text, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Selectable: core.SelectableOn,
-			Style: core.Style{FontSize: size, LineHeight: size + 5, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+			Style: core.Style{FontSize: size, LineHeight: size + 5, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorTextMuted}}
 	})
 }
 
 // Note is a footnote under a card: 11 points in the secondary color, 12 in from the card's edges, with bottom points below it before what follows.
 func Note(text func() string, bottom core.Points) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Edges{Right: 12, Bottom: bottom, Left: 12}}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15, Padding: core.Edges{Right: 12, Bottom: bottom, Left: 12}, Color: core.ColorTextMuted}}
 	})
 }
 
 // Dot is a status's dot, 7 points across, before its word, in the color color returns.
 func Dot(color func() core.Color) core.Node {
-	return core.View{Style: core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 3.5, FlexShrink: core.NoShrink}, StyleFunc: ui.Filled(color)}
+	return core.View{Style: core.Style{Width: core.Pt(7), Height: core.Pt(7), CornerRadius: 3.5, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style { return core.Style{Background: color()} }}
 }
 
 // Status is a dot and a word after it, as a tool's version or a connection's state; the word can be selected and copied, as an error it says.
 func Status(dot, color func() core.Color, text func() string) core.Node {
-	word := core.Text{ContentFunc: text, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(240), FlexShrink: core.Shrink(1)}, StyleFunc: ui.Colored(color)}
+	word := core.Text{ContentFunc: text, Selectable: core.SelectableOn, Style: core.Style{FontSize: 12, LineHeight: 17, MaxWidth: core.Pt(240), FlexShrink: core.Shrink(1)}, StyleFunc: func() core.Style { return core.Style{Color: color()} }}
 	return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 6, AlignItems: core.AlignCenter}, Children: []core.Node{Dot(dot), word}}
 }
 
 // Badge is a small tag in the accent, as 推荐 after a title.
 func Badge(text string) core.Node {
 	return core.Func(func(cx *core.Scope) core.Node {
-		k := theme.Of(cx)
 		return core.Text{Content: text, MaxLines: 1, Role: core.RoleNone,
-			Style:     core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, Background: theme.Accent.Faded(0.12), CornerRadius: 8, Padding: core.Symmetric(0, 7), FlexShrink: core.NoShrink},
-			StyleFunc: ui.Colored(k.AccentInk)}
+			Style: core.Style{FontSize: 10, FontWeight: ui.Bold, LineHeight: 16, Background: theme.Accent.Faded(0.12), CornerRadius: 8, Padding: core.Symmetric(0, 7), FlexShrink: core.NoShrink, Color: theme.ColorAccentInk}}
 	})
 }
 
@@ -163,10 +160,9 @@ type SwitchRow struct {
 
 // Render implements core.Node.
 func (r SwitchRow) Render(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
-	texts := []core.Node{core.Text{Content: r.Title, ContentFunc: r.TitleFunc, Style: core.Style{FontSize: 13, LineHeight: 18}, StyleFunc: ui.Colored(colors.Text)}}
+	texts := []core.Node{core.Text{Content: r.Title, ContentFunc: r.TitleFunc, Style: core.Style{FontSize: 13, LineHeight: 18, Color: core.ColorText}}}
 	subtitle := func(text func() string) core.Node {
-		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{ContentFunc: text, Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}}
 	}
 	switch {
 	case r.SubtitleFunc != nil:

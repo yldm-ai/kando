@@ -43,14 +43,13 @@ func (v *view) subscriptionRow(cx *core.Scope) core.Node {
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{look.SectionTitle(cx, func() string { return locales.FilmsSubscriptions(cx) })}},
 			core.Show{When: func() bool { return v.act.Add != nil && canSubscribe(v.s) }, Then: func(cx *core.Scope) core.Node {
-				colors := ui.ColorsOf(cx)
 				return core.View{TestID: "films-subscriptions-add", Role: core.RoleButton, LabelFunc: func() string { return locales.FilmsSubscriptionsAddLabel(cx) },
 					OnPress: func(core.PressEvent) { v.act.Add() },
 					// The link's target reaches 44 tall past its 20-point line, so the heading's row stays the heading's 28 (design 01).
 					HitSlop: core.Edges{Top: 12, Bottom: 12},
 					Style:   core.Style{JustifyContent: core.JustifyCenter, Padding: core.Symmetric(0, 4), Active: &core.Style{Opacity: core.Alpha(0.6)}},
 					Children: []core.Node{core.Text{ContentFunc: func() string { return locales.FilmsSubscriptionsAdd(cx) }, MaxLines: 1,
-						Style: look.Subhead, StyleFunc: ui.Colored(colors.Accent)}}}
+						Style: look.Subhead.Merge(core.Style{Color: core.ColorAccent})}}}
 			}},
 		}},
 		core.Scroll{Horizontal: true, HideIndicator: true, Style: core.Style{FlexGrow: 0, Margin: core.Edges{Right: -16, Left: -16}}, Children: []core.Node{
@@ -136,7 +135,7 @@ func (v *view) subscriptionMark(cx *core.Scope, sub func() session.Subscription)
 					}},
 				}},
 			core.View{AccessibilityElementsHidden: func() bool { return true }, Style: core.Style{MaxWidth: core.Pt(72), Margin: core.Edges{Top: 2}}, Children: []core.Node{
-				core.Text{ContentFunc: func() string { return sub().Name }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FontWeight: core.FontWeightMedium}), StyleFunc: ui.Colored(colors.Text)},
+				core.Text{ContentFunc: func() string { return sub().Name }, MaxLines: 1, Style: look.Footnote.Merge(core.Style{FontWeight: core.FontWeightMedium, Color: core.ColorText})},
 			}},
 		}}
 }
@@ -216,10 +215,10 @@ func SubscriptionSheet(cx *core.Scope, s *session.Session, open *core.Signal[str
 				Style: core.Style{FontSize: 22, FontWeight: look.Heavy, Color: core.RGB(0xFFFFFF)}}}},
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 			core.Text{ContentFunc: func() string { return sub().Name }, Role: core.RoleHeader, MaxLines: 2,
-				Style: core.Style{FontSize: 19, LineHeight: 24, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
+				Style: core.Style{FontSize: 19, LineHeight: 24, FontWeight: look.Heavy, Color: core.ColorText}},
 			core.Text{ContentFunc: func() string {
 				return locales.FilmsSubscriptionMeta(cx, subscriptionSite(cx, sub()), subscriptionKind(cx, sub()), computer())
-			}, MaxLines: 2, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)},
+			}, MaxLines: 2, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted})},
 			core.Show{When: func() bool { return sub().Paused || trouble(sub()) }, Then: func(cx *core.Scope) core.Node {
 				return core.Text{TestID: "films-subscription-status", LiveRegion: core.LiveRegionPolite, ContentFunc: func() string {
 					switch got := sub(); {
@@ -249,7 +248,7 @@ func SubscriptionSheet(cx *core.Scope, s *session.Session, open *core.Signal[str
 		Children: []core.Node{
 			core.Show{When: func() bool { q := s.Queue(sub().Desktop); return q.Reach == session.Online && q.ReadOnly }, Then: func(cx *core.Scope) core.Node {
 				return core.Text{TestID: "films-subscription-read-only", ContentFunc: func() string { return locales.FilmsSubscriptionReadOnly(cx, computer()) },
-					Style: look.Subhead, StyleFunc: ui.Colored(colors.Muted)}
+					Style: look.Subhead.Merge(core.Style{Color: core.ColorTextMuted})}
 			}},
 			core.View{Style: core.Style{Gap: 8}, Children: []core.Node{
 				func() core.Node {
@@ -268,7 +267,7 @@ func SubscriptionSheet(cx *core.Scope, s *session.Session, open *core.Signal[str
 										return w().Title
 									}
 									return w().URL
-								}, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(colors.Text)}}
+								}, MaxLines: 2, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: core.FontWeightSemibold, Color: core.ColorText}}}
 							}),
 						}}}}
 					},
@@ -279,7 +278,7 @@ func SubscriptionSheet(cx *core.Scope, s *session.Session, open *core.Signal[str
 									return locales.FilmsSubscriptionNoneAuto(cx)
 								}
 								return locales.FilmsSubscriptionNone(cx)
-							}, Style: look.Caption.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)},
+							}, Style: look.Caption.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})},
 						}}
 					}},
 			}},

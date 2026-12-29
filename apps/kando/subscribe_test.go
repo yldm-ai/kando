@@ -1289,3 +1289,30 @@ func TestSubscribeRecommendedAreChannels(t *testing.T) {
 		}
 	}
 }
+
+// The page of another subscription opens at its top with no field focused, though the one left was scrolled with its keywords focused; the same page keeps its place as the interface's language changes.
+func TestSubscribePageOpensAtItsTop(t *testing.T) {
+	a, tt, _ := newTestApp(t, newListingPipeline(map[string]media.Listing{}))
+	tt.Resize(1100, 320)
+	for _, name := range []string{"one", "two"} {
+		sub := subscribe.New("https://www.youtube.com/@"+name, a.LibraryDir(), media.Listing{Title: name}, time.Now())
+		sub.Filter = subscribe.FilterKeywords
+		a.subs.store.Subs = append(a.subs.store.Subs, sub)
+	}
+	refresh(tt, a)
+	apply(tt, a, func() { a.ShowSubscription(a.subs.store.Subs[0].ID) })
+	tt.Type("id:subscription-keywords", "rivers")
+	tt.Scroll("id:subscription-page", 150)
+	a.cx.SetLocale("en")
+	refresh(tt, a)
+	if got := tt.Find("id:subscription-page").Offset.Y; got != 150 {
+		t.Fatalf("the same page is at %v in another language, want 150", got)
+	}
+	apply(tt, a, func() { a.ShowSubscription(a.subs.store.Subs[1].ID) })
+	if got := tt.Find("id:subscription-page").Offset.Y; got != 0 {
+		t.Errorf("another subscription's page opens at %v, want its top", got)
+	}
+	if field := tt.Find("id:subscription-keywords"); field.Focused || field.Text != "" {
+		t.Errorf("another subscription's keywords: focused %v, %q", field.Focused, field.Text)
+	}
+}

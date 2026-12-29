@@ -21,9 +21,9 @@ import (
 	"kando/apps/kando/settings"
 	"kando/packages/study"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 	ns "github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/i18n"
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
 	"github.com/nsgo-dev/nsgo/ui"
 )
 
@@ -31,7 +31,7 @@ import (
 
 // pluginsScripts is the script plugins' part of the plugins' state (pluginsUI.script). trust verifies them, made once the developer key is read (devRead), with the developer root (dev) in developer mode, again when that changes; trustErr is why it could not be opened. verified are the packages verified, by id, for the content hash of each, and issues why the others were refused; verifyGen counts the verifications, so only the last one's answer is kept. loaded are the plugins running, by id, and loading the ids to load, one per update. health is health.json, which the plugins Kando turned off are in. runner calls them; watch is its watchdog's, which the tests set. calls are each plugin's host calls of the last minute, for its quota. toaster shows their toasts, and toasting is set once one showed. opened is the film film.opened was last sent for, jobs the stages of the jobs as job.completed last saw them. asking is set while a page a plugin asked to open waits for the user's answer. filmKey is the secret the films' ids for the plugins are derived from. values are the plugins' settings, by id; secrets which of their credentials' secrets are kept, by id and key (plugins.SecretKey), without a key the secure store failed to read (pluginsReadKept). started is set once the first verification started, which reads health.json and the in-flight marks; developer is developer mode (savedPlugins.PluginDeveloper). keying is set while pluginsConflicts reads the shortcuts without the plugins'. saves counts the saves of state.json pluginsSaveState started. official stands in for Kando's official root in the tests, which sign their plugins with roots of their own; nil otherwise. waiting are the host calls waiting outside the engine, by plugin and kind (pluginsWaiting); client is what the credentials' requests go through, which the tests set (pluginsHTTPClient); noSecrets is set once the system's secure store turned out to be missing, as on Linux without a Secret Service, which keeps the plugins with credentials off; contrib is the state of what the plugins contribute besides commands (state_plugins_contrib.go). revoking is set while the revocation list is fetched, and revokedAt is when it was last fetched (state_plugins_revoke.go). Engine's goroutine only.
 type pluginsScripts struct {
-	trust     *pkg.Trust
+	trust     *nsgopkg.Trust
 	trustErr  error
 	dev       ed25519.PublicKey
 	devRead   bool

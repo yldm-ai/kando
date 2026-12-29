@@ -99,7 +99,7 @@ func (s *screen) progressBadge() core.Node {
 				OnOpenChange: func(now bool, _ base.Reason) { open.Set(now) },
 				Placement:    core.PlaceBottom, Align: core.AlignEnd, Offset: 8,
 				Style: badgeGlass.style().Merge(core.Style{Width: core.Pt(badgeSize), Height: core.Pt(badgeSize), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
-					Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(cx, -2)}),
+					Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.2)}, FocusVisible: ui.FocusRing(-2)}),
 				Trigger:    core.View{PointerEvents: core.PointerEventsNone, Style: core.Style{Width: core.Pt(badgeSize), Height: core.Pt(badgeSize), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}, Children: []core.Node{ring, mark}},
 				PopupStyle: badgePanel.floating().Merge(core.Style{Width: core.Pt(310), Padding: core.All(14), Gap: 10}),
 				Children:   s.badgePanel(cx, layers, attention, func() { open.Set(false) }),

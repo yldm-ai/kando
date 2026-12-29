@@ -64,7 +64,7 @@ func (w workCard) Render(cx *core.Scope) core.Node {
 		Selected:  selected,
 		OnPress:   live.On(a, func(e core.PressEvent) { pressWork(cx, a, c(), w.done(), e) }),
 		Style: core.Style{Width: core.Pct(100), AspectRatio: 16.0 / 9, CornerRadius: 13, BorderWidth: 0.5, OutlineOffset: 3,
-			Shadows: posterShadow, Cursor: core.CursorDefault, Hover: &core.Style{Shadows: posterLifted, Transform: core.Transform{Scale: 1.015}}, FocusVisible: ui.FocusRing(cx, 2)},
+			Shadows: posterShadow, Cursor: core.CursorDefault, Hover: &core.Style{Shadows: posterLifted, Transform: core.Transform{Scale: 1.015}}, FocusVisible: ui.FocusRing(2)},
 		StyleFunc: func() core.Style {
 			style := core.Style{Background: k.Thumb(), BorderColor: k.Shade(0.1)}
 			if selected() {
@@ -80,10 +80,10 @@ func (w workCard) Render(cx *core.Scope) core.Node {
 	stack := core.View{Style: core.Style{Width: core.Pct(100)}, Children: []core.Node{edge(18, 0.06), edge(9, 0.08), poster}}
 	tip := ui.Tooltip{TextFunc: name, Trigger: stack, Style: core.Style{Width: core.Pct(100)}}
 	meta := core.Text{ContentFunc: live.Func(a, func() string { return workMeta(locales.For(cx), c()) }), MaxLines: 1, EllipsizeMode: core.EllipsizeTail,
-		Style: core.Style{FontSize: 12}, StyleFunc: ui.Colored(colors.Muted)}
+		Style: core.Style{FontSize: 12, Color: core.ColorTextMuted}}
 	caption := core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignStart}, Children: []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
-			core.Text{ContentFunc: name, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, LineHeight: 17}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: name, MaxLines: 2, EllipsizeMode: core.EllipsizeTail, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, LineHeight: 17, Color: core.ColorText}},
 			meta,
 		}},
 		moreButton{a: a, item: func() Film { return c().Film }, testID: "work-more", menu: menu, label: name},

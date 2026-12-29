@@ -21,9 +21,9 @@ import (
 	"kando/packages/core"
 	"kando/packages/study"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 	ns "github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
 )
 
 // The tests of the script plugins sign theirs with keys they make and throw away, never Kando's official one: an app of theirs takes a test key as its official root (pluginsScripts.official), and packs a plugin folder with it as the developer mode would (script.PackFolder), which signs it as root and release key at once.
@@ -644,8 +644,8 @@ func TestPluginScriptsCloseAsTheAppQuits(t *testing.T) {
 }
 
 // pkgRevoke is a revocation list of the root priv naming the package sha, for an hour.
-func pkgRevoke(priv ed25519.PrivateKey, sha string) (*pkg.Revocations, error) {
-	return pkg.Revoke(priv, 1, time.Now().Add(time.Hour), nil, []string{sha})
+func pkgRevoke(priv ed25519.PrivateKey, sha string) (*nsgopkg.Revocations, error) {
+	return nsgopkg.Revoke(priv, 1, time.Now().Add(time.Hour), nil, []string{sha})
 }
 
 // TestPluginScriptHearsEvents checks the events a plugin hears: job.completed once a job completes, not for the jobs complete as the app started, and film.opened, each with the film's id for this plugin and scalars alone.

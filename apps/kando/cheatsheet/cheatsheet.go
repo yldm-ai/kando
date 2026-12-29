@@ -116,7 +116,7 @@ func (p panel) Render(cx *core.Scope) core.Node {
 		base.Button{TestID: "cheatsheet-close", LabelFunc: func() string { return locales.CheatsheetClose(cx) }, OnPress: func(core.PressEvent) { p.close() },
 			Style: core.Style{Width: core.Pt(closeSize), Height: core.Pt(closeSize), FlexShrink: core.NoShrink, CornerRadius: closeSize / 2, Background: closeFill,
 				AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Active: &core.Style{Opacity: core.Alpha(0.7)}},
-			Children: []core.Node{ui.Icon(svg(iconClose), 16, func() core.Color { return ink })}},
+			Children: []core.Node{core.Icon{SVG: iconClose, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16)}, StyleFunc: func() core.Style { return core.Style{Color: ink} }}}},
 	}}
 	grid := core.View{TestID: "cheatsheet-groups",
 		StyleFunc: func() core.Style {

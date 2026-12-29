@@ -4,7 +4,7 @@ import "github.com/nsgo-dev/nsgo/core"
 
 func icon(src string) *core.SVG { return core.MustParseSVG([]byte(src)) }
 
-// svg is icon as the accessor NSGo's components take (ui.Icon, ui.Button.Icon).
+// svg is icon as the accessor NSGo's components take (ui.Button.Icon).
 func svg(icon *core.SVG) func() *core.SVG { return func() *core.SVG { return icon } }
 
 // The glyphs below are the prototype's own. The monochrome ones take the color of the text around them (currentColor); the illustrations keep their colors and are drawn as authored (core.SVGView).

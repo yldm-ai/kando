@@ -50,7 +50,6 @@ type Review struct {
 // Render implements core.Node.
 func (r Review) Render(cx *core.Scope) core.Node {
 	a := r.App
-	colors := ui.ColorsOf(cx)
 	card := live.Func(a, a.ReviewCard)
 	done := live.Memo(cx, a, func() bool { return card().Done })
 	revealed := live.Memo(cx, a, func() bool { return card().Revealed })
@@ -77,10 +76,10 @@ func (r Review) Render(cx *core.Scope) core.Node {
 	}))
 	head := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, FlexShrink: core.NoShrink}, Children: []core.Node{
 		core.View{Style: core.Style{FlexGrow: 1}, Role: core.RoleHeader, AccessibilityLevel: func() int { return 1 }, LabelFunc: title, Children: []core.Node{
-			core.Text{ContentFunc: title, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: title, Style: ui.TypeTitle.Merge(core.Style{Color: core.ColorText})},
 		}},
 		core.Show{When: func() bool { return !done() }, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "review-left", ContentFunc: func() string { return locales.SavedReviewLeft(cx, card().Left) }, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}
+			return core.Text{TestID: "review-left", ContentFunc: func() string { return locales.SavedReviewLeft(cx, card().Left) }, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})}
 		}},
 	}}
 	body := core.Show{When: done,
@@ -91,7 +90,7 @@ func (r Review) Render(cx *core.Scope) core.Node {
 						return locales.SavedReviewDone(cx, n)
 					}
 					return locales.SavedReviewNothingDue(cx)
-				}, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Muted)},
+				}, Style: ui.TypeBody.Merge(core.Style{TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted})},
 			}}
 		},
 		Else: func(cx *core.Scope) core.Node { return lineCard(cx, a, card, revealed) },
@@ -128,7 +127,6 @@ func (r Review) Render(cx *core.Scope) core.Node {
 
 // lineCard is the line or the word under review: its film and time, Play Again, its original, or the word with its reading over the line it was looked up in, and once revealed its translation and the learner's note on it, or the word's meaning and the line's translation.
 func lineCard(cx *core.Scope, a ReviewApp, card func() Card, revealed func() bool) core.Node {
-	colors := ui.ColorsOf(cx)
 	where := func() string { c := card(); return locales.SavedWhere(cx, c.Film, saved.Clock(c.Start)) }
 	replay := func() string { return locales.SavedReviewReplay(cx) }
 	shown := func(text func() string) func() bool { return func() bool { return text() != "" } }
@@ -138,35 +136,35 @@ func lineCard(cx *core.Scope, a ReviewApp, card func() Card, revealed func() boo
 	contextTranslation := func() string { return card().ContextTranslation }
 	return core.View{Style: core.Style{FlexGrow: 1, Gap: 12}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
-			core.Text{ContentFunc: where, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{ContentFunc: where, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorTextMuted})},
 			core.Show{When: func() bool { return card().NoAudio }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "review-no-audio", ContentFunc: func() string { return locales.SavedReviewNoAudio(cx) }, MaxLines: 1, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{TestID: "review-no-audio", ContentFunc: func() string { return locales.SavedReviewNoAudio(cx) }, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})}
 			}, Else: func(cx *core.Scope) core.Node {
 				return ui.Button{TextFunc: replay, Variant: ui.ButtonSecondary, Size: ui.SizeSmall, TestID: "review-replay", OnPress: live.Do(a, a.ReviewReplay),
 					Disabled: func() bool { return card().Clip == "" }}
 			}},
 		}},
 		core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignBaseline, Gap: 10}, Children: []core.Node{
-			core.Text{TestID: "review-original", ContentFunc: func() string { return card().Original }, Style: core.Style{FontSize: 22, LineHeight: 30, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{TestID: "review-original", ContentFunc: func() string { return card().Original }, Style: core.Style{FontSize: 22, LineHeight: 30, FontWeight: ui.Semibold, Color: core.ColorText}},
 			core.Show{When: shown(reading), Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "review-reading", ContentFunc: reading, Style: core.Style{FontSize: 14, LineHeight: 20}, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{TestID: "review-reading", ContentFunc: reading, Style: core.Style{FontSize: 14, LineHeight: 20, Color: core.ColorTextMuted}}
 			}},
 		}},
 		core.Show{When: shown(context), Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "review-context", ContentFunc: context, Style: core.Style{FontSize: 15, LineHeight: 21, FontStyle: core.FontStyleItalic}, StyleFunc: ui.Colored(colors.Text)}
+			return core.Text{TestID: "review-context", ContentFunc: context, Style: core.Style{FontSize: 15, LineHeight: 21, FontStyle: core.FontStyleItalic, Color: core.ColorText}}
 		}},
 		core.Show{When: revealed, Then: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{Gap: 8}, Children: []core.Node{
-				core.Text{TestID: "review-translation", ContentFunc: func() string { return card().Translation }, Style: core.Style{FontSize: 16, LineHeight: 22}, StyleFunc: ui.Colored(colors.Muted)},
+				core.Text{TestID: "review-translation", ContentFunc: func() string { return card().Translation }, Style: core.Style{FontSize: 16, LineHeight: 22, Color: core.ColorTextMuted}},
 				core.Show{When: shown(contextTranslation), Then: func(cx *core.Scope) core.Node {
-					return core.Text{TestID: "review-context-translation", ContentFunc: contextTranslation, Style: core.Style{FontSize: 14, LineHeight: 20}, StyleFunc: ui.Colored(colors.Muted)}
+					return core.Text{TestID: "review-context-translation", ContentFunc: contextTranslation, Style: core.Style{FontSize: 14, LineHeight: 20, Color: core.ColorTextMuted}}
 				}},
 				core.Show{When: shown(note), Then: func(cx *core.Scope) core.Node {
 					k := theme.Of(cx)
 					return core.View{TestID: "review-note", Role: core.RoleGroup, LabelFunc: func() string { return locales.SavedNote(cx) },
 						Style:     core.Style{Padding: core.Symmetric(6, 8), CornerRadius: 6, BorderWidth: 1},
 						StyleFunc: func() core.Style { return core.Style{Background: k.WarnFill(), BorderColor: k.WarnRing()} },
-						Children:  []core.Node{core.Text{ContentFunc: note, Style: ui.TypeBody, StyleFunc: ui.Colored(k.WarnText)}}}
+						Children:  []core.Node{core.Text{ContentFunc: note, Style: ui.TypeBody.Merge(core.Style{Color: theme.ColorWarnText})}}}
 				}},
 			}}
 		}},

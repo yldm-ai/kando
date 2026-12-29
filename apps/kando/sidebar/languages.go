@@ -42,7 +42,6 @@ func (l languages) Render(cx *core.Scope) core.Node {
 		}
 		return ""
 	})
-	colors, k := ui.ColorsOf(cx), theme.Of(cx)
 	return core.Show{When: func() bool { return len(rows.Get()) > 0 }, Then: func(cx *core.Scope) core.Node {
 		return core.View{
 			// The list takes the room its rows need, under the sources, and scrolls when the sidebar is too short for it.
@@ -53,7 +52,14 @@ func (l languages) Render(cx *core.Scope) core.Node {
 					list := rows.Get()
 					items := make([]ui.SidebarItem, len(list))
 					for i, r := range list {
-						items[i] = ui.SidebarItem{ID: r.code, Text: rowName(cx, r.label, r.count, r.code != SpokenAll), TestID: "spoken-" + r.code, Content: languageContent(colors, k, r)}
+						items[i] = ui.SidebarItem{ID: r.code, Text: rowName(cx, r.label, r.count, r.code != SpokenAll), TestID: "spoken-" + r.code, Content: rowFollow(func() (languageRow, bool) {
+							list := rows.Get()
+							at := slices.IndexFunc(list, func(o languageRow) bool { return o.code == r.code })
+							if at < 0 {
+								return languageRow{}, false
+							}
+							return list[at], true
+						}, languageContent)}
 					}
 					return []ui.SidebarSection{{Title: locales.SidebarLanguages(cx), Items: items}}
 				},
@@ -81,15 +87,15 @@ func languageRowsOf(cx *core.Scope, counts []SpokenCount) []languageRow {
 }
 
 // languageContent is a row's mark, label and count, as sourceContent draws a source's: 全部语言 has the languages icon and no count, and a language its code in the icon's place, as the posters tag it (JA), in the accent ink, which reads at its size in both appearances.
-func languageContent(colors ui.Colors, k theme.Colors, r languageRow) core.Node {
-	label := ui.Text(r.label, 13, ui.Regular, colors.Text)
+func languageContent(r languageRow) core.Node {
+	label := core.Text{Content: r.label, Style: core.Style{FontSize: 13, FontWeight: ui.Regular, Color: core.ColorText}}
 	label.MaxLines, label.Style.FlexGrow, label.Style.FlexShrink = 1, 1, core.Shrink(1)
 	if r.code == SpokenAll {
-		return core.Group{ui.Icon(svg(iconLanguages), 16, k.Glyph), label}
+		return core.Group{core.Icon{SVG: iconLanguages, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: theme.ColorGlyph}}, label}
 	}
-	tag := ui.Text(strings.ToUpper(r.code), 9, ui.Bold, k.AccentInk)
+	tag := core.Text{Content: strings.ToUpper(r.code), Style: core.Style{FontSize: 9, FontWeight: ui.Bold, Color: theme.ColorAccentInk}}
 	tag.MaxLines, tag.Style.TextAlign = 1, core.TextAlignCenter
-	count := ui.Tabular(ui.Text(strconv.Itoa(r.count), 12, ui.Regular, colors.Muted))
+	count := core.Text{Content: strconv.Itoa(r.count), Style: core.Style{FontSize: 12, FontWeight: ui.Regular, Color: core.ColorTextMuted, FontVariant: core.FontTabularNums}}
 	count.TestID, count.Style.FlexShrink = "spoken-count-"+r.code, core.NoShrink
 	return core.Group{core.View{Style: core.Style{Width: core.Pt(16), FlexShrink: core.NoShrink, AlignItems: core.AlignCenter}, Children: []core.Node{tag}}, label, count}
 }

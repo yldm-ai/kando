@@ -23,7 +23,6 @@ type speech struct{ s screen }
 // Render implements core.Node.
 func (p speech) Render(cx *core.Scope) core.Node {
 	a := p.s.a
-	colors := ui.ColorsOf(cx)
 	models := media.SpeechModels()
 	// shown is whether a model is in the card rather than under 更多模型.
 	shown := func(model media.SpeechModel) func() bool {
@@ -57,7 +56,7 @@ func (p speech) Render(cx *core.Scope) core.Node {
 			return form.Button{TextFunc: func() string { return locales.SettingsSpeechDownloadFromMirror(cx) }, TestID: "settings-download-mirror", OnPress: live.Do(a, a.DownloadFromMirror)}
 		}}
 		return core.View{Style: core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Symmetric(0, 12)}, Children: []core.Node{
-			core.Text{ContentFunc: live.Func(a, a.DownloadErr), Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}, StyleFunc: ui.Colored(colors.Danger)},
+			core.Text{ContentFunc: live.Func(a, a.DownloadErr), Style: core.Style{FontSize: 11, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Color: core.ColorDanger}},
 			mirror,
 		}}
 	}}
@@ -142,7 +141,7 @@ func (r fileRow) Render(cx *core.Scope) core.Node {
 		name := filepath.Base(file)
 		radio := ui.Radio{Label: name, TestID: "settings-model-file", Checked: func() bool { return true }, OnChange: func(bool) {}}
 		texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
-			core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
+			core.Text{Content: name, MaxLines: 1, EllipsizeMode: core.EllipsizeMiddle, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, Color: core.ColorText}},
 			form.Value(static(a.DisplayPath(file)), 11),
 		}}
 		return core.View{TestID: "settings-model-row-file",
@@ -202,7 +201,6 @@ type trashDialog struct{ a App }
 // Render implements core.Node.
 func (d trashDialog) Render(cx *core.Scope) core.Node {
 	a := d.a
-	colors := ui.ColorsOf(cx)
 	model := core.NewMemo(cx, live.Func(a, func() string { _, id := a.TrashingSpeechModel(); return id }))
 	cancel := live.Do(a, a.CloseTrashSpeechModel)
 	return core.Show{When: live.Func(a, func() bool { open, _ := a.TrashingSpeechModel(); return open }), Then: func(cx *core.Scope) core.Node {
@@ -225,7 +223,7 @@ func (d trashDialog) Render(cx *core.Scope) core.Node {
 			},
 			Footer: []core.Node{
 				ui.Button{TextFunc: func() string { return locales.SettingsSpeechCancel(cx) }, Variant: ui.ButtonSecondary, TestID: "settings-trash-cancel", OnPress: cancel},
-				ui.Button{TextFunc: func() string { return locales.SettingsSpeechTrashButton(cx) }, Color: colors.Danger, TestID: "settings-trash-ok", OnPress: live.Do(a, func() {
+				ui.Button{TextFunc: func() string { return locales.SettingsSpeechTrashButton(cx) }, Variant: ui.ButtonDanger, TestID: "settings-trash-ok", OnPress: live.Do(a, func() {
 					id := model.Get()
 					a.CloseTrashSpeechModel()
 					a.TrashSpeechModel(id)
@@ -253,14 +251,14 @@ func (r modelRow) Render(cx *core.Scope) core.Node {
 				a.UseSpeechModel(path)
 			}
 		})}
-	title := []core.Node{core.Text{Content: name, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)}}
+	title := []core.Node{core.Text{Content: name, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, Color: core.ColorText}}}
 	if model.Recommended {
 		title = append(title, form.Badge(locales.SettingsSpeechRecommended(cx)))
 	}
 	about := SpeechModelBlurb(cx, model.ID) + "\n" + locales.SettingsSpeechModelStats(cx, stars(model.Speed), stars(model.Accuracy), model.SizeLabel)
 	texts := core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, Gap: 6, AlignItems: core.AlignCenter}, Children: title},
-		core.Text{Content: about, Style: core.Style{FontSize: 11, LineHeight: 15}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)},
+		core.Text{Content: about, Style: core.Style{FontSize: 11, LineHeight: 15, Color: core.ColorTextMuted}},
 	}}
 	end := core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Gap: 8, AlignItems: core.AlignCenter}, Children: []core.Node{modelAction{a: a, model: model}}}
 	return core.View{TestID: "settings-model-row-" + model.ID,

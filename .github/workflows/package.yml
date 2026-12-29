@@ -1,6 +1,6 @@
 name: Package
 
-# Builds the app's packages for macOS, Windows and Linux with nsgo build (go tool nsgo, the version apps/kando/go.mod pins), each platform on a runner of its own, and keeps each platform's files from nsgo build's releases folder, with a checksums-<platform>.txt of their SHA-256, as the run's artifact kando-<platform>: per target the installer (disk image, NSIS installer, or the Debian and Arch packages and the AppImage) with the .sha256 beside it that the install scripts check, and from the Linux row the install.sh and install.ps1 that install the latest release. A release build also signs the installers for the app's updates with the updates key and keeps each target's appcast-<target>.xml, the feed installed apps read from the latest release (updates in apps/kando/nsgo.yaml, NSGo's docs/public/en/building.md), which carries the version's section of apps/kando/CHANGELOG.md as the release notes the update dialogs show. CI calls it to check that every package builds; Release calls it with the tag it made, and its Publish job checks the checksums and uploads the files to that tag's draft release. NSGo's desktop builds need no cgo, so Ubuntu makes the Windows installers (with NSIS) as well as the Linux packages; the macOS disk images need a macOS runner.
+# Builds the app's packages for macOS, Windows and Linux with nsgo build (go tool nsgo, the version apps/kando/go.mod pins), each platform on a runner of its own, and keeps each platform's files from nsgo build's releases folder, with a checksums-<platform>.txt of their SHA-256, as the run's artifact kando-<platform>: per target the installer (disk image, NSIS installer, or the Debian and Arch packages and the AppImage) with the .sha256 beside it that the install scripts check, and from the Linux row the install.sh and install.ps1 that install the latest release. A release build also signs the installers for the app's updates with the updates key and keeps, for the Release workflow to merge, the row's update manifest as nsgo-update-<platform>.yaml, which installed apps read from the latest release as nsgo-update.yaml (updates in apps/kando/nsgo.yaml, NSGo's docs/public/en/building/publishing.md), and each target's appcast-<target>.xml, which copies up to v1.13.1 read instead; both carry the version's section of apps/kando/CHANGELOG.md as the release notes the update prompt shows. CI calls it to check that every package builds; Release calls it with the tag it made, and its Publish job checks the checksums and uploads the files to that tag's draft release. NSGo's desktop builds need no cgo, so Ubuntu makes the Windows installers (with NSIS) as well as the Linux packages; the macOS disk images need a macOS runner.
 #
 # The packages are built with the nodra_nomygo tag (build.tags in apps/kando/nsgo.yaml), which leaves nodra's MyGo helpers, and MyGo with them, out of the app.
 #
@@ -151,7 +151,7 @@ jobs:
           chmod 600 "$key"
           echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
           echo "notary-key=$key" >> "$GITHUB_OUTPUT"
-      # The version's section of apps/kando/CHANGELOG.md (.github/scripts/changelog.sh), which nsgo build -release-notes renders into each appcast as the release notes that Sparkle's and WinSparkle's update dialogs show above Install Update (and NSGo's prompt on Linux shows as text). Every build writes it, CI's too, whose Linux appcasts nsgo build makes in every build: nsgo.yaml's version always has a section, as the Release workflow writes it in the commit that bumps the version and the app's tests (TestChangelogHasTheVersion) fail without one, so a section that the script cannot read fails CI rather than the release.
+      # The version's section of apps/kando/CHANGELOG.md (.github/scripts/changelog.sh), which nsgo build -release-notes puts into the update manifest and each appcast as the release notes the update prompt shows. Every build writes it, CI's too, whose Linux appcasts nsgo build makes in every build: nsgo.yaml's version always has a section, as the Release workflow writes it in the commit that bumps the version and the app's tests (TestChangelogHasTheVersion) fail without one, so a section that the script cannot read fails CI rather than the release.
       - name: Write the release notes
         env:
           TAG: ${{ inputs.tag }}
@@ -162,7 +162,7 @@ jobs:
           fi
           .github/scripts/changelog.sh notes "v$version" > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
-      # Only a release build gets the updates key: CI's builds make no appcasts for macOS and Windows, which would only be thrown away. The key is NSGO_UPDATES_KEY, else the seed of MYGO_UPDATER_PRIVATE_KEY, the 64-byte key of the same public key, nsgo.yaml's updates.key; nsgo build refuses a key of another public key. Every build passes the release notes the step before wrote to -release-notes, which goes into the appcasts only. A signed build passes the Developer ID identity to -sign and the notary key in NSGO_NOTARY_KEY*, so nsgo build signs with the hardened runtime, notarizes the disk images and staples their tickets; on Windows it passes ssign to -sign-command, which nsgo build runs for the executable, every unsigned library and program among its resources, the uninstaller and the installer.
+      # Only a release build gets the updates key: CI's builds make no appcasts for macOS and Windows and an unsigned update manifest, which would only be thrown away. The key is NSGO_UPDATES_KEY, else the seed of MYGO_UPDATER_PRIVATE_KEY, the 64-byte key of the same public key, nsgo.yaml's updates.key; nsgo build refuses a key of another public key. Every build passes the release notes the step before wrote to -release-notes, which goes into the update manifest and the appcasts only. A signed build passes the Developer ID identity to -sign and the notary key in NSGO_NOTARY_KEY*, so nsgo build signs with the hardened runtime, notarizes the disk images and staples their tickets; on Windows it passes ssign to -sign-command, which nsgo build runs for the executable, every unsigned library and program among its resources, the uninstaller and the installer.
       - name: Build
         env:
           WINDOWS_SIGN: ${{ matrix.name == 'Windows' && (inputs.tag != '' || inputs.sign) && 'true' || '' }}
@@ -263,7 +263,7 @@ jobs:
               exit 1
             fi
           done
-      # The files of nsgo build's releases folder, which a release holds side by side: each target's installers with their .sha256, its appcast in a release build (on Linux in every build), and on the Linux row the install scripts. Every installer the row's targets should make must be there, once, as must a release build's appcasts. Their SHA-256 is taken here from the files nsgo build made.
+      # The files of nsgo build's releases folder, which a release holds side by side: each target's installers with their .sha256, its appcast in a release build (on Linux in every build), the row's update manifest, and on the Linux row the install scripts. Every installer the row's targets should make must be there, once, as must a release build's appcasts. Their SHA-256 is taken here from the files nsgo build made.
       - name: Collect the packages
         env:
           TAG: ${{ inputs.tag }}
@@ -294,6 +294,7 @@ jobs:
             [ -f "$file" ] || continue
             case $file in
               install.sh | install.ps1) [ -n "$SCRIPTS" ] || continue ;;
+              nsgo-update.yaml | nsgo-update.yaml.sha256) continue ;;
             esac
             files+=("$file")
           done
@@ -304,6 +305,12 @@ jobs:
           out=$RUNNER_TEMP/out
           mkdir "$out"
           cp -- "${files[@]}" "$out/"
+          # nsgo build lists the installers of the row's targets in nsgo-update.yaml, the manifest installed apps read; the Release workflow merges the rows' into one (.github/scripts/update-manifest.sh), so each keeps a name of its own here.
+          if [ ! -f nsgo-update.yaml ]; then
+            echo "::error::nsgo build made no nsgo-update.yaml"
+            exit 1
+          fi
+          cp nsgo-update.yaml "$out/nsgo-update-$NAME.yaml"
           cd "$out"
           shasum -a 256 -- * > "$RUNNER_TEMP/checksums-$NAME.txt"
           mv "$RUNNER_TEMP/checksums-$NAME.txt" .

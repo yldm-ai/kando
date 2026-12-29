@@ -61,7 +61,7 @@ func (b browserExt) Render(cx *core.Scope) core.Node {
 		switch state.Get() {
 		case browserConnected:
 			return core.View{Style: core.Style{Direction: core.Row, FlexShrink: core.NoShrink, Gap: 10, AlignItems: core.AlignCenter}, Children: []core.Node{
-				form.Status(ui.Fixed(form.OK), colors.Muted, static(locales.SettingsGeneralBrowserConnected(cx))),
+				form.Status(func() core.Color { return form.OK }, colors.Muted, static(locales.SettingsGeneralBrowserConnected(cx))),
 				form.Button{Text: locales.SettingsGeneralBrowserDisconnect(cx), TestID: "settings-browser-disconnect", Disabled: busy, OnPress: live.Do(a, func() {
 					if !a.BrowserExtension().Busy {
 						a.DisconnectBrowsers()
@@ -94,7 +94,7 @@ func (b browserExt) Render(cx *core.Scope) core.Node {
 	rows := []core.Node{browsers, form.Separator(true), folder, form.Separator(true), bookmarklet(cx), form.Separator(true), startAtOnce}
 	failed := core.Show{When: live.Func(a, func() bool { return a.BrowserExtension().Err != "" }), Then: func(cx *core.Scope) core.Node {
 		return core.Text{ContentFunc: live.Func(a, func() string { return a.BrowserExtension().Err }),
-			Style: core.Style{FontSize: 11, Padding: core.Edges{Top: 4, Right: 12, Left: 12}}, StyleFunc: ui.Colored(colors.Danger)}
+			Style: core.Style{FontSize: 11, Padding: core.Edges{Top: 4, Right: 12, Left: 12}, Color: core.ColorDanger}}
 	}}
 	return core.Group([]core.Node{
 		form.Label(locales.SettingsGeneralBrowser(cx), 14),

@@ -27,7 +27,7 @@ import (
 	"kando/apps/kando/plugins/publish"
 	"kando/apps/kando/plugins/script/signature"
 
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 )
 
 // Exit codes.
@@ -166,7 +166,7 @@ type checked struct {
 }
 
 // revocations is the revocation list of --revocations src (publish.Revocations): nil for none given or an address that answers 404.
-func (t tool) revocations(src string) (*pkg.Revocations, error) {
+func (t tool) revocations(src string) (*nsgopkg.Revocations, error) {
 	if src == "" {
 		return nil, nil
 	}
@@ -178,7 +178,7 @@ func (t tool) revocations(src string) (*pkg.Revocations, error) {
 }
 
 // check checks each of paths as Kando installs it (publish.Check), a script plugin's signature against the tool's roots and the revocation list list (nil for none): one trust for all of them, in a folder of its own removed afterwards. A list none of the roots signed fails it before any pack is checked.
-func (t tool) check(paths []string, list *pkg.Revocations) ([]checked, error) {
+func (t tool) check(paths []string, list *nsgopkg.Revocations) ([]checked, error) {
 	work, err := os.MkdirTemp("", "kando-plugin-")
 	if err != nil {
 		return nil, err
@@ -235,7 +235,7 @@ func newValidated(c checked) validated {
 }
 
 // validate checks every pack of paths and prints a line for each, or with asJSON {"ok": …, "packs": [...]}; it fails when one did not pass, after checking them all.
-func (t tool) validate(paths []string, list *pkg.Revocations, asJSON bool) error {
+func (t tool) validate(paths []string, list *nsgopkg.Revocations, asJSON bool) error {
 	results, err := t.check(paths, list)
 	if err != nil {
 		return err
@@ -313,7 +313,7 @@ func (t tool) index(folder, base, out, revocations string, asJSON bool) error {
 	if err := os.WriteFile(out, data, 0o644); err != nil {
 		return err
 	}
-	signer := pkg.KeyID(key.Public().(ed25519.PublicKey))
+	signer := nsgopkg.KeyID(key.Public().(ed25519.PublicKey))
 	if asJSON {
 		data, err := json.MarshalIndent(struct {
 			Out     string        `json:"out"`

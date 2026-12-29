@@ -63,15 +63,15 @@ func dictationCard(cx *core.Scope, clip learning.Clip, checked func() bool, chec
 			},
 			Style: core.Style{Width: core.Pt(56), Height: core.Pt(56), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 				Active: &core.Style{Opacity: core.Alpha(0.7)}},
-			StyleFunc: func() core.Style { return core.Style{Background: colors.Accent(), FocusVisible: ui.FocusRing(cx, -2)} },
-			Children: []core.Node{ui.Icon(func() *core.SVG {
+			StyleFunc: func() core.Style { return core.Style{Background: colors.Accent(), FocusVisible: ui.FocusRing(-2)} },
+			Children: []core.Node{core.Icon{SVGFunc: func() *core.SVG {
 				if playing.Get() {
 					return lucide.Pause()
 				}
 				return playIcon()
-			}, 24, colors.OnAccent)}},
+			}, Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), Color: core.ColorAccentText}}}},
 		core.View{Style: core.Style{Gap: 2, FlexGrow: 1, FlexShrink: core.Shrink(1)}, Children: []core.Node{
-			core.Text{ContentFunc: func() string { return locales.DictationTitle(cx) }, Role: core.RoleHeader, Style: core.Style{FontSize: 18, LineHeight: 23, FontWeight: look.Heavy}, StyleFunc: ui.Colored(colors.Text)},
+			core.Text{ContentFunc: func() string { return locales.DictationTitle(cx) }, Role: core.RoleHeader, Style: core.Style{FontSize: 18, LineHeight: 23, FontWeight: look.Heavy, Color: core.ColorText}},
 			core.Text{TestID: "dictation-hint", ContentFunc: func() string {
 				if failed.Get() {
 					return locales.DictationCantPlay(cx)
@@ -100,7 +100,7 @@ func dictationCard(cx *core.Scope, clip learning.Clip, checked func() bool, chec
 			Style: core.Style{Height: core.Pt(46), CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
 				Active: &core.Style{Opacity: core.Alpha(0.7)}},
 			StyleFunc: func() core.Style {
-				return core.Style{Background: colors.Text(), Color: colors.Background(), FocusVisible: ui.FocusRing(cx, -2)}
+				return core.Style{Background: colors.Text(), Color: colors.Background(), FocusVisible: ui.FocusRing(-2)}
 			},
 			Children: []core.Node{core.Text{ContentFunc: text, MaxLines: 1, Style: core.Style{FontSize: 16, LineHeight: 21, FontWeight: core.FontWeightBold}}}}
 	}}
@@ -119,7 +119,7 @@ func dictationCard(cx *core.Scope, clip learning.Clip, checked func() bool, chec
 			words = append(words, core.Text{Content: w.Text, Style: st})
 		}
 		return core.View{TestID: "dictation-result", Style: core.Style{Gap: 8}, Children: []core.Node{
-			ui.Tabular(core.Text{TestID: "dictation-score", LiveRegion: core.LiveRegionPolite,
+			core.Text{TestID: "dictation-score", LiveRegion: core.LiveRegionPolite,
 				ContentFunc: func() string {
 					r := result.Get()
 					if learning.ByCharacter(clip.Line) {
@@ -127,11 +127,11 @@ func dictationCard(cx *core.Scope, clip learning.Clip, checked func() bool, chec
 					}
 					return locales.DictationScore(cx, r.hit, r.total)
 				},
-				Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightBold}), StyleFunc: ui.Colored(colors.Muted)}),
+				Style: look.Caption.Merge(core.Style{FontWeight: core.FontWeightBold, Color: core.ColorTextMuted, FontVariant: core.FontTabularNums})},
 			// The marked words sit close, on lines 30 apart, as the design sets them inline.
 			core.View{TestID: "dictation-line", Style: core.Style{Direction: core.Row, Wrap: core.Wrap, ColumnGap: 2, RowGap: 5}, Children: words},
 			core.Show{When: func() bool { return strings.TrimSpace(clip.Translation) != "" }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "dictation-translation", Content: clip.Translation, Style: core.Style{FontSize: 14, LineHeight: 20}, StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{TestID: "dictation-translation", Content: clip.Translation, Style: core.Style{FontSize: 14, LineHeight: 20, Color: core.ColorTextMuted}}
 			}},
 		}}
 	}}

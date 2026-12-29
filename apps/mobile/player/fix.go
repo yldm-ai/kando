@@ -204,10 +204,10 @@ func fixBody(cx *core.Scope, p *play, f *fixer) core.Node {
 		}
 		return base.Button{TestID: id, LabelFunc: text, Disabled: disabled, OnPress: func(core.PressEvent) { press() },
 			Style:    core.Style{MinHeight: core.Pt(44), MinWidth: core.Pt(44), JustifyContent: core.JustifyCenter, Disabled: &core.Style{Opacity: core.Alpha(0.35)}},
-			Children: []core.Node{core.Text{ContentFunc: text, PointerEvents: core.PointerEventsNone, MaxLines: 1, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: weight}, StyleFunc: ui.Colored(colors.Accent)}}}
+			Children: []core.Node{core.Text{ContentFunc: text, PointerEvents: core.PointerEventsNone, MaxLines: 1, Style: core.Style{FontSize: 17, LineHeight: 22, FontWeight: weight, Color: core.ColorAccent}}}}
 	}
 	caption := func(text func() string) core.Node {
-		return core.Text{ContentFunc: text, Style: look.Caption, StyleFunc: ui.Colored(colors.Muted)}
+		return core.Text{ContentFunc: text, Style: look.Caption.Merge(core.Style{Color: core.ColorTextMuted})}
 	}
 	termFields := core.Show{When: func() bool { return x().term }, Then: func(cx *core.Scope) core.Node {
 		return core.View{TestID: "player-fix-term", Style: core.Style{Gap: 8}, Children: []core.Node{
@@ -221,12 +221,12 @@ func fixBody(cx *core.Scope, p *play, f *fixer) core.Node {
 		core.View{Style: core.Style{Gap: 14, Padding: core.Edges{Bottom: 8}}, Children: []core.Node{
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, Children: []core.Node{
 				barButton("player-fix-cancel", func() string { return locales.PlayerFixCancel(cx) }, false, nil, f.close),
-				core.Text{ContentFunc: func() string { return locales.PlayerFixTitle(cx) }, Role: core.RoleHeader, Style: look.Title.Merge(core.Style{FontWeight: core.FontWeightBold, FlexGrow: 1, TextAlign: core.TextAlignCenter}), StyleFunc: ui.Colored(colors.Text)},
+				core.Text{ContentFunc: func() string { return locales.PlayerFixTitle(cx) }, Role: core.RoleHeader, Style: look.Title.Merge(core.Style{FontWeight: core.FontWeightBold, FlexGrow: 1, TextAlign: core.TextAlignCenter, Color: core.ColorText})},
 				barButton("player-fix-save", func() string { return locales.PlayerFixSave(cx) }, true, func() bool { return !f.ready() }, f.save),
 			}},
 			card(
 				caption(func() string { return locales.PlayerFixOriginal(cx) }),
-				core.Text{TestID: "player-fix-original", ContentFunc: func() string { return p.line(x().line).Original }, Style: core.Style{FontSize: 16, LineHeight: 22, FontWeight: core.FontWeightSemibold}, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{TestID: "player-fix-original", ContentFunc: func() string { return p.line(x().line).Original }, Style: core.Style{FontSize: 16, LineHeight: 22, FontWeight: core.FontWeightSemibold, Color: core.ColorText}},
 			),
 			core.View{Style: core.Style{Gap: 6}, Children: []core.Node{
 				caption(func() string { return locales.PlayerFixYours(cx) }),
@@ -236,7 +236,7 @@ func fixBody(cx *core.Scope, p *play, f *fixer) core.Node {
 				return card(
 					core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, MinHeight: core.Pt(44)}, Children: []core.Node{
 						core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), Gap: 2}, Children: []core.Node{
-							core.Text{ContentFunc: func() string { return locales.PlayerFixAddTerm(cx) }, Style: look.Body, StyleFunc: ui.Colored(colors.Text)},
+							core.Text{ContentFunc: func() string { return locales.PlayerFixAddTerm(cx) }, Style: look.Body.Merge(core.Style{Color: core.ColorText})},
 							caption(func() string { return locales.PlayerFixAddTermDetail(cx) }),
 						}},
 						look.Switch{TestID: "player-fix-term-switch", Label: func() string { return locales.PlayerFixAddTerm(cx) }, Checked: func() bool { return x().term }, OnChange: f.setTerm},

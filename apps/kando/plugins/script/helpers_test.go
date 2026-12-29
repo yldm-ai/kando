@@ -14,9 +14,9 @@ import (
 	"kando/apps/kando/plugins"
 	"kando/apps/kando/plugins/script/signature"
 
+	"github.com/nsgo-dev/nsgo-tsx/pkg/bundler"
+	"github.com/nsgo-dev/nsgo-tsx/pkg/nsgopkg"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/tsx/bundler"
-	"github.com/nsgo-dev/nsgo/tsx/pkg"
 )
 
 // The tests sign their plugins with roots and release keys they make and throw away: Kando's official root's secret is never needed, as a Trust is given the test's root in its place (Roots).
@@ -24,21 +24,21 @@ import (
 // signer is a throwaway root and a release key it certified for apps.
 type signer struct {
 	root, release ed25519.PrivateKey
-	cert          *pkg.Certificate
+	cert          *nsgopkg.Certificate
 }
 
 // newSigner makes a root and a release key it certifies for apps, the patterns of app IDs.
 func newSigner(t testing.TB, apps ...string) signer {
 	t.Helper()
-	root, err := pkg.GenerateKey()
+	root, err := nsgopkg.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	release, err := pkg.GenerateKey()
+	release, err := nsgopkg.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	cert, err := pkg.Certify(root, release.Public().(ed25519.PublicKey), apps, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
+	cert, err := nsgopkg.Certify(root, release.Public().(ed25519.PublicKey), apps, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func (s signer) public() ed25519.PublicKey { return s.root.Public().(ed25519.Pub
 func (s signer) roots() Roots { return Roots{Official: s.public()} }
 
 // trust is a Trust in a new folder that trusts roots.
-func trustOf(t testing.TB, roots Roots) *pkg.Trust {
+func trustOf(t testing.TB, roots Roots) *nsgopkg.Trust {
 	t.Helper()
 	trust, err := OpenTrust(t.TempDir(), roots)
 	if err != nil {
@@ -70,8 +70,8 @@ type fixture struct {
 	code        string
 	said        string
 	// signed are the capabilities the package signs, the manifest's when nil.
-	signed *pkg.Capabilities
-	// signManifest has the package sign its manifest (pkg.Contents.Extra) as signature.SignedManifest makes it, or entry when that is not "".
+	signed *nsgopkg.Capabilities
+	// signManifest has the package sign its manifest (nsgopkg.Contents.Extra) as signature.SignedManifest makes it, or entry when that is not "".
 	signManifest bool
 	entry        string
 	// kando is the manifest's kando, the Kando versions it runs on, none when "".
@@ -124,15 +124,15 @@ func (s signer) pack(t testing.TB, f fixture) plugins.Pack {
 	caps := f.signed
 	if caps == nil {
 		d := m.Declared()
-		caps = &pkg.Capabilities{}
+		caps = &nsgopkg.Capabilities{}
 		for _, p := range d.Perms {
 			caps.Host = append(caps.Host, string(p))
 		}
 		if len(d.Network) > 0 {
-			caps.Network = &pkg.Network{HTTP: d.Network}
+			caps.Network = &nsgopkg.Network{HTTP: d.Network}
 		}
 	}
-	data, err := pkg.Build(pkg.Contents{App: pkg.App{ID: AppIDPrefix + f.id, Name: "Fixture", Version: f.version, Build: f.build}, Source: code, Capabilities: *caps, Extra: entry}, s.release, s.cert)
+	data, err := nsgopkg.Build(nsgopkg.Contents{App: nsgopkg.App{ID: AppIDPrefix + f.id, Name: "Fixture", Version: f.version, Build: f.build}, Source: code, Capabilities: *caps, Extra: entry}, s.release, s.cert)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func wait(t testing.TB, c <-chan result, limit time.Duration) result {
 }
 
 // load verifies p against trust and roots and loads it on e with grant, through a new host.
-func (e *engine) load(t testing.TB, trust *pkg.Trust, roots Roots, p plugins.Pack, grant plugins.Grant) *Plugin {
+func (e *engine) load(t testing.TB, trust *nsgopkg.Trust, roots Roots, p plugins.Pack, grant plugins.Grant) *Plugin {
 	t.Helper()
 	v, err := Verify(trust, roots, p)
 	if err != nil {

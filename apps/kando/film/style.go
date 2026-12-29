@@ -127,7 +127,7 @@ func presetCard(cx *core.Scope, id string, label func() string, box bool, sample
 	return base.Button{TestID: id, Role: core.RoleRadio, LabelFunc: label, Selected: on,
 		OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0), Gap: 6, Padding: core.Edges{Top: 10, Right: 4, Bottom: 8, Left: 4}, CornerRadius: 12, AlignItems: core.AlignCenter,
-			FocusVisible: ui.FocusRing(cx, -2)},
+			FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() core.Style {
 			if on() {
 				return core.Style{Background: core.RGBA(0xFFFFFF, 0.16), Shadows: []core.BoxShadow{{Spread: 1.5, Color: onGlass, Inset: true}}}
@@ -175,7 +175,7 @@ func glyphToggleText(cx *core.Scope, id, text string, label func() string, on fu
 	return base.Button{TestID: id, LabelFunc: label, Selected: on, Role: core.RoleButton,
 		OnPress: func(core.PressEvent) { press() },
 		Style: core.Style{Width: core.Pt(28), Height: core.Pt(24), CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, FlexShrink: core.NoShrink,
-			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, FocusVisible: ui.FocusRing(cx, -2)},
+			Hover: &core.Style{Background: core.RGBA(0xFFFFFF, 0.12)}, FocusVisible: ui.FocusRing(-2)},
 		StyleFunc: func() core.Style {
 			if on() {
 				return core.Style{Background: core.RGBA(0xFFFFFF, 0.24)}
@@ -203,7 +203,7 @@ func colorDot(cx *core.Scope, id, hex string, label func() string, on func() boo
 	c, _ := core.ParseColor(hex)
 	return base.Button{TestID: id, LabelFunc: label, Selected: on, Role: core.RoleRadio,
 		OnPress: func(core.PressEvent) { press() },
-		Style:   core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: core.NoShrink, Background: c, FocusVisible: ui.FocusRing(cx, 2)},
+		Style:   core.Style{Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, FlexShrink: core.NoShrink, Background: c, FocusVisible: ui.FocusRing(2)},
 		StyleFunc: func() core.Style {
 			if on() {
 				return core.Style{BorderWidth: 1.5, BorderColor: onGlass, Shadows: []core.BoxShadow{{Spread: 2, Color: core.RGB(0x1C1C20)}}}

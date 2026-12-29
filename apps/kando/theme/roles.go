@@ -98,7 +98,20 @@ var darkRoles = map[string]core.Color{
 	roleOKText:      darkText,
 }
 
-// Colors are Kando's own roles where a component is, as ui.Colors are NSGo's: each reads the palette of the component's subtree, so a StyleFunc or a ui.Colored that calls one follows the appearance as it changes. The methods are funcs of no arguments, so they go where ui takes a func() core.Color.
+// The roles a view wears whatever its state, as theme colors for a core.Style, which follow the theme and the appearance on their own as core.ColorText does; read the role through Of where the color is worked out (a StyleFunc, a Draw, Faded with a signal).
+var (
+	ColorAccentInk   = core.ThemeColor(roleAccentInk)
+	ColorGlyph       = core.ThemeColor(roleGlyph)
+	ColorIdle        = core.ThemeColor(roleIdle)
+	ColorPlaceholder = core.ThemeColor(rolePlaceholder)
+	ColorStrong      = core.ThemeColor(roleStrong)
+	ColorThumb       = core.ThemeColor(roleThumb)
+	ColorTile        = core.ThemeColor(roleTile)
+	ColorWarnText    = core.ThemeColor(roleWarnText)
+	ColorWindow      = core.ThemeColor(roleWindow)
+)
+
+// Colors are Kando's own roles where a component is, as ui.Colors are NSGo's: each reads the palette of the component's subtree, so a StyleFunc or a Draw that calls one follows the appearance as it changes. The methods are funcs of no arguments, so they go where ui takes a func() core.Color.
 type Colors struct{ cx *core.Scope }
 
 // Of is Kando's roles where cx is.
